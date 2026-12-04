@@ -2,20 +2,33 @@ from __future__ import annotations
 
 import io
 import json
+import threading
 import unittest
-from urllib.request import Request
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 import pymupdf
 
 from gateway import (
     GatewayError,
+    MAX_VLLM_RESPONSE_BYTES,
+    OCRGatewayHandler,
     Settings,
     chat_completions_url,
     clean_model_output,
     has_valid_gateway_key,
     parse_page_numbers,
+    recognize_image_document,
     recognize_pdf_pages,
 )
+
+
+def make_png() -> bytes:
+    document = pymupdf.open()
+    page = document.new_page(width=200, height=200)
+    page.insert_text((20, 40), "Image contract page")
+    return page.get_pixmap(alpha=False).tobytes("png")
 
 
 def make_pdf(width: float = 612, height: float = 792) -> bytes:
@@ -97,6 +110,63 @@ class UnlimitedOCRGatewayTests(unittest.TestCase):
         with self.assertRaises(GatewayError) as error:
             recognize_pdf_pages(make_pdf(width=10_000, height=10_000), [1], self.settings)
         self.assertEqual(error.exception.status, 413)
+
+    def test_recognize_pdf_pages_rejects_oversized_vllm_response(self) -> None:
+        def oversized_opener(_request: Request, timeout: int) -> io.BytesIO:
+            del timeout
+            return io.BytesIO(b"x" * (MAX_VLLM_RESPONSE_BYTES + 100))
+
+        with self.assertRaises(GatewayError) as error:
+            recognize_pdf_pages(make_pdf(), [1], self.settings, oversized_opener)
+        self.assertEqual(error.exception.status, 502)
+
+    def test_http_handler_returns_503_with_retry_after_when_concurrency_exhausted(self) -> None:
+        saturated = threading.BoundedSemaphore(1)
+        saturated.acquire()
+        handler_cls = type(
+            "BusyTestHandler",
+            (OCRGatewayHandler,),
+            {"settings": self.settings, "concurrency_semaphore": saturated},
+        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            req = Request(
+                f"http://127.0.0.1:{port}/v1/ocr/pdf?pages=1",
+                data=make_pdf(),
+                headers={
+                    "Authorization": "Bearer gateway-test-key",
+                    "Content-Type": "application/pdf",
+                },
+                method="POST",
+            )
+            with self.assertRaises(HTTPError) as http_err:
+                urlopen(req, timeout=5)
+            self.assertEqual(http_err.exception.code, 503)
+            self.assertEqual(http_err.exception.headers.get("Retry-After"), "5")
+            http_err.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            saturated.release()
+
+    def test_recognize_image_document_validates_png_magic_bytes_and_extracts_text(self) -> None:
+        def fake_opener(_request: Request, timeout: int) -> io.BytesIO:
+            del timeout
+            response = {"choices": [{"message": {"content": "Extracted image contract clause"}}]}
+            return io.BytesIO(json.dumps(response).encode("utf-8"))
+
+        text = recognize_image_document(make_png(), "image/png", self.settings, fake_opener)
+        self.assertEqual(text, "Extracted image contract clause")
+
+        with self.assertRaises(GatewayError):
+            recognize_image_document(b"not-a-png", "image/png", self.settings, fake_opener)
+
+        with self.assertRaises(GatewayError) as mime_err:
+            recognize_image_document(make_png(), "image/gif", self.settings, fake_opener)
+        self.assertEqual(mime_err.exception.status, 415)
 
 
 if __name__ == "__main__":

@@ -141,6 +141,25 @@ grant all on public.citations to service_role;
 -- 4. SEC-03: Distributed atomic rate limiter RPC
 -- ============================================================
 
+create table if not exists public.rate_limit_events (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users(id) on delete cascade,
+    action text not null default 'ask',
+    window_start timestamptz not null default now(),
+    request_count integer not null default 1 check (request_count > 0),
+    metadata jsonb not null default '{}'::jsonb,
+    created_at timestamptz not null default now()
+);
+
+alter table public.rate_limit_events enable row level security;
+revoke all on public.rate_limit_events from public, anon, authenticated;
+grant all on public.rate_limit_events to service_role;
+
+drop policy if exists "Service role manages rate-limit audit events" on public.rate_limit_events;
+create policy "Service role manages rate-limit audit events"
+    on public.rate_limit_events for all to service_role
+    using (true) with check (true);
+
 do $$
 declare
     con_name text;

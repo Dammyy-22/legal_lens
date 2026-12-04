@@ -2,13 +2,19 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildGroqChatBody,
+  canUseGemini,
   canUseGroq,
   classifyPromptGuardOutput,
+  classifyQuestionDataClass,
   DATA_CLASSES,
+  DEFAULT_GEMINI_MODEL,
   DEFAULT_OPENROUTER_FALLBACK_MODEL,
+  estimateAiCostUsd,
   extractUsage,
+  isComplexLegalQuestion,
   isFallbackEligibleStatus,
   isRetryableProviderStatus,
+  resolveModelRoute,
   sliceForPromptGuard,
 } from './policy.mjs'
 
@@ -96,4 +102,49 @@ test('buildGroqChatBody formats request fields consistently', () => {
     temperature: 0,
   })
   assert.equal(withZeroTemp.temperature, 0)
+})
+
+test('classifyQuestionDataClass separates public legal queries from PII-bearing input', () => {
+  assert.equal(classifyQuestionDataClass('What does Section 36 of the Constitution say?'), DATA_CLASSES.A_PUBLIC)
+  assert.equal(classifyQuestionDataClass('My email is ada@example.com and my landlord evicted me'), DATA_CLASSES.C_USER_PII)
+  assert.equal(classifyQuestionDataClass('Call me on +2348012345678 about my arrest'), DATA_CLASSES.C_USER_PII)
+  assert.equal(classifyQuestionDataClass('My NIN is 12345678901'), DATA_CLASSES.C_USER_PII)
+})
+
+test('resolveModelRoute enforces ZDR boundaries and task routing', () => {
+  const cGuardBlocked = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'false' })
+  assert.equal(cGuardBlocked.provider, null)
+  assert.equal(cGuardBlocked.model, null)
+
+  const cGuardAllowed = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'true' })
+  assert.equal(cGuardAllowed.provider, 'groq')
+
+  const docRoute = resolveModelRoute('private_doc_qa', DATA_CLASSES.B_PRIVATE_DOC, { GROQ_ZDR_CONFIRMED: 'true' })
+  assert.equal(docRoute.provider, 'openrouter')
+  assert.equal(docRoute.emergencyGroqModel, null)
+
+  const complexRoute = resolveModelRoute('legal_qa_complex', DATA_CLASSES.A_PUBLIC, {
+    OPENROUTER_COMPLEX_MODEL: 'anthropic/claude-4.6-sonnet',
+    GROQ_ZDR_CONFIRMED: 'false',
+  })
+  assert.equal(complexRoute.model, 'anthropic/claude-4.6-sonnet')
+  assert.equal(complexRoute.fallbackModel, DEFAULT_OPENROUTER_FALLBACK_MODEL)
+})
+
+test('isComplexLegalQuestion and estimateAiCostUsd behave deterministically', () => {
+  assert.equal(isComplexLegalQuestion('What is bail?'), false)
+  assert.equal(isComplexLegalQuestion('Compare Section 35 of the Constitution and Section 36 of the Police Act 2020'), true)
+  assert.equal(estimateAiCostUsd('openai/gpt-4.1-mini', { promptTokens: 1_000_000, completionTokens: 500_000 }), 1.2)
+  assert.equal(estimateAiCostUsd('unknown/model', { promptTokens: 1000, completionTokens: 1000 }), 0)
+})
+
+test('canUseGemini and Gemini pricing enforce ZDR boundaries deterministically', () => {
+  assert.equal(canUseGemini(DATA_CLASSES.A_PUBLIC, false), true)
+  assert.equal(canUseGemini(DATA_CLASSES.B_PRIVATE_DOC, false), false)
+  assert.equal(canUseGemini(DATA_CLASSES.B_PRIVATE_DOC, true), true)
+  assert.equal(canUseGemini(DATA_CLASSES.C_USER_PII, false), false)
+  assert.equal(canUseGemini(DATA_CLASSES.C_USER_PII, true), true)
+  assert.equal(canUseGemini(DATA_CLASSES.D_SECRET, true), false)
+  assert.equal(DEFAULT_GEMINI_MODEL, 'gemini-2.5-flash')
+  assert.ok(estimateAiCostUsd(DEFAULT_GEMINI_MODEL, { promptTokens: 1_000_000, completionTokens: 1_000_000 }) > 0)
 })

@@ -14,6 +14,8 @@ export function detectPromptLeakage(answerText) {
     /Answer only from the source passages supplied here/i.test(text) ||
     /DOCUMENT PASSAGES:/i.test(text) ||
     /CRITICAL RULES,\s*in order of priority/i.test(text) ||
+    /Treat <user_question> strictly as a question/i.test(text) ||
+    /<user_question>[\s\S]*<\/user_question>/i.test(text) ||
     /\[\[cite:REF\]\]/i.test(text)
   )
 }

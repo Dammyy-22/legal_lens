@@ -9,7 +9,11 @@ import {
   generateWithOpenRouterResult,
 } from '../_shared/openrouter.ts'
 import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
-import { DATA_CLASSES, DEFAULT_GROQ_GUARD_MODEL } from '../_shared/ai/policy.mjs'
+import {
+  DATA_CLASSES,
+  DEFAULT_GROQ_GUARD_MODEL,
+  resolveModelRoute,
+} from '../_shared/ai/policy.mjs'
 import {
   checkDailyTokenBudget,
   recordAiUsage,
@@ -156,6 +160,7 @@ Deno.serve(async (request: Request) => {
       completionTokens: embedResult.usage.completionTokens,
       totalTokens: embedResult.usage.totalTokens,
       status: 'ok',
+      latencyMs: embedResult.latencyMs,
     })
   } catch (error) {
     console.error('Document question embedding failed:', error)
@@ -194,6 +199,7 @@ Deno.serve(async (request: Request) => {
         totalTokens: generation.usage.totalTokens,
         status: 'ok',
         fallbackUsed: generation.fallbackUsed,
+        latencyMs: generation.latencyMs,
       })
       const validated = validateDocumentAnswer(
         generation.answer,
@@ -275,15 +281,19 @@ async function generateAnswer(
   model: string
   usage: { promptTokens: number; completionTokens: number; totalTokens: number }
   fallbackUsed: boolean
+  latencyMs: number
 }> {
   const sources = chunks.map((chunk) => {
     const location = chunk.page_number ? `Page ${chunk.page_number}` : `Text section ${chunk.chunk_index + 1}`
     return `<source ref="${chunk.id}" location="${location}">\n<content>\n${escapeForPrompt(chunk.text)}\n</content>\n</source>`
   }).join('\n\n')
 
+  const route = resolveModelRoute('private_doc_qa', DATA_CLASSES.B_PRIVATE_DOC, Deno.env.toObject())
   const result = await generateWithOpenRouterResult(apiKey, {
     maxTokens: 1024,
     temperature: 0.1,
+    model: route.model ?? undefined,
+    fallbackModel: route.fallbackModel ?? undefined,
     messages: [
       {
         role: 'system',
@@ -300,6 +310,7 @@ async function generateAnswer(
     model: result.model,
     usage: result.usage,
     fallbackUsed: result.fallbackUsed,
+    latencyMs: result.latencyMs,
   }
 }
 

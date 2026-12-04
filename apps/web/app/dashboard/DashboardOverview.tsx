@@ -18,10 +18,25 @@ import {
   UserRoundSearch,
   FileSearch,
   MessageCircleQuestion,
+  Bot,
+  Bell,
+  ClipboardCheck,
+  Bookmark,
+  CalendarClock,
   type LucideIcon,
 } from 'lucide-react'
 import { LegalFactOfTheDay } from '@/components/LegalFactOfTheDay'
 import { Stagger, StaggerItem } from '@/components/motion/Reveal'
+
+export interface DashboardActivitySnapshot {
+  conversations: { id: string; title: string | null; updated_at: string }[]
+  documents: { id: string; original_filename: string; processing_status: string; updated_at: string }[]
+  matters: { id: string; title: string; status: string; practice_area: string | null; updated_at: string }[]
+  upcomingTasks: { id: string; title: string; due_date: string | null; matter_id: string }[]
+  savedSearches: { id: string; title: string; query: string; created_at: string }[]
+  agentRuns: { id: string; agent_type: string; title: string; status: string; created_at: string }[]
+  notifications: { id: string; category: string; title: string; body: string | null; link_href: string | null; created_at: string }[]
+}
 
 const TOOLS: {
   href: string
@@ -82,9 +97,23 @@ const TOOLS: {
   {
     href: '/dashboard/drafting',
     Icon: FilePenLine,
-    title: 'Prepare correspondence',
-    description: 'Create a preliminary, fact-based message with the AI writing assistant.',
-    category: 'Writing assistant',
+    title: 'Document Generator',
+    description: 'Draft Nigerian letters, contracts, NDAs, and compliance notices with AI.',
+    category: 'Document Studio',
+  },
+  {
+    href: '/dashboard/agents',
+    Icon: Bot,
+    title: 'AI Legal Agents',
+    description: 'Run 10 specialized multi-step legal research, review, and citation agents.',
+    category: 'AI Agents',
+  },
+  {
+    href: '/dashboard/compliance',
+    Icon: ClipboardCheck,
+    title: 'Business Compliance',
+    description: 'Run NDPA 2023 readiness assessments and manage compliance checklists.',
+    category: 'Governance',
   },
 ]
 
@@ -126,8 +155,29 @@ const WORKFLOW_STEPS: {
   },
 ]
 
-export default function DashboardOverview({ fullName }: { fullName: string | null }) {
+function formatShortDate(value: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString('en-NG', { day: 'numeric', month: 'short' })
+}
+
+export default function DashboardOverview({
+  fullName,
+  activity,
+}: {
+  fullName: string | null
+  activity: DashboardActivitySnapshot
+}) {
   const firstName = fullName?.trim().split(/\s+/)[0] || null
+  const hasAnyActivity =
+    activity.conversations.length > 0 ||
+    activity.documents.length > 0 ||
+    activity.matters.length > 0 ||
+    activity.upcomingTasks.length > 0 ||
+    activity.savedSearches.length > 0 ||
+    activity.agentRuns.length > 0 ||
+    activity.notifications.length > 0
 
   return (
     <div className="workspace-enter mx-auto max-w-6xl px-5 py-8 sm:px-8 md:py-12">
@@ -165,7 +215,7 @@ export default function DashboardOverview({ fullName }: { fullName: string | nul
         <LegalFactOfTheDay />
       </div>
 
-      <aside className="mb-5 flex flex-col gap-3 rounded-xl border border-seal/20 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <aside className="mb-8 flex flex-col gap-3 rounded-xl border border-seal/20 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="flex items-start gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-seal/5 text-seal">
             <AlertTriangle size={18} />
@@ -182,6 +232,248 @@ export default function DashboardOverview({ fullName }: { fullName: string | nul
           Rights guides <ArrowRight size={15} />
         </Link>
       </aside>
+
+      <section aria-labelledby="live-workspace-heading" className="mb-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-brass-600">
+              Live workspace activity
+            </p>
+            <h2 id="live-workspace-heading" className="mt-1 font-display text-2xl font-medium tracking-tight text-ink">
+              {hasAnyActivity ? 'Pick up where you left off' : 'Your workspace feed'}
+            </h2>
+          </div>
+          <Link
+            href="/dashboard/notifications"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-brass/50"
+          >
+            <Bell size={14} className="text-brass-600" />
+            {activity.notifications.length > 0
+              ? `${activity.notifications.length} unread alert${activity.notifications.length === 1 ? '' : 's'}`
+              : 'Notifications'}
+          </Link>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {/* Recent conversations */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <MessageSquareText size={16} className="text-brass-600" />
+                Recent conversations
+              </span>
+              <Link href="/dashboard/ask" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                Open chat
+              </Link>
+            </div>
+            {activity.conversations.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                No conversations yet. Start a plain-language question in the AI Assistant.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.conversations.map((conv) => (
+                  <li key={conv.id}>
+                    <Link
+                      href={`/dashboard/ask?conversation=${encodeURIComponent(conv.id)}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                    >
+                      <span className="truncate font-medium text-ink">{conv.title || 'Untitled conversation'}</span>
+                      <span className="shrink-0 font-mono text-[10px] text-ink-400">
+                        {formatShortDate(conv.updated_at)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Recent documents */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <FileText size={16} className="text-brass-600" />
+                Recent documents
+              </span>
+              <Link href="/dashboard/documents" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                Workspace
+              </Link>
+            </div>
+            {activity.documents.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                No uploaded documents yet. Upload PDF, DOCX, TXT, or scanned images to review clauses and risks.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.documents.map((doc) => (
+                  <li key={doc.id}>
+                    <Link
+                      href="/dashboard/documents"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                    >
+                      <span className="truncate font-medium text-ink">{doc.original_filename}</span>
+                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase text-ink-400 ring-1 ring-ink-100">
+                        {doc.processing_status}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Active matters & deadlines */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <BriefcaseBusiness size={16} className="text-brass-600" />
+                Active matters &amp; deadlines
+              </span>
+              <Link href="/dashboard/matters" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                All matters
+              </Link>
+            </div>
+            {activity.matters.length === 0 && activity.upcomingTasks.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                No active matters or dated deadlines yet. Create a matter to organize notes, tasks, and documents.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {activity.matters.slice(0, 2).map((matter) => (
+                  <Link
+                    key={matter.id}
+                    href="/dashboard/matters"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                  >
+                    <span className="truncate font-medium text-ink">{matter.title}</span>
+                    <span className="shrink-0 font-mono text-[10px] text-brass-600">
+                      {matter.practice_area || 'General'}
+                    </span>
+                  </Link>
+                ))}
+                {activity.upcomingTasks.slice(0, 2).map((task) => (
+                  <Link
+                    key={task.id}
+                    href="/dashboard/matters"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-brass/20 bg-brass/5 px-3 py-1.5 text-xs text-ink"
+                  >
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <CalendarClock size={13} className="shrink-0 text-brass-600" />
+                      <span className="truncate">{task.title}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] text-ink-400">
+                      {formatShortDate(task.due_date)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved searches */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <Bookmark size={16} className="text-brass-600" />
+                Saved research
+              </span>
+              <Link href="/dashboard/search" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                Search law
+              </Link>
+            </div>
+            {activity.savedSearches.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                No saved searches yet. Save queries in Legal Research to revisit statutes and sections quickly.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.savedSearches.map((saved) => (
+                  <li key={saved.id}>
+                    <Link
+                      href={`/dashboard/search?q=${encodeURIComponent(saved.query)}`}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                    >
+                      <span className="truncate font-medium text-ink">{saved.title || saved.query}</span>
+                      <span className="shrink-0 font-mono text-[10px] text-ink-400">
+                        {formatShortDate(saved.created_at)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Recent AI agent runs */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <Bot size={16} className="text-brass-600" />
+                Recent AI agent runs
+              </span>
+              <Link href="/dashboard/agents" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                All agents
+              </Link>
+            </div>
+            {activity.agentRuns.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                No agent runs yet. Run specialized agents for citation verification, contract review, or compliance checks.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.agentRuns.map((run) => (
+                  <li key={run.id}>
+                    <Link
+                      href="/dashboard/agents"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                    >
+                      <span className="truncate font-medium capitalize text-ink">
+                        {run.agent_type.replace(/_/g, ' ')}
+                      </span>
+                      <span className="shrink-0 rounded bg-white px-1.5 py-0.5 font-mono text-[10px] uppercase text-ink-400 ring-1 ring-ink-100">
+                        {run.status}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Unread notifications */}
+          <div className="flex flex-col rounded-xl border border-ink-100 bg-white p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-base font-medium text-ink">
+                <Bell size={16} className="text-brass-600" />
+                Unread notifications
+              </span>
+              <Link href="/dashboard/notifications" className="font-mono text-[11px] text-brass-600 hover:text-ink">
+                View inbox
+              </Link>
+            </div>
+            {activity.notifications.length === 0 ? (
+              <p className="text-xs leading-5 text-ink-400">
+                You are all caught up. Sync upcoming task and compliance deadlines from the Notifications inbox.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activity.notifications.map((notif) => (
+                  <li key={notif.id}>
+                    <Link
+                      href="/dashboard/notifications"
+                      className="block rounded-lg border border-ink-100/80 bg-paper/40 px-3 py-2 text-xs transition-colors hover:border-brass/40 hover:bg-paper"
+                    >
+                      <span className="block truncate font-medium text-ink">{notif.title}</span>
+                      {notif.body && <span className="mt-0.5 block truncate text-[11px] text-ink-400">{notif.body}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
 
       <section aria-labelledby="workflow-heading" className="mb-10 rounded-2xl border border-ink-100 bg-white p-5 sm:p-7">
         <div className="mb-5">

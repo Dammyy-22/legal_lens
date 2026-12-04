@@ -47,6 +47,8 @@ jobs:
           deno check supabase/functions/create-user-document-upload/index.ts
           deno check supabase/functions/process-user-document/index.ts
           deno check supabase/functions/ask-user-document/index.ts
+          deno check supabase/functions/analyze-document/index.ts
+          deno check supabase/functions/run-agent/index.ts
 
   document-pipeline-tests:
     runs-on: ubuntu-latest
@@ -59,14 +61,20 @@ jobs:
         run: |
           node --test supabase/functions/ask/logic.test.mjs
           node --test supabase/functions/_shared/openrouter-policy.test.mjs
+          node --test supabase/functions/_shared/cors.test.mjs
           node --test supabase/functions/_shared/consent.test.mjs
           node --test supabase/functions/_shared/rate-limit.test.mjs
           node --test supabase/functions/_shared/ai/policy.test.mjs
           node --test supabase/functions/_shared/ai/security.test.mjs
+          node --test supabase/functions/_shared/integrations/registry.test.mjs
+          node --test supabase/functions/draft-document/logic.test.mjs
           node --test supabase/functions/process-user-document/logic.test.mjs
           node --test supabase/functions/ask-user-document/logic.test.mjs
+          node --test supabase/functions/analyze-document/logic.test.mjs
+          node --test supabase/functions/run-agent/logic.test.mjs
           node --test scripts/ingestion/constitution-structure.test.mjs
           node --test scripts/ingestion/chunking.test.mjs
+          node scripts/eval/run-offline-eval.mjs
 
   ocr-gateway-tests:
     runs-on: ubuntu-latest
@@ -147,5 +155,15 @@ jobs:
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/ai_provider_hardening_migration.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/ai_provider_hardening_migration.sql
+      - name: Apply audit hardening v2 migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/audit_hardening_v2_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/audit_hardening_v2_migration.sql
       - name: Multi-table security & RLS tests
         run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/security_hardening_test.sql
+      - name: Apply platform expansion migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/platform_expansion_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/platform_expansion_migration.sql
+      - name: Platform expansion RLS & ownership tests
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/platform_expansion_test.sql

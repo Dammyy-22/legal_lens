@@ -58,7 +58,9 @@ export function KnowledgeGraph({ className = '' }: { className?: string }) {
   useEffect(() => {
     const wide = window.matchMedia('(min-width: 1024px)').matches
     const cores = navigator.hardwareConcurrency ?? 4
-    setEnable3d(!reduce && wide && cores >= 4 && hasWebGL())
+    const nextEnabled = !reduce && wide && cores >= 4 && hasWebGL()
+    const frameId = window.requestAnimationFrame(() => setEnable3d(nextEnabled))
+    return () => window.cancelAnimationFrame(frameId)
   }, [reduce])
 
   useEffect(() => {

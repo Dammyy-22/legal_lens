@@ -12,6 +12,8 @@ const MIME_TYPES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'text/plain',
+  'image/png',
+  'image/jpeg',
 ])
 const UPLOAD_RATE_BUCKETS = new Map<string, { count: number; resetAt: number }>()
 const UPLOAD_RATE_LIMIT = { maxRequests: 10, windowSeconds: 60 }
@@ -78,7 +80,11 @@ Deno.serve(async (request: Request) => {
   }
 
   const extension = extensionForMime(body.mime_type)
-  if (!body.filename.toLowerCase().endsWith(`.${extension}`)) {
+  const lowerFilename = body.filename.toLowerCase()
+  const extensionMatches = extension === 'jpg'
+    ? (lowerFilename.endsWith('.jpg') || lowerFilename.endsWith('.jpeg'))
+    : lowerFilename.endsWith(`.${extension}`)
+  if (!extensionMatches) {
     return jsonResponse({ error: 'Filename extension does not match the declared file type' }, 400, corsHeaders)
   }
 
@@ -136,6 +142,8 @@ Deno.serve(async (request: Request) => {
 function extensionForMime(mimeType: string): string {
   if (mimeType === 'application/pdf') return 'pdf'
   if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx'
+  if (mimeType === 'image/png') return 'png'
+  if (mimeType === 'image/jpeg') return 'jpg'
   return 'txt'
 }
 

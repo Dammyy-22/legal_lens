@@ -1,11 +1,30 @@
 'use client'
 
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { AlertTriangle, History, LoaderCircle, MessageSquarePlus, Send } from 'lucide-react'
-import { askLegalQuestion, type AskCitation } from '@/lib/api-client'
+import {
+  AlertTriangle,
+  Bookmark,
+  History,
+  LoaderCircle,
+  MessageSquarePlus,
+  Mic,
+  MicOff,
+  Send,
+  Trash2,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
+import { askLegalQuestion, type AskCitation, type SupportedLanguage } from '@/lib/api-client'
 import { CONSENT_PURPOSES, ensureConsent, hasCurrentConsent } from '@/lib/consent'
+import {
+  isSpeechRecognitionSupported,
+  isSpeechSynthesisSupported,
+  speakText,
+  startVoiceDictation,
+  stopSpeaking,
+} from '@/lib/speech'
 import { createClient } from '@/lib/supabase/client'
 import { motion, useReducedMotion } from 'motion/react'
 
@@ -14,6 +33,8 @@ type ConversationSummary = {
   title: string | null
   created_at: string
   updated_at: string
+  is_saved?: boolean
+  language?: string | null
 }
 
 type ThreadTurn = {
@@ -30,65 +51,76 @@ type ChunkRelationRow = {
   id: string
   section?: { label?: string; heading?: string | null } | Array<{ label?: string; heading?: string | null }> | null
   version?:
-    | { source?: { title?: string; source_url?: string } | Array<{ title?: string; source_url?: string }> | null }
-    | Array<{ source?: { title?: string; source_url?: string } | Array<{ title?: string; source_url?: string }> | null }>
-    | null
+  | { source?: { title?: string; source_url?: string } | Array<{ title?: string; source_url?: string }> | null }
+  | Array<{ source?: { title?: string; source_url?: string } | Array<{ title?: string; source_url?: string }> | null }>
+  | null
 }
+
+const LANGUAGE_OPTIONS: { value: SupportedLanguage; label: string; speechLang: string }[] = [
+  { value: 'en', label: 'English', speechLang: 'en-NG' },
+  { value: 'pcm', label: 'Nigerian Pidgin', speechLang: 'en-NG' },
+  { value: 'yo', label: 'Yoruba', speechLang: 'yo-NG' },
+  { value: 'ig', label: 'Igbo', speechLang: 'ig-NG' },
+  { value: 'ha', label: 'Hausa', speechLang: 'ha-NG' },
+]
 
 function firstRelation<T>(value: T | T[] | null | undefined): T | null {
   if (Array.isArray(value)) return value[0] ?? null
   return value ?? null
 }
 
-export default function AskPage() {
+function AskPageContent() {
   const reduceMotion = useReducedMotion()
   const searchParams = useSearchParams()
-  const [question, setQuestion] = useState(() => searchParams.get('prompt') ?? '')
+  const initialPrompt = searchParams.get('prompt') ?? ''
+  const initialConversationId = searchParams.get('conversation') ?? undefined
+
+  const [question, setQuestion] = useState(initialPrompt)
+  const [language, setLanguage] = useState<SupportedLanguage>('en')
+  const [mode, setMode] = useState<'assistant' | 'issue_analysis'>('assistant')
   const [providerConsent, setProviderConsent] = useState(false)
   const [conversationId, setConversationId] = useState<string | undefined>(undefined)
   const [turns, setTurns] = useState<ThreadTurn[]>([])
   const [recentConversations, setRecentConversations] = useState<ConversationSummary[]>([])
+  const [threadFilter, setThreadFilter] = useState<'all' | 'saved'>('all')
+  const [supportsSaveColumn, setSupportsSaveColumn] = useState(true)
   const [loadingThread, setLoadingThread] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    let active = true
+  const [speechInSupported, setSpeechInSupported] = useState(false)
+  const [speechOutSupported, setSpeechOutSupported] = useState(false)
+  const [listening, setListening] = useState(false)
+  const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null)
+  const stopDictationRef = useRef<(() => void) | null>(null)
+
+  const refreshConversations = useCallback(async () => {
     const supabase = createClient()
-
-    hasCurrentConsent(CONSENT_PURPOSES.legalQa).then((current) => {
-      if (active && current) setProviderConsent(true)
-    })
-
-    supabase
+    const res = await supabase
       .from('conversations')
-      .select('id, title, created_at, updated_at')
+      .select('id, title, created_at, updated_at, is_saved, language')
       .order('updated_at', { ascending: false })
-      .limit(8)
-      .then(({ data }) => {
-        if (active && Array.isArray(data)) {
-          setRecentConversations(data as ConversationSummary[])
-        }
-      })
+      .limit(12)
 
-    return () => {
-      active = false
+    if (res.error && res.error.code === '42703') {
+      setSupportsSaveColumn(false)
+      const fallback = await supabase
+        .from('conversations')
+        .select('id, title, created_at, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(12)
+      if (Array.isArray(fallback.data)) {
+        setRecentConversations(fallback.data as ConversationSummary[])
+      }
+      return
+    }
+
+    if (Array.isArray(res.data)) {
+      setRecentConversations(res.data as ConversationSummary[])
     }
   }, [])
 
-  async function refreshConversations() {
-    const supabase = createClient()
-    const { data } = await supabase
-      .from('conversations')
-      .select('id, title, created_at, updated_at')
-      .order('updated_at', { ascending: false })
-      .limit(8)
-    if (Array.isArray(data)) {
-      setRecentConversations(data as ConversationSummary[])
-    }
-  }
-
-  async function loadConversation(targetId: string) {
+  const loadConversation = useCallback(async (targetId: string) => {
     setLoadingThread(true)
     setError(null)
     try {
@@ -171,12 +203,112 @@ export default function AskPage() {
     } finally {
       setLoadingThread(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+
+    Promise.resolve().then(() => {
+      if (!active) return
+      setSpeechInSupported(isSpeechRecognitionSupported())
+      setSpeechOutSupported(isSpeechSynthesisSupported())
+
+      hasCurrentConsent(CONSENT_PURPOSES.legalQa).then((current) => {
+        if (active && current) setProviderConsent(true)
+      })
+
+      void refreshConversations()
+      if (initialConversationId) {
+        void loadConversation(initialConversationId)
+      }
+    })
+
+    return () => {
+      active = false
+      stopDictationRef.current?.()
+      stopSpeaking()
+    }
+  }, [initialConversationId, loadConversation, refreshConversations])
 
   function startNewConversation() {
+    stopSpeaking()
+    setSpeakingTurnId(null)
     setConversationId(undefined)
     setTurns([])
     setError(null)
+  }
+
+  function handleToggleDictation() {
+    if (listening) {
+      stopDictationRef.current?.()
+      stopDictationRef.current = null
+      setListening(false)
+      return
+    }
+
+    const speechLang = LANGUAGE_OPTIONS.find((item) => item.value === language)?.speechLang ?? 'en-NG'
+    const stop = startVoiceDictation({
+      lang: speechLang,
+      onTranscript: (transcript) => {
+        if (transcript) {
+          setQuestion((prev) => `${prev ? `${prev.trim()} ` : ''}${transcript}`.slice(0, 2000))
+        }
+      },
+      onError: (msg) => {
+        setError(msg)
+        setListening(false)
+      },
+      onEnd: () => {
+        setListening(false)
+      },
+    })
+
+    if (!stop) {
+      setError('Voice dictation is not available in this browser.')
+      return
+    }
+    stopDictationRef.current = stop
+    setListening(true)
+  }
+
+  function handleSpeakTurn(turn: ThreadTurn) {
+    if (speakingTurnId === turn.id) {
+      stopSpeaking()
+      setSpeakingTurnId(null)
+      return
+    }
+    const ok = speakText(turn.content, () => setSpeakingTurnId(null))
+    if (ok) setSpeakingTurnId(turn.id)
+  }
+
+  async function handleToggleSaved(conv: ConversationSummary) {
+    if (!supportsSaveColumn) return
+    const nextSaved = !conv.is_saved
+    const supabase = createClient()
+    const { error: updateErr } = await supabase
+      .from('conversations')
+      .update({ is_saved: nextSaved })
+      .eq('id', conv.id)
+    if (updateErr) {
+      setError(updateErr.message)
+      return
+    }
+    setRecentConversations((prev) =>
+      prev.map((item) => (item.id === conv.id ? { ...item, is_saved: nextSaved } : item)),
+    )
+  }
+
+  async function handleDeleteConversation(id: string) {
+    const supabase = createClient()
+    const { error: deleteErr } = await supabase.from('conversations').delete().eq('id', id)
+    if (deleteErr) {
+      setError(deleteErr.message)
+      return
+    }
+    setRecentConversations((prev) => prev.filter((item) => item.id !== id))
+    if (conversationId === id) {
+      startNewConversation()
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -188,11 +320,17 @@ export default function AskPage() {
       return
     }
 
+    if (listening) {
+      stopDictationRef.current?.()
+      stopDictationRef.current = null
+      setListening(false)
+    }
+
     setLoading(true)
     setError(null)
     try {
       await ensureConsent(CONSENT_PURPOSES.legalQa)
-      const answer = await askLegalQuestion(trimmedQuestion, conversationId)
+      const answer = await askLegalQuestion(trimmedQuestion, conversationId, { language, mode })
       setConversationId(answer.conversation_id)
       setTurns((prev) => [
         ...prev,
@@ -223,11 +361,16 @@ export default function AskPage() {
     }
   }
 
+  const displayedConversations =
+    threadFilter === 'saved' && supportsSaveColumn
+      ? recentConversations.filter((c) => Boolean(c.is_saved))
+      : recentConversations
+
   return (
-    <div className="max-w-3xl mx-auto px-6 py-10 md:py-14">
+    <div className="mx-auto max-w-4xl px-6 py-10 md:py-14">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">Legal research</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">AI legal assistant</p>
           <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">Ask a legal question</h1>
         </div>
         {conversationId && (
@@ -242,8 +385,8 @@ export default function AskPage() {
         )}
       </div>
       <p className="mb-8 mt-3 max-w-2xl leading-7 text-ink-400">
-        Describe what you need to know. Ask follow-up questions in the same thread and review
-        every cited statutory passage; available coverage may be limited.
+        Ask in plain English, Pidgin, Yoruba, Igbo, or Hausa. Switch between general guidance and
+        structured legal issue analysis, dictate questions by voice, and inspect every cited statute.
       </p>
 
       <div className="image-card group relative mb-6 h-36 overflow-hidden rounded-xl border border-ink-100 bg-ink shadow-sm">
@@ -263,32 +406,85 @@ export default function AskPage() {
       </div>
 
       {recentConversations.length > 0 && (
-        <section aria-label="Recent conversations" className="mb-6 rounded-xl border border-ink-100 bg-white/80 p-4">
-          <div className="mb-2.5 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-            <History size={13} />
-            <span>Recent threads</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {recentConversations.map((conv) => {
-              const isSelected = conv.id === conversationId
-              const label = conv.title?.trim() || `Thread · ${new Date(conv.created_at).toLocaleDateString()}`
-              return (
+        <section aria-label="Recent conversations" className="mb-6 rounded-xl border border-ink-100 bg-white/90 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+              <History size={13} />
+              <span>Conversation history</span>
+            </div>
+            {supportsSaveColumn && (
+              <div className="flex items-center gap-1 rounded-lg bg-paper p-0.5 text-xs">
                 <button
-                  key={conv.id}
                   type="button"
-                  disabled={loadingThread || loading}
-                  onClick={() => void loadConversation(conv.id)}
-                  className={`rounded-lg border px-3 py-1.5 text-xs transition-colors ${
-                    isSelected
+                  onClick={() => setThreadFilter('all')}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${threadFilter === 'all' ? 'bg-ink text-white' : 'text-ink-400 hover:text-ink'
+                    }`}
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setThreadFilter('saved')}
+                  className={`rounded-md px-2.5 py-1 font-medium transition-colors ${threadFilter === 'saved' ? 'bg-ink text-white' : 'text-ink-400 hover:text-ink'
+                    }`}
+                >
+                  Saved
+                </button>
+              </div>
+            )}
+          </div>
+          {displayedConversations.length === 0 ? (
+            <p className="text-xs text-ink-400">No saved conversations yet. Bookmark a thread below to pin it here.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {displayedConversations.map((conv) => {
+                const isSelected = conv.id === conversationId
+                const label = conv.title?.trim() || `Thread · ${new Date(conv.created_at).toLocaleDateString()}`
+                return (
+                  <div
+                    key={conv.id}
+                    className={`inline-flex items-center gap-1 rounded-lg border pl-3 pr-1.5 py-1 text-xs transition-colors ${isSelected
                       ? 'border-ink bg-ink text-white'
                       : 'border-ink-100 bg-paper/60 text-ink-400 hover:border-brass/40 hover:text-ink'
-                  }`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+                      }`}
+                  >
+                    <button
+                      type="button"
+                      disabled={loadingThread || loading}
+                      onClick={() => void loadConversation(conv.id)}
+                      className="max-w-[220px] truncate py-0.5 text-left"
+                    >
+                      {label}
+                    </button>
+                    {supportsSaveColumn && (
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleSaved(conv)}
+                        aria-label={conv.is_saved ? 'Remove bookmark' : 'Save conversation'}
+                        className={`rounded p-1 transition-colors ${conv.is_saved
+                          ? 'text-brass-400'
+                          : isSelected
+                            ? 'text-white/60 hover:text-white'
+                            : 'text-ink-300 hover:text-ink'
+                          }`}
+                      >
+                        <Bookmark size={12} fill={conv.is_saved ? 'currentColor' : 'none'} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteConversation(conv.id)}
+                      aria-label={`Delete conversation ${label}`}
+                      className={`rounded p-1 transition-colors ${isSelected ? 'text-white/60 hover:text-white' : 'text-ink-300 hover:text-seal'
+                        }`}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </section>
       )}
 
@@ -317,6 +513,22 @@ export default function AskPage() {
                 transition={{ duration: 0.4, ease: [0.2, 0.75, 0.25, 1] }}
                 className="rounded-xl border border-ink-100 bg-white p-5 shadow-sm sm:p-6"
               >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">
+                    LegalLens response
+                  </span>
+                  {speechOutSupported && (
+                    <button
+                      type="button"
+                      onClick={() => handleSpeakTurn(turn)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 px-2.5 py-1 text-xs font-medium text-ink-400 transition-colors hover:border-brass/50 hover:text-ink"
+                    >
+                      {speakingTurnId === turn.id ? <VolumeX size={13} /> : <Volume2 size={13} />}
+                      {speakingTurnId === turn.id ? 'Stop' : 'Listen'}
+                    </button>
+                  )}
+                </div>
+
                 {turn.risk_level === 'high_risk' && (
                   <div className="mb-5 flex items-start gap-2 rounded-lg bg-seal/5 p-3 text-sm text-seal">
                     <AlertTriangle size={18} className="shrink-0" />
@@ -345,7 +557,10 @@ export default function AskPage() {
                           transition={{ duration: 0.35, delay: 0.15 + index * 0.06, ease: [0.2, 0.75, 0.25, 1] }}
                           className="border-l-2 border-brass/40 pl-3 text-sm text-ink-400 transition-colors hover:border-brass hover:text-ink"
                         >
-                          <span>{citation.source_title} · {citation.section_label}</span>
+                          <span>
+                            {citation.source_title} · {citation.section_label}
+                            {citation.section_heading ? ` — ${citation.section_heading}` : ''}
+                          </span>
                           {/^https?:\/\//i.test(citation.source_url) && (
                             <>
                               {' · '}
@@ -371,6 +586,40 @@ export default function AskPage() {
       )}
 
       <form onSubmit={handleSubmit} className="mb-8 rounded-xl border border-ink-100 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-3 grid gap-3 border-b border-ink-100 pb-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="assistant-mode" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+              Mode
+            </label>
+            <select
+              id="assistant-mode"
+              value={mode}
+              onChange={(event) => setMode(event.target.value as 'assistant' | 'issue_analysis')}
+              className="mt-1 w-full rounded-lg border border-ink-100 bg-paper/40 px-3 py-1.5 text-xs font-medium text-ink focus:border-brass focus:outline-none"
+            >
+              <option value="assistant">Legal explanation &amp; guidance</option>
+              <option value="issue_analysis">Structured legal issue analysis</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="assistant-language" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+              Response language
+            </label>
+            <select
+              id="assistant-language"
+              value={language}
+              onChange={(event) => setLanguage(event.target.value as SupportedLanguage)}
+              className="mt-1 w-full rounded-lg border border-ink-100 bg-paper/40 px-3 py-1.5 text-xs font-medium text-ink focus:border-brass focus:outline-none"
+            >
+              {LANGUAGE_OPTIONS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <label htmlFor="legal-question" className="sr-only">Your legal question</label>
         <textarea
           id="legal-question"
@@ -383,7 +632,7 @@ export default function AskPage() {
           }
           rows={4}
           maxLength={2000}
-          className="w-full resize-y bg-transparent text-ink leading-relaxed placeholder:text-ink-400 focus:outline-none"
+          className="w-full resize-y bg-transparent leading-relaxed text-ink placeholder:text-ink-400 focus:outline-none"
         />
         <label className="flex items-start gap-2.5 pb-3 text-xs leading-relaxed text-ink-400">
           <input
@@ -398,8 +647,23 @@ export default function AskPage() {
             numbers or other personal details.
           </span>
         </label>
-        <div className="flex items-center justify-between gap-4 pt-3 border-t border-ink-100">
-          <span className="text-xs text-ink-400">{question.length}/2000</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3">
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-ink-400">{question.length}/2000</span>
+            {speechInSupported && (
+              <button
+                type="button"
+                onClick={handleToggleDictation}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${listening
+                  ? 'border-seal bg-seal/10 text-seal'
+                  : 'border-ink-100 bg-paper/60 text-ink-400 hover:border-brass/50 hover:text-ink'
+                  }`}
+              >
+                {listening ? <MicOff size={14} /> : <Mic size={14} />}
+                {listening ? 'Stop mic' : 'Dictate'}
+              </button>
+            )}
+          </div>
           <button
             type="submit"
             disabled={loading || !providerConsent || question.trim().length < 3}
@@ -426,12 +690,26 @@ export default function AskPage() {
         </div>
       )}
 
-      {error && <p role="alert" className="mb-6 p-4 rounded-lg border border-seal/25 bg-seal/5 text-seal">{error}</p>}
+      {error && <p role="alert" className="mb-6 rounded-lg border border-seal/25 bg-seal/5 p-4 text-seal">{error}</p>}
 
       <p className="mt-8 text-xs text-ink-400">
         LegalLens provides legal information, not legal advice. Consult a qualified lawyer
         for decisions affecting your rights or obligations.
       </p>
     </div>
+  )
+}
+
+export default function AskPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-4xl px-6 py-12 text-sm text-ink-400">
+          Loading AI Legal Assistant…
+        </div>
+      }
+    >
+      <AskPageContent />
+    </Suspense>
   )
 }

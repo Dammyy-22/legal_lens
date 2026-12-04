@@ -5,17 +5,21 @@ import {
 } from '../openrouter.ts'
 import {
   buildGroqChatBody,
+  canUseGemini,
   canUseGroq,
   classifyPromptGuardOutput,
   DATA_CLASSES,
+  DEFAULT_GEMINI_MODEL,
   DEFAULT_GROQ_CLASS_A_FALLBACK,
   DEFAULT_GROQ_FAST_MODEL,
   DEFAULT_GROQ_GUARD_MODEL,
+  estimateAiCostUsd,
   extractUsage,
   sliceForPromptGuard,
 } from './policy.mjs'
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions'
+const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
 const DEFAULT_DAILY_TOKEN_BUDGET = 100_000
 
 export type ProviderChatRequest = {
@@ -24,18 +28,20 @@ export type ProviderChatRequest = {
   temperature?: number
   dataClass: string
   model?: string
+  fallbackModel?: string
 }
 
 export type ProviderChatResult = {
   content: string
   model: string
-  provider: 'openrouter' | 'groq'
+  provider: 'openrouter' | 'groq' | 'gemini'
   usage: OpenRouterUsage
   fallbackUsed: boolean
+  latencyMs: number
 }
 
 export interface ModelProvider {
-  readonly name: 'openrouter' | 'groq'
+  readonly name: 'openrouter' | 'groq' | 'gemini'
   generateChat(request: ProviderChatRequest): Promise<ProviderChatResult>
 }
 
@@ -47,6 +53,8 @@ export function createOpenRouterProvider(apiKey: string): ModelProvider {
         messages: request.messages,
         maxTokens: request.maxTokens,
         temperature: request.temperature,
+        model: request.model,
+        fallbackModel: request.fallbackModel,
       })
     },
   }
@@ -68,6 +76,7 @@ export function createGroqProvider(
       }
 
       const model = request.model ?? defaultModel
+      const startedAt = Date.now()
       const response = await fetch(GROQ_CHAT_URL, {
         method: 'POST',
         headers: {
@@ -94,6 +103,7 @@ export function createGroqProvider(
         provider: 'groq',
         usage: extractUsage(payload),
         fallbackUsed: false,
+        latencyMs: Date.now() - startedAt,
       }
     },
   }
@@ -101,6 +111,86 @@ export function createGroqProvider(
 
 export function isGroqZdrConfirmed(): boolean {
   return Deno.env.get('GROQ_ZDR_CONFIRMED')?.trim().toLowerCase() === 'true'
+}
+
+export function isGeminiZdrConfirmed(): boolean {
+  return Deno.env.get('GEMINI_ZDR_CONFIRMED')?.trim().toLowerCase() === 'true'
+}
+
+export function createGeminiProvider(
+  apiKey: string,
+  options: { zdrConfirmed?: boolean; model?: string; timeoutMs?: number } = {},
+): ModelProvider {
+  const zdrConfirmed = options.zdrConfirmed ?? false
+  const defaultModel = options.model ?? DEFAULT_GEMINI_MODEL
+  const timeoutMs = options.timeoutMs ?? 25_000
+
+  return {
+    name: 'gemini',
+    async generateChat(request: ProviderChatRequest): Promise<ProviderChatResult> {
+      if (!canUseGemini(request.dataClass, zdrConfirmed)) {
+        throw new Error(`Gemini provider blocked for data class "${request.dataClass}" without verified ZDR`)
+      }
+
+      const model = request.model ?? defaultModel
+      const startedAt = Date.now()
+      const systemMessages = request.messages.filter((m) => m.role === 'system').map((m) => m.content)
+      const contents = request.messages
+        .filter((m) => m.role !== 'system')
+        .map((m) => ({
+          role: m.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: m.content }],
+        }))
+
+      const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(systemMessages.length > 0
+            ? { systemInstruction: { parts: [{ text: systemMessages.join('\n\n') }] } }
+            : {}),
+          contents,
+          generationConfig: {
+            maxOutputTokens: request.maxTokens,
+            ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+          },
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Gemini returned HTTP ${response.status}`)
+      }
+
+      const payload = await response.json()
+      const parts = payload?.candidates?.[0]?.content?.parts
+      const content = Array.isArray(parts)
+        ? parts.map((p: { text?: unknown }) => (typeof p?.text === 'string' ? p.text : '')).join('').trim()
+        : ''
+      if (!content) {
+        throw new Error('Gemini returned an empty completion')
+      }
+
+      const meta = payload?.usageMetadata ?? {}
+      const promptTokens = typeof meta.promptTokenCount === 'number' ? Math.max(0, Math.floor(meta.promptTokenCount)) : 0
+      const completionTokens = typeof meta.candidatesTokenCount === 'number'
+        ? Math.max(0, Math.floor(meta.candidatesTokenCount))
+        : 0
+      const totalTokens = typeof meta.totalTokenCount === 'number'
+        ? Math.max(0, Math.floor(meta.totalTokenCount))
+        : promptTokens + completionTokens
+
+      return {
+        content,
+        model,
+        provider: 'gemini',
+        usage: { promptTokens, completionTokens, totalTokens },
+        fallbackUsed: false,
+        latencyMs: Date.now() - startedAt,
+      }
+    },
+  }
 }
 
 export async function screenPromptWithGroq(
@@ -152,17 +242,19 @@ export async function screenPromptWithGroq(
 export async function rewriteQueryWithHistory(
   question: string,
   history: Array<{ role: 'user' | 'assistant'; content: string }>,
-): Promise<{ query: string; usage: OpenRouterUsage; model: string }> {
+  dataClass: string = DATA_CLASSES.A_PUBLIC,
+): Promise<{ query: string; usage: OpenRouterUsage; model: string; latencyMs: number }> {
   const groqKey = Deno.env.get('GROQ_API_KEY')?.trim()
   const model = Deno.env.get('GROQ_FAST_MODEL')?.trim() || DEFAULT_GROQ_FAST_MODEL
   const emptyUsage: OpenRouterUsage = { promptTokens: 0, completionTokens: 0, totalTokens: 0 }
-  if (!groqKey || history.length === 0) {
-    return { query: question, usage: emptyUsage, model }
+  const zdrConfirmed = isGroqZdrConfirmed()
+  if (!groqKey || history.length === 0 || !canUseGroq(dataClass, zdrConfirmed)) {
+    return { query: question, usage: emptyUsage, model, latencyMs: 0 }
   }
 
   try {
     const provider = createGroqProvider(groqKey, {
-      zdrConfirmed: isGroqZdrConfirmed(),
+      zdrConfirmed,
       model,
       timeoutMs: 10_000,
     })
@@ -184,7 +276,7 @@ export async function rewriteQueryWithHistory(
       ],
       maxTokens: 120,
       temperature: 0,
-      dataClass: DATA_CLASSES.A_PUBLIC,
+      dataClass,
     })
 
     const rewritten = result.content.replace(/^["']|["']$/g, '').trim()
@@ -192,28 +284,31 @@ export async function rewriteQueryWithHistory(
       query: rewritten.length >= 3 && rewritten.length <= 300 ? rewritten : question,
       usage: result.usage,
       model: result.model,
+      latencyMs: result.latencyMs,
     }
   } catch (error) {
     console.warn('Groq query rewrite failed; using original question:', error)
-    return { query: question, usage: emptyUsage, model }
+    return { query: question, usage: emptyUsage, model, latencyMs: 0 }
   }
 }
 
 export async function generateClassAFallbackWithGroq(
-  request: { messages: OpenRouterMessage[]; maxTokens: number; temperature?: number },
+  request: { messages: OpenRouterMessage[]; maxTokens: number; temperature?: number; model?: string },
+  dataClass: string = DATA_CLASSES.A_PUBLIC,
 ): Promise<ProviderChatResult | null> {
   const groqKey = Deno.env.get('GROQ_API_KEY')?.trim()
-  if (!groqKey) return null
+  const zdrConfirmed = isGroqZdrConfirmed()
+  if (!groqKey || !canUseGroq(dataClass, zdrConfirmed)) return null
 
-  const model = Deno.env.get('GROQ_CLASS_A_FALLBACK_MODEL')?.trim() || DEFAULT_GROQ_CLASS_A_FALLBACK
+  const model = request.model?.trim() || Deno.env.get('GROQ_CLASS_A_FALLBACK_MODEL')?.trim() || DEFAULT_GROQ_CLASS_A_FALLBACK
   const provider = createGroqProvider(groqKey, {
-    zdrConfirmed: isGroqZdrConfirmed(),
+    zdrConfirmed,
     model,
     timeoutMs: 25_000,
   })
   const result = await provider.generateChat({
     ...request,
-    dataClass: DATA_CLASSES.A_PUBLIC,
+    dataClass,
   })
   return {
     ...result,
@@ -260,7 +355,14 @@ export async function recordAiUsage(
   // deno-lint-ignore no-explicit-any
   supabase: any,
   entry: {
-    feature: 'ask' | 'ask_user_document' | 'draft_document' | 'process_user_document'
+    feature:
+      | 'ask'
+      | 'ask_user_document'
+      | 'draft_document'
+      | 'process_user_document'
+      | 'analyze_document'
+      | 'run_agent'
+      | 'legal_research'
     provider: string
     model: string
     promptTokens: number
@@ -268,20 +370,46 @@ export async function recordAiUsage(
     totalTokens: number
     status?: 'ok' | 'error' | 'blocked'
     fallbackUsed?: boolean
+    latencyMs?: number
+    estimatedCostUsd?: number
   },
 ): Promise<void> {
+  const promptTokens = Math.max(0, Math.floor(entry.promptTokens))
+  const completionTokens = Math.max(0, Math.floor(entry.completionTokens))
+  const totalTokens = Math.max(0, Math.floor(entry.totalTokens))
+  const estimatedCostUsd = entry.estimatedCostUsd ?? estimateAiCostUsd(entry.model, {
+    promptTokens,
+    completionTokens,
+    totalTokens,
+  })
+  const basePayload = {
+    p_feature: entry.feature,
+    p_provider: entry.provider,
+    p_model: entry.model,
+    p_prompt_tokens: promptTokens,
+    p_completion_tokens: completionTokens,
+    p_total_tokens: totalTokens,
+    p_status: entry.status ?? 'ok',
+    p_fallback_used: Boolean(entry.fallbackUsed),
+  }
+
   try {
     const { error } = await supabase.rpc('record_ai_usage', {
-      p_feature: entry.feature,
-      p_provider: entry.provider,
-      p_model: entry.model,
-      p_prompt_tokens: Math.max(0, Math.floor(entry.promptTokens)),
-      p_completion_tokens: Math.max(0, Math.floor(entry.completionTokens)),
-      p_total_tokens: Math.max(0, Math.floor(entry.totalTokens)),
-      p_status: entry.status ?? 'ok',
-      p_fallback_used: Boolean(entry.fallbackUsed),
+      ...basePayload,
+      ...(typeof entry.latencyMs === 'number' && Number.isFinite(entry.latencyMs)
+        ? { p_latency_ms: Math.max(0, Math.round(entry.latencyMs)) }
+        : {}),
+      p_estimated_cost_usd: estimatedCostUsd,
     })
-    if (error && error.code !== '42883' && error.code !== 'PGRST202') {
+    if (error?.code === 'PGRST202' || error?.code === '42883') {
+      // Rolling-deploy compatibility: fall back to the v1 8-arg RPC signature if v2 migration isn't applied yet.
+      const fallback = await supabase.rpc('record_ai_usage', basePayload)
+      if (fallback.error && fallback.error.code !== '42883' && fallback.error.code !== 'PGRST202') {
+        console.warn('Failed to record AI usage:', fallback.error)
+      }
+      return
+    }
+    if (error) {
       console.warn('Failed to record AI usage:', error)
     }
   } catch (err) {

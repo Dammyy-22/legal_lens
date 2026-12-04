@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useReducedMotion } from 'motion/react'
 import { ChevronLeft, ChevronRight, Pause, Play, Sparkles } from 'lucide-react'
 import { LegalFactIllustration } from '@/components/LegalFactIllustration'
 import { getLegalFactsForToday } from '@/lib/legal-facts'
@@ -9,8 +10,10 @@ const SLIDE_INTERVAL_MS = 7000
 
 export function LegalFactOfTheDay() {
   const facts = getLegalFactsForToday()
+  const reduceMotion = useReducedMotion()
   const [activeIndex, setActiveIndex] = useState(0)
-  const [isPaused, setIsPaused] = useState(false)
+  const [userPaused, setUserPaused] = useState<boolean | null>(null)
+  const isPaused = userPaused ?? Boolean(reduceMotion)
   const fact = facts[activeIndex]
 
   useEffect(() => {
@@ -22,18 +25,6 @@ export function LegalFactOfTheDay() {
 
     return () => window.clearInterval(intervalId)
   }, [facts.length, isPaused])
-
-  useEffect(() => {
-    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (motionPreference.matches) setIsPaused(true)
-
-    const updateMotionPreference = (event: MediaQueryListEvent) => {
-      if (event.matches) setIsPaused(true)
-    }
-    motionPreference.addEventListener('change', updateMotionPreference)
-
-    return () => motionPreference.removeEventListener('change', updateMotionPreference)
-  }, [])
 
   const showPrevious = () => {
     setActiveIndex((index) => (index - 1 + facts.length) % facts.length)
@@ -135,7 +126,7 @@ export function LegalFactOfTheDay() {
             <button
               aria-label={isPaused ? 'Play slideshow' : 'Pause slideshow'}
               className="legal-fact-control legal-fact-play"
-              onClick={() => setIsPaused((paused) => !paused)}
+              onClick={() => setUserPaused(!isPaused)}
               type="button"
             >
               {isPaused ? <Play size={15} fill="currentColor" /> : <Pause size={15} fill="currentColor" />}

@@ -4,6 +4,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import { enforceRateLimit, rateLimitHeaders } from '../_shared/rate-limit.mjs'
+import { getIntegrationStatus } from '../_shared/integrations/registry.mjs'
+import { searchLawsAfricaNigeria } from '../_shared/integrations/laws-africa.ts'
 
 const LEGAL_RATE_BUCKETS = new Map<string, { count: number; resetAt: number }>()
 const LEGAL_RATE_LIMIT = { maxRequests: 60, windowSeconds: 60 }
@@ -75,6 +77,89 @@ Deno.serve(async (req: Request) => {
   const mode = url.searchParams.get('mode')
 
   try {
+    if (mode === 'integrations') {
+      return jsonResponse({
+        integrations: getIntegrationStatus(Deno.env.toObject()),
+      }, 200, corsHeaders)
+    }
+
+    if (mode === 'amendments') {
+      const { data: versions, error: versionsError } = await supabase
+        .from('legal_source_versions')
+        .select('id, source_id, version_label, status, publication_date, effective_date, amendment_date, verified, verified_at')
+        .eq('verified', true)
+        .order('effective_date', { ascending: false })
+        .limit(100)
+      if (versionsError) throw versionsError
+
+      const sourceIds = [...new Set((versions ?? []).map((v: { source_id: string }) => v.source_id))]
+      const { data: sources, error: sourcesError } = sourceIds.length > 0
+        ? await supabase
+          .from('legal_sources')
+          .select('id, title, jurisdiction, issuing_authority, document_type, authority_level, source_url')
+          .in('id', sourceIds)
+        : { data: [], error: null }
+      if (sourcesError) throw sourcesError
+
+      // deno-lint-ignore no-explicit-any
+      const sourceById = new Map((sources ?? []).map((s: any) => [s.id, s]))
+      // deno-lint-ignore no-explicit-any
+      const timeline = (versions ?? []).map((v: any) => {
+        const src = sourceById.get(v.source_id)
+        return {
+          version_id: v.id,
+          source_id: v.source_id,
+          source_title: src?.title ?? 'Verified legal source',
+          jurisdiction: src?.jurisdiction ?? 'Nigeria',
+          issuing_authority: src?.issuing_authority ?? 'Nigeria',
+          document_type: src?.document_type ?? 'legislation',
+          authority_level: src?.authority_level ?? 'primary',
+          source_url: src?.source_url ?? '',
+          version_label: v.version_label,
+          status: v.status,
+          publication_date: v.publication_date,
+          effective_date: v.effective_date,
+          amendment_date: v.amendment_date,
+          verified_at: v.verified_at,
+        }
+      })
+      return jsonResponse({ amendments: timeline }, 200, corsHeaders)
+    }
+
+    if (mode === 'case_law') {
+      const q = url.searchParams.get('q')?.trim() ?? ''
+      const limitParam = Number(url.searchParams.get('limit') ?? '20')
+      const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.trunc(limitParam), 1), 50) : 20
+      if (q.length >= 2) {
+        const { data: rpcResults, error: rpcError } = await supabase.rpc('search_legal_corpus', {
+          p_query: q.slice(0, 500),
+          p_jurisdiction: null,
+          p_document_type: 'case_law',
+          p_authority_level: null,
+          p_limit: limit,
+          p_offset: 0,
+        })
+        if (!rpcError && Array.isArray(rpcResults)) {
+          return jsonResponse({ query: q, results: rpcResults as LegalSearchResult[] }, 200, corsHeaders)
+        }
+        if (rpcError && rpcError.code !== 'PGRST202') throw rpcError
+      }
+
+      const { chunks, versionsById, sourcesById, sectionsById } = await loadVerifiedCorpus(supabase)
+      const results = chunks
+        // deno-lint-ignore no-explicit-any
+        .map((chunk: any) => toResult(chunk, versionsById, sourcesById, sectionsById))
+        .filter((r: LegalSearchResult | null): r is LegalSearchResult => {
+          if (!r || r.document_type !== 'case_law') return false
+          if (q.length < 2) return true
+          return `${r.source_title} ${r.section_label} ${r.section_heading ?? ''} ${r.text}`
+            .toLowerCase()
+            .includes(q.toLowerCase())
+        })
+        .slice(0, limit)
+      return jsonResponse({ query: q, results }, 200, corsHeaders)
+    }
+
     if (mode === 'constitution') {
       const { data: rpcResults, error: rpcError } = await supabase.rpc('get_verified_constitution')
       if (!rpcError && Array.isArray(rpcResults)) {
@@ -125,18 +210,32 @@ Deno.serve(async (req: Request) => {
       const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.trunc(limitParam), 1), 50) : 20
       const offsetParam = Number(url.searchParams.get('offset') ?? '0')
       const offset = Number.isFinite(offsetParam) ? Math.max(Math.trunc(offsetParam), 0) : 0
+      const includeExternal = url.searchParams.get('include_external') === 'true'
 
-      const { data: rpcResults, error: rpcError } = await supabase.rpc('search_legal_corpus', {
-        p_query: q,
-        p_jurisdiction: jurisdiction,
-        p_document_type: documentType,
-        p_authority_level: authorityLevel,
-        p_limit: limit,
-        p_offset: offset,
-      })
+      const [{ data: rpcResults, error: rpcError }, externalRes] = await Promise.all([
+        supabase.rpc('search_legal_corpus', {
+          p_query: q,
+          p_jurisdiction: jurisdiction,
+          p_document_type: documentType,
+          p_authority_level: authorityLevel,
+          p_limit: limit,
+          p_offset: offset,
+        }),
+        includeExternal ? searchLawsAfricaNigeria(q, 5) : Promise.resolve(null),
+      ])
 
       if (!rpcError && Array.isArray(rpcResults)) {
-        return jsonResponse({ query: q, results: rpcResults as LegalSearchResult[] }, 200, corsHeaders)
+        return jsonResponse({
+          query: q,
+          results: rpcResults as LegalSearchResult[],
+          ...(externalRes
+            ? {
+                external_configured: externalRes.configured,
+                external_results: externalRes.results,
+                ...(externalRes.error ? { external_error: externalRes.error } : {}),
+              }
+            : {}),
+        }, 200, corsHeaders)
       }
       if (rpcError && rpcError.code !== 'PGRST202') {
         throw rpcError
@@ -175,7 +274,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ query: q, results }, 200, corsHeaders)
     }
 
-    return jsonResponse({ error: 'mode must be "search" or "constitution"' }, 400, corsHeaders)
+    return jsonResponse({ error: 'mode must be "search", "constitution", "case_law", "amendments", or "integrations"' }, 400, corsHeaders)
   } catch (err) {
     console.error('Legal corpus query failed:', err)
     return jsonResponse({ error: 'Failed to query the legal corpus' }, 502, corsHeaders)

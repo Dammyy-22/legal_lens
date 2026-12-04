@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { BrandLogo } from '@/components/BrandLogo'
@@ -16,6 +17,7 @@ const NIGERIAN_STATES = [
 ]
 
 export default function RegisterPage() {
+  const router = useRouter()
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [state, setState] = useState('')
@@ -85,7 +87,8 @@ export default function RegisterPage() {
       setSuccess('Check your email to confirm your account before signing in.')
     } else {
       setSuccess('Registration successful! Redirecting...')
-      window.location.href = '/dashboard'
+      router.push('/dashboard')
+      router.refresh()
       return
     }
     setLoading(false)

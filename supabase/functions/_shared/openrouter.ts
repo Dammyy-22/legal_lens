@@ -21,6 +21,8 @@ export type OpenRouterRequest = {
   messages: OpenRouterMessage[]
   maxTokens: number
   temperature?: number
+  model?: string
+  fallbackModel?: string
 }
 
 export type OpenRouterUsage = {
@@ -35,6 +37,7 @@ export type OpenRouterChatResult = {
   provider: 'openrouter'
   usage: OpenRouterUsage
   fallbackUsed: boolean
+  latencyMs: number
 }
 
 export type OpenRouterEmbeddingResult = {
@@ -42,6 +45,7 @@ export type OpenRouterEmbeddingResult = {
   model: string
   provider: 'openrouter'
   usage: OpenRouterUsage
+  latencyMs: number
 }
 
 export class OpenRouterError extends Error {
@@ -55,21 +59,32 @@ export class OpenRouterError extends Error {
 }
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
+const OPENROUTER_TIMEOUT_MS = 25_000
+
+function isTimeoutOrAbortError(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')
+}
 
 async function fetchWithTransientRetry(
   url: string,
-  init: RequestInit,
+  init: Omit<RequestInit, 'signal'>,
 ): Promise<Response> {
   try {
-    const response = await fetch(url, init)
+    const response = await fetch(url, {
+      ...init,
+      signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
+    })
     if (!response.ok && isRetryableProviderStatus(response.status)) {
       await new Promise((resolve) => setTimeout(resolve, 350))
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(45_000) })
+      return await fetch(url, { ...init, signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
     }
     return response
-  } catch {
+  } catch (error) {
+    if (isTimeoutOrAbortError(error)) {
+      throw error
+    }
     await new Promise((resolve) => setTimeout(resolve, 350))
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(45_000) })
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
   }
 }
 
@@ -86,7 +101,6 @@ async function callChatModel(
       'X-OpenRouter-Title': 'LegalLens',
     },
     body: JSON.stringify(buildChatBody(model, request)),
-    signal: AbortSignal.timeout(45_000),
   })
 
   if (!response.ok) {
@@ -129,9 +143,10 @@ export async function generateWithOpenRouterResult(
   apiKey: string,
   request: OpenRouterRequest,
 ): Promise<OpenRouterChatResult> {
-  const primaryModel = Deno.env.get('OPENROUTER_MODEL')?.trim() || DEFAULT_OPENROUTER_MODEL
-  const configuredFallback = Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim()
+  const primaryModel = request.model?.trim() || Deno.env.get('OPENROUTER_MODEL')?.trim() || DEFAULT_OPENROUTER_MODEL
+  const configuredFallback = request.fallbackModel?.trim() || Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim()
   const fallbackModel = configuredFallback || DEFAULT_OPENROUTER_FALLBACK_MODEL
+  const startedAt = Date.now()
 
   try {
     const result = await callChatModel(apiKey, primaryModel, request)
@@ -141,6 +156,7 @@ export async function generateWithOpenRouterResult(
       provider: 'openrouter',
       usage: result.usage,
       fallbackUsed: false,
+      latencyMs: Date.now() - startedAt,
     }
   } catch (error) {
     if (error instanceof OpenRouterError && !isFallbackEligibleStatus(error.status)) {
@@ -155,6 +171,7 @@ export async function generateWithOpenRouterResult(
         provider: 'openrouter',
         usage: fallbackResult.usage,
         fallbackUsed: true,
+        latencyMs: Date.now() - startedAt,
       }
     }
     throw error
@@ -175,6 +192,7 @@ export async function embedWithOpenRouterResult(
 ): Promise<OpenRouterEmbeddingResult> {
   const model = Deno.env.get('OPENROUTER_EMBEDDING_MODEL')?.trim()
     || DEFAULT_EMBEDDING_MODEL
+  const startedAt = Date.now()
   const response = await fetchWithTransientRetry('https://openrouter.ai/api/v1/embeddings', {
     method: 'POST',
     headers: {
@@ -183,7 +201,6 @@ export async function embedWithOpenRouterResult(
       'X-OpenRouter-Title': 'LegalLens',
     },
     body: JSON.stringify(buildEmbeddingBody(model, input)),
-    signal: AbortSignal.timeout(45_000),
   })
 
   if (!response.ok) {
@@ -240,6 +257,7 @@ export async function embedWithOpenRouterResult(
     model,
     provider: 'openrouter',
     usage: extractUsage(payload),
+    latencyMs: Date.now() - startedAt,
   }
 }
 

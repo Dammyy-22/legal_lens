@@ -7,6 +7,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
+  buildConversationTitle,
   buildSourceExtract,
   detectHighRiskSituation,
   detectSystemPromptLeakage,
@@ -14,6 +15,7 @@ import {
   finalizeGroundedAnswer,
   formatConversationHistory,
   inferSourceJurisdiction,
+  mergeHybridChunks,
   normalizeQuestion,
   verifyStatutoryCitationsAgainstSources,
 } from './logic.mjs'
@@ -22,7 +24,13 @@ import {
   generateWithOpenRouterResult,
 } from '../_shared/openrouter.ts'
 import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
-import { DATA_CLASSES, DEFAULT_GROQ_GUARD_MODEL } from '../_shared/ai/policy.mjs'
+import {
+  classifyQuestionDataClass,
+  DATA_CLASSES,
+  DEFAULT_GROQ_GUARD_MODEL,
+  isComplexLegalQuestion,
+  resolveModelRoute,
+} from '../_shared/ai/policy.mjs'
 import {
   checkDailyTokenBudget,
   generateClassAFallbackWithGroq,
@@ -42,10 +50,19 @@ const MAX_CHUNKS = 6
 const MAX_CONTEXT_CHARS = 24_000
 const RATE_LIMIT_BUCKETS = new Map<string, { count: number; resetAt: number }>()
 const ASK_RATE_LIMIT = { maxRequests: 20, windowSeconds: 60 }
+const SUPPORTED_LANGUAGES = new Map<string, string>([
+  ['en', 'English'],
+  ['pcm', 'Nigerian Pidgin'],
+  ['yo', 'Yoruba'],
+  ['ig', 'Igbo'],
+  ['ha', 'Hausa'],
+])
 
 interface AskRequest {
   conversation_id?: string
   question: string
+  language?: string
+  mode?: string
 }
 
 interface RetrievedChunk {
@@ -134,6 +151,10 @@ Deno.serve(async (req: Request) => {
   if (question.length > 2000) {
     return jsonResponse({ error: 'question is too long (max 2000 characters)' }, 400, corsHeaders)
   }
+  const languageCode = typeof body.language === 'string' && SUPPORTED_LANGUAGES.has(body.language)
+    ? body.language
+    : 'en'
+  const askMode = body.mode === 'issue_analysis' ? 'issue_analysis' : 'assistant'
 
   const rateLimit = await enforceRateLimit(
     supabase,
@@ -158,7 +179,7 @@ Deno.serve(async (req: Request) => {
   const isHighRisk = detectHighRiskSituation(question)
   if (isHighRisk) {
     const answer = buildSafetyFirstResponse()
-    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id)
+    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
     await persistExchange(service ?? supabase, conversationId, question, answer, [], true, 'high_risk')
     return jsonResponse(
       {
@@ -185,7 +206,8 @@ Deno.serve(async (req: Request) => {
     )
   }
 
-  const guard = await screenPromptWithGroq(question, DATA_CLASSES.A_PUBLIC)
+  const questionDataClass = classifyQuestionDataClass(question)
+  const guard = await screenPromptWithGroq(question, questionDataClass)
   if (guard.checked && guard.usage.totalTokens > 0) {
     await recordAiUsage(supabase, {
       feature: 'ask',
@@ -218,7 +240,13 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const rewritten = await rewriteQueryWithHistory(question, recentHistory)
+  const historyText = recentHistory.map((turn) => turn.content).join('\n')
+  const effectiveDataClass = questionDataClass === DATA_CLASSES.C_USER_PII ||
+    classifyQuestionDataClass(historyText) === DATA_CLASSES.C_USER_PII
+    ? DATA_CLASSES.C_USER_PII
+    : DATA_CLASSES.A_PUBLIC
+
+  const rewritten = await rewriteQueryWithHistory(question, recentHistory, effectiveDataClass)
   const retrievalQuery = rewritten.query
   if (rewritten.usage.totalTokens > 0) {
     await recordAiUsage(supabase, {
@@ -229,6 +257,7 @@ Deno.serve(async (req: Request) => {
       completionTokens: rewritten.usage.completionTokens,
       totalTokens: rewritten.usage.totalTokens,
       status: 'ok',
+      latencyMs: rewritten.latencyMs,
     })
   }
 
@@ -245,6 +274,7 @@ Deno.serve(async (req: Request) => {
         completionTokens: embedResult.usage.completionTokens,
         totalTokens: embedResult.usage.totalTokens,
         status: 'ok',
+        latencyMs: embedResult.latencyMs,
       })
     } catch (err) {
       console.warn('OpenRouter embeddings failed; falling back to verified legal-text search:', err)
@@ -253,20 +283,36 @@ Deno.serve(async (req: Request) => {
 
   let retrieved: RetrievedChunk[] = []
   if (queryEmbedding) {
-    const { data, error } = await supabase.rpc('match_document_chunks', {
-      query_embedding: queryEmbedding,
-      match_threshold: SIMILARITY_THRESHOLD,
-      match_count: MAX_CHUNKS,
-    })
+    const [vectorRes, lexicalRes] = await Promise.all([
+      supabase.rpc('match_document_chunks', {
+        query_embedding: queryEmbedding,
+        match_threshold: SIMILARITY_THRESHOLD,
+        match_count: MAX_CHUNKS,
+      }),
+      supabase.rpc('search_verified_document_chunks', {
+        query_text: retrievalQuery,
+        match_count: MAX_CHUNKS,
+      }),
+    ])
 
-    if (error) {
-      console.warn('Vector retrieval failed; trying verified legal-text search:', error)
-    } else {
-      retrieved = data ?? []
+    if (vectorRes.error && lexicalRes.error) {
+      console.error('Hybrid legal retrieval failed:', vectorRes.error, lexicalRes.error)
+      return jsonResponse({ error: 'Failed to search legal sources' }, 502, corsHeaders)
     }
-  }
+    if (vectorRes.error) {
+      console.warn('Vector retrieval failed; using verified legal-text search:', vectorRes.error)
+    }
+    if (lexicalRes.error) {
+      console.warn('Lexical retrieval failed during hybrid search:', lexicalRes.error)
+    }
 
-  if (retrieved.length === 0) {
+    retrieved = mergeHybridChunks(
+      vectorRes.error ? [] : (vectorRes.data ?? []),
+      lexicalRes.error ? [] : (lexicalRes.data ?? []),
+      retrievalQuery,
+      MAX_CHUNKS,
+    )
+  } else {
     const { data, error } = await supabase.rpc('search_verified_document_chunks', {
       query_text: retrievalQuery,
       match_count: MAX_CHUNKS,
@@ -285,7 +331,7 @@ Deno.serve(async (req: Request) => {
       "Rather than guess, I want to be upfront: I don't have enough verified information to " +
       'answer this reliably yet. For a question this specific, a qualified lawyer or the ' +
       'relevant government agency would be a more reliable next step.'
-    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id)
+    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
     await persistExchange(service ?? supabase, conversationId, question, answer, [], true, 'standard')
     return jsonResponse(
       {
@@ -300,11 +346,23 @@ Deno.serve(async (req: Request) => {
     )
   }
 
+  const routeTask = isComplexLegalQuestion(question) ? 'legal_qa_complex' : 'legal_qa_standard'
+  const route = resolveModelRoute(routeTask, effectiveDataClass, Deno.env.toObject())
+
   let rawGeneration: { answer: string; citedChunkIds: string[] }
   let providerFailed = false
   if (!openRouterKey) {
     try {
-      const groqGeneration = await generateGroundedAnswer(question, retrieved, undefined, recentHistory)
+      const groqGeneration = await generateGroundedAnswer(
+        question,
+        retrieved,
+        undefined,
+        recentHistory,
+        route,
+        effectiveDataClass,
+        languageCode,
+        askMode,
+      )
       rawGeneration = { answer: groqGeneration.answer, citedChunkIds: groqGeneration.citedChunkIds }
       await recordAiUsage(supabase, {
         feature: 'ask',
@@ -315,6 +373,7 @@ Deno.serve(async (req: Request) => {
         totalTokens: groqGeneration.usage.totalTokens,
         status: 'ok',
         fallbackUsed: groqGeneration.fallbackUsed,
+        latencyMs: groqGeneration.latencyMs,
       })
     } catch {
       console.warn('No AI provider available; returning verified source excerpts.')
@@ -323,7 +382,16 @@ Deno.serve(async (req: Request) => {
     }
   } else {
     try {
-      const generated = await generateGroundedAnswer(question, retrieved, openRouterKey, recentHistory)
+      const generated = await generateGroundedAnswer(
+        question,
+        retrieved,
+        openRouterKey,
+        recentHistory,
+        route,
+        effectiveDataClass,
+        languageCode,
+        askMode,
+      )
       rawGeneration = { answer: generated.answer, citedChunkIds: generated.citedChunkIds }
       await recordAiUsage(supabase, {
         feature: 'ask',
@@ -334,6 +402,7 @@ Deno.serve(async (req: Request) => {
         totalTokens: generated.usage.totalTokens,
         status: 'ok',
         fallbackUsed: generated.fallbackUsed,
+        latencyMs: generated.latencyMs,
       })
     } catch (err) {
       console.warn('AI answer generation failed; returning verified source excerpts:', err)
@@ -376,7 +445,7 @@ Deno.serve(async (req: Request) => {
     )
   }
 
-  const conversationId = await ensureConversation(supabase, user.id, body.conversation_id)
+  const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
   await persistExchange(
     service ?? supabase,
     conversationId,
@@ -425,6 +494,10 @@ async function generateGroundedAnswer(
   chunks: RetrievedChunk[],
   apiKey?: string,
   history: Array<{ role: 'user' | 'assistant'; content: string }> = [],
+  route?: { model?: string | null; fallbackModel?: string | null; emergencyGroqModel?: string | null },
+  dataClass: string = DATA_CLASSES.A_PUBLIC,
+  languageCode = 'en',
+  askMode: 'assistant' | 'issue_analysis' = 'assistant',
 ): Promise<{
   answer: string
   citedChunkIds: string[]
@@ -432,6 +505,7 @@ async function generateGroundedAnswer(
   model: string
   usage: { promptTokens: number; completionTokens: number; totalTokens: number }
   fallbackUsed: boolean
+  latencyMs: number
 }> {
   const blocks: string[] = []
   let usedChars = 0
@@ -442,6 +516,14 @@ async function generateGroundedAnswer(
     blocks.push(block.slice(0, MAX_CONTEXT_CHARS))
     usedChars += block.length
   }
+
+  const languageName = SUPPORTED_LANGUAGES.get(languageCode) ?? 'English'
+  const languageDirective = languageCode === 'en'
+    ? ''
+    : `\n12. Language requirement: Write your explanation clearly in ${languageName}, while keeping official Nigerian statute names, section numbers, and [[cite:REF]] tags accurate and untranslated where needed for clarity.`
+  const modeDirective = askMode === 'issue_analysis'
+    ? `\n13. Structure your response clearly using these headings: "Legal Issues Identified", "Relevant Verified Provisions", "How They May Apply", "Missing Facts & Uncertainty", and "Practical Next Steps".`
+    : ''
 
   const systemPrompt = `You are the LegalLens AI assistant, providing legal INFORMATION about Nigerian law — you are not a lawyer and must never imply otherwise.
 
@@ -456,7 +538,7 @@ CRITICAL RULES, in order of priority:
 8. Do not claim that a provision is the latest law unless the provided source establishes that. Mention when the source or its currency is unclear.
 9. End with a brief note on when the person should consult a qualified lawyer, if relevant.
 10. Never state or imply a numerical confidence score (e.g. "95% certain") — it would be meaningless and misleading here.
-11. Check the jurisdiction attribute on each <source>: state-specific laws (such as Lagos State laws) must be explicitly qualified as applying only in that state.
+11. Check the jurisdiction attribute on each <source>: state-specific laws (such as Lagos State laws) must be explicitly qualified as applying only in that state.${languageDirective}${modeDirective}
 
 SOURCES:
 ${blocks.join('\n\n')}`
@@ -464,6 +546,8 @@ ${blocks.join('\n\n')}`
   const request = {
     maxTokens: 1024,
     temperature: 0.1,
+    model: route?.model ?? undefined,
+    fallbackModel: route?.fallbackModel ?? undefined,
     messages: [
       { role: 'system' as const, content: systemPrompt },
       ...history,
@@ -476,12 +560,22 @@ ${blocks.join('\n\n')}`
     try {
       result = await generateWithOpenRouterResult(apiKey, request)
     } catch (openRouterErr) {
-      const groqResult = await generateClassAFallbackWithGroq(request)
+      const groqResult = route?.emergencyGroqModel
+        ? await generateClassAFallbackWithGroq({
+            ...request,
+            model: route.emergencyGroqModel,
+          }, dataClass)
+        : null
       if (!groqResult) throw openRouterErr
       result = groqResult
     }
   } else {
-    const groqResult = await generateClassAFallbackWithGroq(request)
+    const groqResult = route?.emergencyGroqModel
+      ? await generateClassAFallbackWithGroq({
+          ...request,
+          model: route.emergencyGroqModel,
+        }, dataClass)
+      : null
     if (!groqResult) throw new Error('No AI provider configured')
     result = groqResult
   }
@@ -496,6 +590,7 @@ ${blocks.join('\n\n')}`
     model: result.model,
     usage: result.usage,
     fallbackUsed: result.fallbackUsed,
+    latencyMs: result.latencyMs,
   }
 }
 
@@ -511,16 +606,28 @@ async function ensureConversation(
   // deno-lint-ignore no-explicit-any
   supabase: any,
   userId: string,
-  conversationId?: string
+  conversationId?: string,
+  initialQuestion?: string,
+  languageCode = 'en',
 ): Promise<string> {
   if (conversationId) {
     return conversationId
   }
+  const title = initialQuestion ? buildConversationTitle(initialQuestion) : null
   const { data, error } = await supabase
     .from('conversations')
-    .insert({ user_id: userId })
+    .insert({ user_id: userId, language: languageCode, ...(title ? { title } : {}) })
     .select('id')
     .single()
+  if (error?.code === '42703') {
+    const legacy = await supabase
+      .from('conversations')
+      .insert({ user_id: userId, ...(title ? { title } : {}) })
+      .select('id')
+      .single()
+    if (legacy.error) throw legacy.error
+    return legacy.data.id
+  }
   if (error) throw error
   return data.id
 }
@@ -535,6 +642,13 @@ async function persistExchange(
   isUncertain: boolean,
   riskLevel: 'standard' | 'high_risk'
 ): Promise<void> {
+  const { error: convUpdateError } = await dbClient
+    .from('conversations')
+    .update({ updated_at: new Date().toISOString() })
+    .eq('id', conversationId)
+  if (convUpdateError) {
+    console.warn('Failed to update conversation timestamp:', convUpdateError)
+  }
   const { error: userMsgError } = await dbClient.from('messages').insert({
     conversation_id: conversationId,
     role: 'user',

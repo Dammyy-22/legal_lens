@@ -8,10 +8,13 @@ import {
   ArrowUpRight,
   Briefcase,
   ChevronDown,
+  FileCheck2,
   FileSearch,
+  GlobeLock,
   Home,
   Scale,
   ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Stethoscope,
 } from 'lucide-react'
@@ -178,7 +181,7 @@ const SITUATIONS: Situation[] = [
       {
         title: 'Nigeria Police Act 2020',
         description: 'Act text hosted by the Policy and Legal Advocacy Centre (PLAC).',
-        url: 'https://placng.org/lawsofnigeria/laws/P19.pdf',
+        url: 'https://placng.org/i/wp-content/uploads/2020/09/Police-Act-2020.pdf',
         kind: 'Primary legislation',
       },
     ],
@@ -208,6 +211,83 @@ const SITUATIONS: Situation[] = [
     ],
     jurisdictionNote:
       'This court link is for Lagos State. Court rules and small-claims procedures differ across Nigeria; verify the rules for the court that will hear your case.',
+  },
+  {
+    id: 'data-protection',
+    Icon: ShieldCheck,
+    title: 'Data protection (NDPA 2023)',
+    note: 'Consent, data access, breaches, NDPC complaints',
+    search: 'data protection privacy personal data',
+    matchPhrases: ['privacy', 'personal data'],
+    overview:
+      'Under the Nigeria Data Protection Act (NDPA 2023) and Constitutional privacy protections (Section 37), organizations collecting personal data must have a lawful basis, disclose processing clearly, secure the data, and respect requests for access, correction, objection, or deletion.',
+    steps: [
+      'Check the organization’s Privacy Policy for its lawful basis, Data Protection Officer (DPO) contact, and retention period.',
+      'Submit a written Data Subject Request (access, correction, deletion, or consent withdrawal) and keep a timestamped copy.',
+      'If unanswered or unresolved, escalate a formal complaint to the Nigeria Data Protection Commission (NDPC).',
+    ],
+    sources: [
+      {
+        title: 'Nigeria Data Protection Commission (NDPC)',
+        description: 'Official Nigerian data protection regulator guidance and complaint channels.',
+        url: 'https://ndpc.gov.ng/',
+        kind: 'Official agency',
+      },
+      constitutionSource('section 37 · right to privacy'),
+    ],
+  },
+  {
+    id: 'digital-rights',
+    Icon: GlobeLock,
+    title: 'Digital rights & cybercrime',
+    note: 'Online harassment, device searches, expression',
+    search: 'freedom of expression privacy',
+    matchPhrases: ['expression', 'privacy'],
+    overview:
+      'Constitutional protections for privacy (Section 37) and freedom of expression (Section 39) operate alongside statutory cybercrime rules (Cybercrimes Act as amended in 2024). Keep evidence of online fraud, impersonation, or unlawful device demands before escalating.',
+    steps: [
+      'Preserve screenshots, URLs, transaction references, and dates without tampering with original headers or messages.',
+      'During physical police stops, device searches normally require lawful authority or warrant grounds — calmly clarify the legal basis.',
+      'Report financial cyber-fraud immediately to your bank’s fraud desk and the Nigeria Police Force Cybercrime Centre.',
+    ],
+    sources: [
+      constitutionSource('sections 37 & 39 · privacy and freedom of expression'),
+      {
+        title: 'Nigeria Police Force Cybercrime Reporting Portal',
+        description: 'Official cybercrime reporting portal operated by the Nigeria Police Force.',
+        url: 'https://incb.npf.gov.ng/',
+        kind: 'Official agency',
+      },
+    ],
+  },
+  {
+    id: 'complaint-procedures',
+    Icon: FileCheck2,
+    title: 'Formal complaint procedures',
+    note: 'PCRRU, NHRC, FCCPC, NDPC, Public Complaints Commission',
+    search: 'fair hearing human rights commission',
+    matchPhrases: ['fair hearing', 'rights'],
+    overview:
+      'Nigeria provides specialized administrative complaint channels depending on who wronged you: police misconduct (NPF PCRRU & Police Service Commission), human-rights abuses (NHRC), consumer disputes (FCCPC), data breaches (NDPC), and federal/public administrative maladministration (Public Complaints Commission).',
+    steps: [
+      'Choose the agency whose statutory mandate matches the respondent (police, telecom/bank, data controller, or public body).',
+      'Prepare a dated 1-page chronology, exact names/reference numbers, and supporting receipts or screenshots.',
+      'Request an acknowledgment ticket number and follow up in writing using a structured complaint letter.',
+    ],
+    sources: [
+      {
+        title: 'National Human Rights Commission (NHRC)',
+        description: 'Official human rights complaint intake and human rights monitoring commission.',
+        url: 'https://www.nigeriarights.gov.ng/',
+        kind: 'Official agency',
+      },
+      {
+        title: 'Federal Competition and Consumer Protection Commission (FCCPC)',
+        description: 'Official Nigerian consumer complaint portal.',
+        url: 'https://fccpc.gov.ng/',
+        kind: 'Official agency',
+      },
+    ],
   },
 ]
 
@@ -318,104 +398,118 @@ export default function RightsPage() {
               </button>
 
               <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  key="details"
-                  initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                  transition={{ duration: 0.35, ease: [0.2, 0.75, 0.25, 1] }}
-                  className="overflow-hidden"
-                >
-                <div id={`${situation.id}-details`} className="border-t border-ink-100 px-5 py-6 md:px-6 space-y-7">
-                  <div>
-                    <h2 className="font-display text-xl text-ink mb-2">Start here</h2>
-                    <p className="text-sm text-ink-400 leading-relaxed">{situation.overview}</p>
-                    <ol className="mt-4 space-y-2.5 list-decimal list-inside text-sm text-ink-400 leading-relaxed">
-                      {situation.steps.map((step) => <li key={step}>{step}</li>)}
-                    </ol>
-                  </div>
+                {isOpen && (
+                  <motion.div
+                    key="details"
+                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.2, 0.75, 0.25, 1] }}
+                    className="overflow-hidden"
+                  >
+                    <div id={`${situation.id}-details`} className="border-t border-ink-100 px-5 py-6 md:px-6 space-y-7">
+                      <div>
+                        <h2 className="font-display text-xl text-ink mb-2">Start here</h2>
+                        <p className="text-sm text-ink-400 leading-relaxed">{situation.overview}</p>
+                        <ol className="mt-4 space-y-2.5 list-decimal list-inside text-sm text-ink-400 leading-relaxed">
+                          {situation.steps.map((step) => <li key={step}>{step}</li>)}
+                        </ol>
+                      </div>
 
-                  {situation.jurisdictionNote && (
-                    <div className="flex gap-2.5 rounded-lg border border-brass/20 bg-brass/5 p-4 text-sm text-ink-400 leading-relaxed">
-                      <AlertCircle size={18} className="shrink-0 mt-0.5 text-brass-600" />
-                      <p>{situation.jurisdictionNote}</p>
-                    </div>
-                  )}
+                      {situation.jurisdictionNote && (
+                        <div className="flex gap-2.5 rounded-lg border border-brass/20 bg-brass/5 p-4 text-sm text-ink-400 leading-relaxed">
+                          <AlertCircle size={18} className="shrink-0 mt-0.5 text-brass-600" />
+                          <p>{situation.jurisdictionNote}</p>
+                        </div>
+                      )}
 
-                  <div>
-                    <h2 className="font-display text-xl text-ink mb-3">Search verified passages</h2>
-                    {loadingId === situation.id && (
-                      <p role="status" className="text-sm text-ink-400">Searching the verified corpus…</p>
-                    )}
-                    {errorsById[situation.id] && (
-                      <p role="alert" className="rounded-lg border border-seal/25 bg-seal/5 p-3 text-sm text-seal">
-                        {errorsById[situation.id]}
-                      </p>
-                    )}
-                    {results && results.length === 0 && (
-                      <p className="text-sm text-ink-400">
-                        No verified passage matched this topic in the current corpus. Use the source links below to check the relevant law or official service.
-                      </p>
-                    )}
-                    {results && results.length > 0 && (
-                      <div className="space-y-3">
-                        {results.slice(0, 3).map((result) => (
-                          <article key={result.chunk_id} className="rounded-lg border border-ink-100 bg-paper/60 p-4">
-                            <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600 mb-2">
-                              {result.source_title} · {result.section_label}
-                              {result.section_heading ? ` · ${result.section_heading}` : ''}
-                            </p>
-                            <p className="text-sm text-ink-400 leading-relaxed whitespace-pre-line">
-                              {getRelevantExcerpt(result.text, situation.matchPhrases)}
-                            </p>
+                      <div>
+                        <h2 className="font-display text-xl text-ink mb-3">Search verified passages</h2>
+                        {loadingId === situation.id && (
+                          <p role="status" className="text-sm text-ink-400">Searching the verified corpus…</p>
+                        )}
+                        {errorsById[situation.id] && (
+                          <p role="alert" className="rounded-lg border border-seal/25 bg-seal/5 p-3 text-sm text-seal">
+                            {errorsById[situation.id]}
+                          </p>
+                        )}
+                        {results && results.length === 0 && (
+                          <p className="text-sm text-ink-400">
+                            No verified passage matched this topic in the current corpus. Use the source links below to check the relevant law or official service.
+                          </p>
+                        )}
+                        {results && results.length > 0 && (
+                          <div className="space-y-3">
+                            {results.slice(0, 3).map((result) => (
+                              <article key={result.chunk_id} className="rounded-lg border border-ink-100 bg-paper/60 p-4">
+                                <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600 mb-2">
+                                  {result.source_title} · {result.section_label}
+                                  {result.section_heading ? ` · ${result.section_heading}` : ''}
+                                </p>
+                                <p className="text-sm text-ink-400 leading-relaxed whitespace-pre-line">
+                                  {getRelevantExcerpt(result.text, situation.matchPhrases)}
+                                </p>
+                                {/^https?:\/\//i.test(result.source_url) ? (
+                                  <a
+                                    href={result.source_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 mt-3 text-xs text-brass-600 underline underline-offset-2"
+                                  >
+                                    Open source document <ArrowUpRight size={13} />
+                                  </a>
+                                ) : (
+                                  <span className="inline-block mt-3 font-mono text-[11px] uppercase tracking-wide text-ink-400">
+                                    Local verified corpus copy
+                                  </span>
+                                )}
+                              </article>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <h2 className="font-display text-xl text-ink mb-3">Relevant laws & official services</h2>
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          {situation.sources.map((source) => (
                             <a
-                              href={result.source_url}
+                              key={source.title}
+                              href={source.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 mt-3 text-xs text-brass-600 underline underline-offset-2"
+                              className="group rounded-lg border border-ink-100 p-4 hover:border-brass/50 hover:bg-paper/50 transition-colors"
                             >
-                              Open source document <ArrowUpRight size={13} />
+                              <span className={`inline-block rounded-full px-2 py-1 text-[9px] uppercase tracking-wide font-mono ${SOURCE_KIND_STYLES[source.kind]}`}>
+                                {source.kind}
+                              </span>
+                              <span className="mt-2 flex items-start justify-between gap-2 font-medium text-sm text-ink">
+                                {source.title}
+                                <ArrowUpRight size={15} className="shrink-0 text-brass-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                              </span>
+                              <span className="block mt-1.5 text-xs text-ink-400 leading-relaxed">{source.description}</span>
                             </a>
-                          </article>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    )}
-                  </div>
 
-                  <div>
-                    <h2 className="font-display text-xl text-ink mb-3">Relevant laws & official services</h2>
-                    <div className="grid sm:grid-cols-2 gap-3">
-                      {situation.sources.map((source) => (
-                        <a
-                          key={source.title}
-                          href={source.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="group rounded-lg border border-ink-100 p-4 hover:border-brass/50 hover:bg-paper/50 transition-colors"
+                      <div className="flex flex-wrap gap-3">
+                        <Link
+                          href={`/dashboard/search?q=${encodeURIComponent(situation.search)}`}
+                          className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-600"
                         >
-                          <span className={`inline-block rounded-full px-2 py-1 text-[9px] uppercase tracking-wide font-mono ${SOURCE_KIND_STYLES[source.kind]}`}>
-                            {source.kind}
-                          </span>
-                          <span className="mt-2 flex items-start justify-between gap-2 font-medium text-sm text-ink">
-                            {source.title}
-                            <ArrowUpRight size={15} className="shrink-0 text-brass-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                          </span>
-                          <span className="block mt-1.5 text-xs text-ink-400 leading-relaxed">{source.description}</span>
-                        </a>
-                      ))}
+                          Open full results in Legal Search <ArrowUpRight size={16} />
+                        </Link>
+                        <Link
+                          href={`/dashboard/agents?agent=legal_rights&topic=${encodeURIComponent(situation.title + ': ' + situation.note)}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-ink-100 bg-paper px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-brass/50"
+                        >
+                          Ask Legal Rights Agent <ArrowUpRight size={16} />
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-
-                  <Link
-                    href={`/dashboard/search?q=${encodeURIComponent(situation.search)}`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-3 text-sm font-medium text-paper hover:bg-ink-600 transition-colors"
-                  >
-                    Open full results in Legal Search <ArrowUpRight size={16} />
-                  </Link>
-                </div>
-                </motion.div>
-              )}
+                  </motion.div>
+                )}
               </AnimatePresence>
             </Reveal>
           )

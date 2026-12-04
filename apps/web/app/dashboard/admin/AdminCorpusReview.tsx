@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, ChevronDown, ChevronRight, ShieldCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -33,11 +33,7 @@ export default function AdminCorpusReview() {
   const [rejecting, setRejecting] = useState<string | null>(null)
   const [verifiedCount, setVerifiedCount] = useState(0)
 
-  useEffect(() => {
-    loadPending()
-  }, [])
-
-  async function loadPending() {
+  const loadPending = useCallback(async () => {
     setLoading(true)
     setError('')
     const supabase = createClient()
@@ -75,7 +71,17 @@ export default function AdminCorpusReview() {
       }))
     )
     setLoading(false)
-  }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) void loadPending()
+    })
+    return () => {
+      active = false
+    }
+  }, [loadPending])
 
   async function toggleExpand(versionId: string) {
     if (expanded === versionId) {

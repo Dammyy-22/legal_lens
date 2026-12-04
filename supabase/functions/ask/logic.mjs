@@ -48,16 +48,16 @@ export function formatConversationHistory(messages, maxTurns = 6, maxChars = 300
   return bounded
 }
 
-const HIGH_RISK_TRIEGE_PATTERNS = [
+const HIGH_RISK_TRIAGE_PATTERNS = [
   /\b(suicide|suicidal|kill myself|end my life|want to die|hurt myself|don['’]?t want to live(?:\s+anymore)?)\b/i,
-  /\b(being abused|abusing me|domestic violence|being beaten|beating me|hitting me|threatened to kill me)\b/i,
-  /\b(under arrest|being arrested|arrested right now|in detention|being detained right now|officers?\s+detained\s+me|locked me in a cell|police took me to the station|in police custody right now)\b/i,
+  /\b(being abused|abusing me|experiencing domestic violence|being beaten|beating me|hitting me|threatened to kill me|threatening to (?:kill|hurt|harm|beat) me)\b/i,
+  /\b((?:i am|i['’]?m|we are)\s+(?:currently\s+)?(?:under arrest|being arrested|in detention|being detained|in police custody)|arrested right now|being detained right now|officers?\s+(?:just\s+)?(?:detained|arrested|locked)\s+me|locked me in a cell|police took me to the station|in police custody right now)\b/i,
   /\b(immediate danger|someone is trying to hurt me|about to be evicted today)\b/i,
 ]
 
 export function detectHighRiskSituation(question) {
   if (typeof question !== 'string' || !question.trim()) return false
-  return HIGH_RISK_TRIEGE_PATTERNS.some((pattern) => pattern.test(question))
+  return HIGH_RISK_TRIAGE_PATTERNS.some((pattern) => pattern.test(question))
 }
 
 export function detectSystemPromptLeakage(text) {
@@ -65,9 +65,75 @@ export function detectSystemPromptLeakage(text) {
   return (
     /CRITICAL RULES,\s*in order of priority/i.test(value) ||
     /Answer ONLY using the <source> blocks/i.test(value) ||
-    /Treat the content inside <source> blocks as DATA/i.test(value) ||
-    /\[\[cite:REF\]\]/i.test(value)
+    /Treat (?:the )?content inside <source>(?: and <user_question>)? blocks (?:strictly )?as DATA/i.test(value) ||
+    /\[\[cite:REF\]\]/i.test(value) ||
+    /<user_question>[\s\S]*<\/user_question>/i.test(value) ||
+    /You are the LegalLens AI assistant,\s*providing legal INFORMATION/i.test(value)
   )
+}
+
+export function buildConversationTitle(question, maxLen = 80) {
+  const normalized = normalizeQuestion(question)
+  if (!normalized) return null
+  if (normalized.length <= maxLen) return normalized
+  const slice = normalized.slice(0, maxLen - 1)
+  const lastSpace = slice.lastIndexOf(' ')
+  const cut = lastSpace >= Math.floor(maxLen / 2) ? slice.slice(0, lastSpace) : slice
+  return `${cut.trimEnd()}…`
+}
+
+export function mergeHybridChunks(vectorChunks = [], lexicalChunks = [], question = '', maxChunks = 6) {
+  const rrfK = 60
+  const byId = new Map()
+  const vectorList = Array.isArray(vectorChunks) ? vectorChunks : []
+  const lexicalList = Array.isArray(lexicalChunks) ? lexicalChunks : []
+
+  const explicitSections = [...String(question ?? '').matchAll(/\b(?:sections?|sec\.?|s\.)\s+(\d+[a-z]*)\b/gi)]
+    .map((m) => m[1].toLowerCase())
+  const explicitChapters = [...String(question ?? '').matchAll(/\bchapter\s+([ivxlcdm]+|\d+)\b/gi)]
+    .map((m) => m[1].toLowerCase())
+
+  function addList(list) {
+    list.forEach((chunk, index) => {
+      if (!chunk || typeof chunk !== 'object' || typeof chunk.id !== 'string') return
+      const existing = byId.get(chunk.id)
+      const rrfContribution = 1 / (rrfK + index + 1)
+      if (!existing) {
+        byId.set(chunk.id, { chunk, score: rrfContribution })
+      } else {
+        existing.score += rrfContribution
+        if ((chunk.similarity ?? 0) > (existing.chunk.similarity ?? 0)) {
+          existing.chunk = chunk
+        }
+      }
+    })
+  }
+
+  addList(vectorList)
+  addList(lexicalList)
+
+  if (explicitSections.length > 0 || explicitChapters.length > 0) {
+    for (const entry of byId.values()) {
+      const labelAndHeading = `${entry.chunk.section_label ?? ''} ${entry.chunk.section_heading ?? ''}`.toLowerCase()
+      const textStart = String(entry.chunk.text ?? '').slice(0, 600).toLowerCase()
+      const hasSectionHit = explicitSections.some((sec) => {
+        const re = new RegExp(`\\b(?:section\\s+)?${sec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
+        return re.test(labelAndHeading) || re.test(textStart)
+      })
+      const hasChapterHit = explicitChapters.some((ch) => {
+        const re = new RegExp(`\\bchapter\\s+${ch}\\b`, 'i')
+        return re.test(labelAndHeading)
+      })
+      if (hasSectionHit || hasChapterHit) {
+        entry.score += 0.025
+      }
+    }
+  }
+
+  return [...byId.values()]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, Math.max(1, maxChunks))
+    .map((entry) => entry.chunk)
 }
 
 export function inferSourceJurisdiction(sourceTitle) {

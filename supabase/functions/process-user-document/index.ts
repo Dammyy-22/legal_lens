@@ -12,7 +12,7 @@ import {
 } from './logic.mjs'
 import { embedWithOpenRouterResult } from '../_shared/openrouter.ts'
 import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
-import { recordAiUsage } from '../_shared/ai/providers.ts'
+import { checkDailyTokenBudget, recordAiUsage } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
   enforceRateLimit,
@@ -98,6 +98,18 @@ Deno.serve(async (request: Request) => {
     )
   }
 
+  const tokenBudget = await checkDailyTokenBudget(caller)
+  if (!tokenBudget.allowed) {
+    return jsonResponse(
+      {
+        error: 'Daily AI token limit reached. Please try again tomorrow.',
+        code: 'token_budget_exceeded',
+      },
+      429,
+      corsHeaders,
+    )
+  }
+
   const parsedBody = await readBoundedJson(request, 10_000)
   if (!parsedBody.ok) {
     return jsonResponse({ error: parsedBody.error }, parsedBody.status, corsHeaders)
@@ -127,14 +139,36 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ document_id: document.id, status: 'ready' }, 200, corsHeaders)
     }
 
-    const { data: claimed, error: claimError } = await service
+    const staleCutoffIso = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+    const nowIso = new Date().toISOString()
+    let { data: claimed, error: claimError } = await service
       .from('user_documents')
-      .update({ processing_status: 'processing', processing_error: null })
+      .update({
+        processing_status: 'processing',
+        processing_error: null,
+        processing_started_at: nowIso,
+      })
       .eq('id', document.id)
       .eq('owner_id', user.id)
-      .in('processing_status', ['uploaded', 'failed'])
+      .or(
+        `processing_status.in.(uploaded,failed),and(processing_status.eq.processing,processing_started_at.lt.${staleCutoffIso})`,
+      )
       .select('id')
       .maybeSingle()
+
+    // Backwards compatibility if audit_hardening_v2_migration.sql (processing_started_at) is not applied yet.
+    if (claimError?.code === '42703') {
+      const legacyClaim = await service
+        .from('user_documents')
+        .update({ processing_status: 'processing', processing_error: null })
+        .eq('id', document.id)
+        .eq('owner_id', user.id)
+        .in('processing_status', ['uploaded', 'failed'])
+        .select('id')
+        .maybeSingle()
+      claimed = legacyClaim.data
+      claimError = legacyClaim.error
+    }
 
     if (claimError) throw new Error('Could not start document processing')
     if (!claimed) {
@@ -167,6 +201,8 @@ Deno.serve(async (request: Request) => {
     let extracted = await extractDocumentText(bytes, document.mime_type)
     if (document.mime_type === 'application/pdf') {
       extracted = await recognizeScannedPdfPages(bytes, extracted)
+    } else if (document.mime_type === 'image/png' || document.mime_type === 'image/jpeg') {
+      extracted = await recognizeImageDocument(bytes, document.mime_type)
     }
     let chunks: ReturnType<typeof chunkDocumentPages>
     try {
@@ -190,6 +226,7 @@ Deno.serve(async (request: Request) => {
     let promptTokens = 0
     let completionTokens = 0
     let totalTokens = 0
+    let embedLatencyMs = 0
     for (let start = 0; start < chunks.length; start += EMBEDDING_BATCH_SIZE) {
       const batch = chunks.slice(start, start + EMBEDDING_BATCH_SIZE).map((chunk) => chunk.text)
       const batchResult = await embedWithOpenRouterResult(openRouterKey, batch)
@@ -198,6 +235,7 @@ Deno.serve(async (request: Request) => {
       promptTokens += batchResult.usage.promptTokens
       completionTokens += batchResult.usage.completionTokens
       totalTokens += batchResult.usage.totalTokens
+      embedLatencyMs += batchResult.latencyMs
     }
 
     await recordAiUsage(caller, {
@@ -208,6 +246,7 @@ Deno.serve(async (request: Request) => {
       completionTokens,
       totalTokens,
       status: 'ok',
+      latencyMs: embedLatencyMs,
     })
 
     const { error: clearError } = await service
@@ -224,6 +263,7 @@ Deno.serve(async (request: Request) => {
       page_number: chunk.page_number,
       text: chunk.text,
       embedding: embeddings[index],
+      embedding_model: embeddingModel,
     }))
 
     for (let start = 0; start < rows.length; start += 50) {
@@ -352,7 +392,77 @@ async function extractDocumentText(
     }
   }
 
-  throw new DocumentProcessingError('Only PDF, DOCX, and TXT documents are supported.')
+  if (mimeType === 'image/png' || mimeType === 'image/jpeg') {
+    const validImage = mimeType === 'image/png' ? hasPngSignature(bytes) : hasJpegSignature(bytes)
+    if (!validImage) throw new DocumentProcessingError('This file is not a valid PNG or JPEG image.')
+    return { pages: [{ page_number: 1, text: '' }], page_count: 1, character_count: 0 }
+  }
+
+  throw new DocumentProcessingError('Only PDF, DOCX, TXT, PNG, and JPEG documents are supported.')
+}
+
+async function recognizeImageDocument(
+  bytes: Uint8Array,
+  mimeType: 'image/png' | 'image/jpeg',
+): Promise<ExtractedDocumentText> {
+  const gatewayUrl = Deno.env.get('UNLIMITED_OCR_GATEWAY_URL')
+  const gatewayKey = Deno.env.get('UNLIMITED_OCR_GATEWAY_KEY')
+  if (!gatewayUrl || !gatewayKey) {
+    throw new DocumentProcessingError('Image OCR is not configured for this project.', 503)
+  }
+
+  let gatewayBase: URL
+  try {
+    gatewayBase = new URL(gatewayUrl)
+  } catch {
+    throw new DocumentProcessingError('OCR gateway configuration is invalid.', 503)
+  }
+  if (
+    (gatewayBase.protocol !== 'https:' &&
+      !['localhost', '127.0.0.1'].includes(gatewayBase.hostname)) ||
+    gatewayBase.username ||
+    gatewayBase.password
+  ) {
+    throw new DocumentProcessingError('OCR gateway must use HTTPS.', 503)
+  }
+
+  let response: Response
+  try {
+    const url = new URL('/v1/ocr/image', gatewayBase)
+    const requestBytes = new Uint8Array(bytes.byteLength)
+    requestBytes.set(bytes)
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${gatewayKey}`,
+        'Content-Type': mimeType,
+      },
+      body: requestBytes.buffer,
+      signal: AbortSignal.timeout(120_000),
+    })
+  } catch (error) {
+    console.error('Unlimited-OCR image request failed:', error)
+    throw new DocumentProcessingError('Image OCR is temporarily unavailable.', 502)
+  }
+
+  if (!response.ok) {
+    throw new DocumentProcessingError('Image OCR is temporarily unavailable.', 502)
+  }
+
+  let result: { text?: unknown }
+  try {
+    result = await response.json()
+  } catch {
+    throw new DocumentProcessingError('Unlimited-OCR gateway returned an invalid response.', 502)
+  }
+  if (typeof result.text !== 'string' || !result.text.trim()) {
+    throw new DocumentProcessingError('No readable text could be extracted from this image.', 422)
+  }
+  const text = result.text.trim()
+  if (text.length > MAX_EXTRACTED_CHARACTERS) {
+    throw new DocumentProcessingError('This image contains too much text to process safely.')
+  }
+  return { pages: [{ page_number: 1, text }], page_count: 1, character_count: text.length }
 }
 
 async function recognizeScannedPdfPages(
@@ -473,6 +583,8 @@ async function recognizeScannedPdfPages(
 function extensionForMime(mimeType: string): string | null {
   if (mimeType === 'application/pdf') return 'pdf'
   if (mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') return 'docx'
+  if (mimeType === 'image/png') return 'png'
+  if (mimeType === 'image/jpeg') return 'jpg'
   if (mimeType === 'text/plain') return 'txt'
   return null
 }
@@ -484,6 +596,15 @@ function hasPdfSignature(bytes: Uint8Array): boolean {
 
 function hasZipSignature(bytes: Uint8Array): boolean {
   return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b
+}
+
+function hasPngSignature(bytes: Uint8Array): boolean {
+  return bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+}
+
+function hasJpegSignature(bytes: Uint8Array): boolean {
+  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
 }
 
 async function sha256(bytes: Uint8Array): Promise<string> {

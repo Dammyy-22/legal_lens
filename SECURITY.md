@@ -55,12 +55,19 @@ current implementation.
 - Service-role processing is confined to Edge Functions and happens only after
   user JWT validation and a document-owner lookup. It is not returned to the
   browser.
-- PDF, DOCX, and UTF-8 TXT are supported. Up to 10 low-text PDF pages are
+- Pages with selectable text are extracted in Edge Functions; up to 10 low-text PDF pages are
   rasterized by the authenticated, shared-key OCR gateway and sent to the
-  configured Baidu Unlimited-OCR model endpoint. Gateway deployment and network
-  controls are required; OCR is not available until its Edge Function secrets
-  are set. Uploaded text is sent to OpenAI for embeddings and retrieved excerpts
-  are sent to Anthropic for answer generation, after explicit UI acknowledgement.
+  configured Baidu Unlimited-OCR model endpoint. The OCR gateway bounds
+  concurrency (`MAX_CONCURRENT_REQUESTS = 4`, returning `503` + `Retry-After`
+  when saturated), enforces a `30s` request socket timeout, and caps upstream
+  vLLM payload size (`2 MiB`). Gateway deployment and network controls are
+  required; OCR is not available until its Edge Function secrets are set.
+  Uploaded text is embedded via OpenRouter (`provider: { zdr: true,
+  data_collection: 'deny' }`) and retrieved passages are sent through OpenRouter
+  to the configured ZDR model provider after explicit recorded consent.
+- Stale document processing claims (`processing_started_at` older than 10
+  minutes) can be safely reclaimed by the owner without leaving documents
+  permanently locked in `'processing'`.
 - Deletion removes the private Storage object and then deletes the DB record;
   cascading foreign keys remove chunks, Q&A, and passage references.
 
@@ -72,15 +79,15 @@ signed upload limits, and deletion/cascade behavior before production.
 
 | Category | Current controls | Remaining work |
 |---|---|---|
-| A01 Broken Access Control | RLS on corpus, conversations, and private user documents; owner-checked upload and processing; document-scoped RPC verifies `auth.uid()`; admin role comes from trusted `app_metadata`. | Verify all policies and RPC grants on the live project, test cross-user storage/database access, and keep admin review mutations restricted to admins. |
-| A02 Security Misconfiguration | Added `nosniff`, frame denial, referrer, permissions, and production HSTS headers. | CSP is not yet deployed; tighten Edge Function CORS; verify deployment secrets, Supabase Auth settings, and production headers with a scanner. |
+| A01 Broken Access Control | RLS on corpus, conversations, `ai_usage_events`, and private user documents; non-admin corpus RLS restricted to `verified = true AND status = 'current'`; owner-checked upload and processing; document-scoped RPC verifies `auth.uid()`; admin role comes from trusted `app_metadata`. | Verify all policies and RPC grants on the live project after applying `audit_hardening_v2_migration.sql`, test cross-user storage/database access, and keep admin review mutations restricted to admins. |
+| A02 Security Misconfiguration | `nosniff`, frame denial, referrer, permissions, `poweredByHeader: false`, strict Next.js CSP, production HSTS headers, and exact-origin Edge CORS allowlist (`ALLOWED_ORIGINS`, omitting `Access-Control-Allow-Origin` for unknown origins). | Set `ALLOWED_ORIGINS` in Supabase Edge secrets; verify deployment secrets, Supabase Auth settings, and production headers with a scanner. |
 | A03 Software Supply Chain Failures | Lockfiles are committed and CI builds the app/functions/schema. | Add dependency vulnerability scanning, review/update stale packages, pin CI actions to immutable revisions, and define an update response process. |
 | A04 Cryptographic Failures | Supabase-managed auth and HTTPS service endpoints; secrets are intended for server-side storage. | Confirm database/backups encryption and key rotation with the provider; never expose service-role or AI provider keys to the browser. |
 | A05 Injection | Supabase query builder/RPC parameters avoid hand-built SQL; retrieved corpus text is treated as untrusted prompt data; model citation IDs are validated against retrieved chunks. | Add prompt-injection and malformed-input regression cases; review any future SQL/RPC changes and HTML/rendering sinks. |
 | A06 Insecure Design | Verified-only retrieval and refusal without adequate evidence are core safety controls. | Complete threat modeling, abuse cases, data-retention decisions, rate-limit/quotas, and review workflow testing before public launch. |
 | A07 Authentication Failures | Supabase Auth, server-verified user identity, safe OAuth callback, local and global sign-out. | Enforce MFA for admins, verify email/password reset settings, tune session lifetime and auth rate limits, and test token revocation in staging. |
 | A08 Software or Data Integrity Failures | Corpus publication requires human verification; citation FK/check constraints tie citations to real chunks. | Exercise ingestion and admin approval/rejection on staging; add provenance/checksum verification and controlled deployment review. |
-| A09 Security Logging and Alerting Failures | Edge Functions log selected provider/retrieval/persistence failures; a `rate_limit_events` table and optional audit writes exist. | Audit-write errors are not a distributed enforcement mechanism; add reliable alerting, retention/redaction policy, admin audit events, and dashboards for auth anomalies, repeated failures, and abuse. |
+| A09 Security Logging and Alerting Failures | Edge Functions enforce atomic Postgres `consume_rate_limit`, daily per-user token budgets (`check_ai_token_budget`), and record `ai_usage_events` (including `latency_ms` and `estimated_cost_usd`). | Integrate external APM/Sentry error tracking, alerting webhooks, retention/redaction policy, and dashboards for auth anomalies, repeated failures, and spend spikes. |
 | A10 Mishandling of Exceptional Conditions | Some backend failures return explicit error responses and log detail server-side. | Audit all error paths for fail-open behavior and success-shaped fallbacks; add end-to-end tests for provider outage, database failure, and expired/revoked sessions. |
 
 ## Browser response headers

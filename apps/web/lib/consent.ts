@@ -13,17 +13,64 @@ export const CONSENT_PURPOSES: Record<string, ConsentPurpose> = {
   legalQa: 'legal_qa',
 }
 
+type PostgrestLikeError = {
+  code?: string
+  message?: string
+}
+
 function localConsentKey(purpose: ConsentPurpose): string {
   return `legalens_consent_${purpose}_${CONSENT_POLICY_VERSION}`
 }
 
 function isLegalQaSchemaFallback(
   purpose: ConsentPurpose,
-  error: { code?: string; message?: string } | null | undefined,
+  error: PostgrestLikeError | null | undefined,
 ): boolean {
   if (purpose !== CONSENT_PURPOSES.legalQa || !error) return false
-  if (error.code === '23514' || error.code === '42883' || error.code === 'PGRST202') return true
-  return /user_consent_events|purpose/i.test(error.message ?? '')
+  return error.code === '23514'
+}
+
+function describeConsentError(
+  purpose: ConsentPurpose,
+  error: PostgrestLikeError | null | undefined,
+  action: 'record' | 'withdraw',
+): string {
+  const code = error?.code ?? ''
+  const message = error?.message ?? ''
+  console.error(`Could not ${action} consent for ${purpose}:`, code || 'NO_CODE', message)
+
+  if (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    code === '42P01' ||
+    /Could not find the function|grant_consent|withdraw_consent|user_consent_events/i.test(message)
+  ) {
+    return (
+      `Consent database setup is incomplete or schema cache is stale (${code || 'missing RPC/table'}). ` +
+      `Apply database/user_consent_migration.sql and database/ai_provider_hardening_migration.sql in Supabase, ` +
+      `then run NOTIFY pgrst, 'reload schema';.`
+    )
+  }
+
+  if (code === '23514') {
+    return (
+      `The database consent table does not allow '${purpose}' yet (23514). ` +
+      `Apply database/ai_provider_hardening_migration.sql in Supabase.`
+    )
+  }
+
+  if (
+    code === '28000' ||
+    code === '42501' ||
+    code === 'PGRST301' ||
+    /Authentication required|JWT|permission denied/i.test(message)
+  ) {
+    return 'Your session expired or lacks permission to update consent. Please sign out, sign back in, and try again.'
+  }
+
+  return code
+    ? `We could not ${action} your consent (${code}). Please try again.`
+    : `We could not ${action} your consent. Please try again.`
 }
 
 function setLocalConsent(purpose: ConsentPurpose, granted: boolean): void {
@@ -52,6 +99,13 @@ function hasLocalConsent(purpose: ConsentPurpose): boolean {
 // Functions refuse to process content unless this has been recorded.
 export async function recordConsent(purpose: ConsentPurpose): Promise<void> {
   const supabase = createClient()
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (!session) {
+    throw new Error('Your session has expired. Please sign in again to save your AI consent.')
+  }
+
   const { error } = await supabase.rpc('grant_consent', {
     p_purpose: purpose,
     p_policy_version: CONSENT_POLICY_VERSION,
@@ -62,7 +116,7 @@ export async function recordConsent(purpose: ConsentPurpose): Promise<void> {
       setLocalConsent(purpose, true)
       return
     }
-    throw new Error('We could not record your consent. Please try again.')
+    throw new Error(describeConsentError(purpose, error, 'record'))
   }
   setLocalConsent(purpose, true)
 }
@@ -79,7 +133,7 @@ export async function withdrawConsent(purpose: ConsentPurpose): Promise<void> {
   setLocalConsent(purpose, false)
   const { error } = await supabase.rpc('withdraw_consent', { p_purpose: purpose })
   if (error && !isLegalQaSchemaFallback(purpose, error)) {
-    throw new Error('We could not withdraw your consent. Please try again.')
+    throw new Error(describeConsentError(purpose, error, 'withdraw'))
   }
 }
 
@@ -90,9 +144,12 @@ export async function hasCurrentConsent(purpose: ConsentPurpose): Promise<boolea
     p_policy_version: CONSENT_POLICY_VERSION,
   })
   if (data === true) return true
-  if (purpose === CONSENT_PURPOSES.legalQa && (error || data === false)) {
+  if (error && isLegalQaSchemaFallback(purpose, error)) {
     return hasLocalConsent(purpose)
   }
-  if (error) return false
+  if (!error && data === false) {
+    setLocalConsent(purpose, false)
+    return false
+  }
   return false
 }

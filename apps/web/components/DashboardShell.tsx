@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -20,6 +20,9 @@ import {
   LogOut,
   UserCircle,
   ShieldCheck,
+  Bot,
+  Bell,
+  ClipboardCheck,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BrandLogo } from '@/components/BrandLogo'
@@ -32,17 +35,35 @@ import {
   sessionIdFromAccessToken,
 } from '@/lib/session-idle'
 
-const NAV_ITEMS = [
-  { href: '/dashboard', label: 'Overview', Icon: LayoutDashboard },
-  { href: '/dashboard/ask', label: 'Ask a question', Icon: MessageCircleQuestion },
-  { href: '/dashboard/search', label: 'Search the law', Icon: Search },
-  { href: '/dashboard/constitution', label: 'Constitution', Icon: Landmark },
-  { href: '/dashboard/rights', label: 'Rights explorer', Icon: Scale },
-  { href: '/dashboard/lawyers', label: 'Find a lawyer', Icon: UserSearch },
-  { href: '/dashboard/documents', label: 'My documents', Icon: FileText },
-  { href: '/dashboard/matters', label: 'Matters & tasks', Icon: BriefcaseBusiness },
-  { href: '/dashboard/cases', label: 'Case-law research', Icon: BookOpenText },
-  { href: '/dashboard/drafting', label: 'Prepare correspondence', Icon: FilePenLine },
+const NAV_GROUPS = [
+  {
+    section: 'Research & AI',
+    items: [
+      { href: '/dashboard', label: 'Overview', Icon: LayoutDashboard },
+      { href: '/dashboard/ask', label: 'AI Assistant', Icon: MessageCircleQuestion },
+      { href: '/dashboard/agents', label: 'AI Agents', Icon: Bot },
+      { href: '/dashboard/search', label: 'Legal Research', Icon: Search },
+      { href: '/dashboard/cases', label: 'Case Law', Icon: BookOpenText },
+      { href: '/dashboard/constitution', label: 'Constitution', Icon: Landmark },
+    ],
+  },
+  {
+    section: 'Documents & Matters',
+    items: [
+      { href: '/dashboard/documents', label: 'Document Workspace', Icon: FileText },
+      { href: '/dashboard/drafting', label: 'Document Generator', Icon: FilePenLine },
+      { href: '/dashboard/matters', label: 'Matters & Cases', Icon: BriefcaseBusiness },
+    ],
+  },
+  {
+    section: 'Rights & Governance',
+    items: [
+      { href: '/dashboard/rights', label: 'Rights Centre', Icon: Scale },
+      { href: '/dashboard/compliance', label: 'Business Compliance', Icon: ClipboardCheck },
+      { href: '/dashboard/lawyers', label: 'Lawyer Directory', Icon: UserSearch },
+      { href: '/dashboard/notifications', label: 'Notifications', Icon: Bell },
+    ],
+  },
 ]
 
 export interface DashboardUser {
@@ -61,8 +82,36 @@ export function DashboardShell({
   const [open, setOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
+  const [unreadCount, setUnreadCount] = useState(0)
   const pathname = usePathname()
   const router = useRouter()
+
+  const refreshUnreadNotifications = useCallback(async () => {
+    try {
+      const supabase = createClient()
+      const { count, error } = await supabase
+        .from('user_notifications')
+        .select('id', { count: 'exact', head: true })
+        .is('read_at', null)
+      if (error) {
+        setUnreadCount(0)
+        return
+      }
+      setUnreadCount(count ?? 0)
+    } catch {
+      setUnreadCount(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) void refreshUnreadNotifications()
+    })
+    return () => {
+      active = false
+    }
+  }, [pathname, refreshUnreadNotifications])
 
   useEffect(() => {
     if (!open) return
@@ -253,35 +302,57 @@ export function DashboardShell({
           </button>
         </div>
 
-        <nav aria-label="Workspace" className="flex-1 space-y-0.5 px-2.5 py-2">
-          <p className="mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-400">Workspace</p>
-          {NAV_ITEMS.map(({ href, label, Icon }) => {
-            const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
-            return (
-              <Link
-                key={href}
-                href={href}
-                onClick={() => setOpen(false)}
-                aria-current={active ? 'page' : undefined}
-                className={`group relative flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-tight transition-colors ${
-                  active
-                    ? 'text-white'
-                    : 'text-ink-400 hover:bg-paper hover:text-ink'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="nav-active-pill"
-                    aria-hidden="true"
-                    className="absolute inset-0 rounded-lg bg-ink shadow-sm"
-                    transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                  />
-                )}
-                <Icon size={16} strokeWidth={1.8} className={`relative shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${active ? 'text-brass-400' : ''}`} />
-                <span className="relative">{label}</span>
-              </Link>
-            )
-          })}
+        <nav aria-label="Workspace" className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.section} className="space-y-0.5">
+              <p className="mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-400">
+                {group.section}
+              </p>
+              {group.items.map(({ href, label, Icon }) => {
+                const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
+                const showBadge = href === '/dashboard/notifications' && unreadCount > 0
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-tight transition-colors ${
+                      active
+                        ? 'text-white'
+                        : 'text-ink-400 hover:bg-paper hover:text-ink'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="nav-active-pill"
+                        aria-hidden="true"
+                        className="absolute inset-0 rounded-lg bg-ink shadow-sm"
+                        transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                      />
+                    )}
+                    <span className="relative flex items-center gap-2.5">
+                      <Icon
+                        size={16}
+                        strokeWidth={1.8}
+                        className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${active ? 'text-brass-400' : ''}`}
+                      />
+                      <span>{label}</span>
+                    </span>
+                    {showBadge && (
+                      <span
+                        className={`relative rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          active ? 'bg-brass-500 text-ink' : 'bg-seal/15 text-seal'
+                        }`}
+                      >
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </Link>
+                )
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="border-t border-ink-100 px-2.5 py-2">

@@ -1,39 +1,37 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { BrandLogo } from '@/components/BrandLogo'
 import { safeLocalRedirectPath } from '@/lib/safe-redirect'
 
-export default function LoginPage() {
+function LoginForm() {
+  const searchParams = useSearchParams()
+  const reason = searchParams.get('reason')
+  const oauthError = searchParams.get('error') === 'oauth_callback_failed'
+    ? 'Google sign-in could not be completed. Please try again.'
+    : ''
+  const notice = reason === 'idle_timeout'
+    ? 'You were signed out after one hour of inactivity. Sign in again to continue.'
+    : reason === 'session_expired'
+      ? 'Your session could not be validated. Sign in again to continue.'
+      : ''
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const router = useRouter()
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search)
-    if (params.get('reason') === 'idle_timeout') {
-      setNotice('You were signed out after one hour of inactivity. Sign in again to continue.')
-    } else if (params.get('reason') === 'session_expired') {
-      setNotice('Your session could not be validated. Sign in again to continue.')
-    } else if (params.get('error') === 'oauth_callback_failed') {
-      setError('Google sign-in could not be completed. Please try again.')
-    }
-  }, [])
+  const displayError = error || oauthError
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true)
     setError('')
 
-    const next = safeLocalRedirectPath(
-      new URLSearchParams(window.location.search).get('next')
-    )
+    const next = safeLocalRedirectPath(searchParams.get('next'))
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
@@ -50,9 +48,7 @@ export default function LoginPage() {
   async function handleGoogleLogin() {
     setError('')
     const supabase = createClient()
-    const next = safeLocalRedirectPath(
-      new URLSearchParams(window.location.search).get('next')
-    )
+    const next = safeLocalRedirectPath(searchParams.get('next'))
     // signInWithOAuth redirects the whole page to Google — there is no further code
     // to run after this call on success; the callback route handles the return trip.
     const { error } = await supabase.auth.signInWithOAuth({
@@ -70,9 +66,9 @@ export default function LoginPage() {
         <BrandLogo />
         <p className="text-ink-400 mt-2 mb-8">Sign in to your account</p>
 
-        {error && (
-          <div className="mb-4 p-4 bg-seal/5 border border-seal/25 text-seal rounded-lg text-sm">
-            {error}
+        {displayError && (
+          <div role="alert" className="mb-4 p-4 bg-seal/5 border border-seal/25 text-seal rounded-lg text-sm">
+            {displayError}
           </div>
         )}
 
@@ -165,5 +161,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-paper" />}>
+      <LoginForm />
+    </Suspense>
   )
 }

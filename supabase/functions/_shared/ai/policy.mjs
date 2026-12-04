@@ -15,12 +15,22 @@ export const DEFAULT_EMBEDDING_MODEL = 'openai/text-embedding-3-small'
 export const DEFAULT_GROQ_GUARD_MODEL = 'meta-llama/llama-prompt-guard-2-86m'
 export const DEFAULT_GROQ_FAST_MODEL = 'openai/gpt-oss-20b'
 export const DEFAULT_GROQ_CLASS_A_FALLBACK = 'openai/gpt-oss-120b'
+export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash'
 
 export function canUseGroq(dataClass, groqZdrConfirmed = false) {
   if (dataClass === DATA_CLASSES.D_SECRET) return false
   if (dataClass === DATA_CLASSES.A_PUBLIC) return true
   if (dataClass === DATA_CLASSES.B_PRIVATE_DOC || dataClass === DATA_CLASSES.C_USER_PII) {
     return Boolean(groqZdrConfirmed)
+  }
+  return false
+}
+
+export function canUseGemini(dataClass, geminiZdrConfirmed = false) {
+  if (dataClass === DATA_CLASSES.D_SECRET) return false
+  if (dataClass === DATA_CLASSES.A_PUBLIC) return true
+  if (dataClass === DATA_CLASSES.B_PRIVATE_DOC || dataClass === DATA_CLASSES.C_USER_PII) {
+    return Boolean(geminiZdrConfirmed)
   }
   return false
 }
@@ -88,4 +98,123 @@ export function buildGroqChatBody(model, request) {
     max_tokens: request.maxTokens,
     ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
   }
+}
+
+const MODEL_PRICING_PER_MILLION = Object.freeze({
+  'openai/gpt-4.1-mini': { input: 0.4, output: 1.6 },
+  'openai/gpt-4.1': { input: 2.0, output: 8.0 },
+  'openai/gpt-4.1-nano': { input: 0.1, output: 0.4 },
+  'openai/gpt-4o-mini': { input: 0.15, output: 0.6 },
+  'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
+  'anthropic/claude-4.6-sonnet': { input: 3.0, output: 15.0 },
+  'anthropic/claude-4.5-sonnet': { input: 3.0, output: 15.0 },
+  'google/gemini-2.5-pro-preview-06-05': { input: 1.25, output: 10.0 },
+  'openai/text-embedding-3-small': { input: 0.02, output: 0 },
+  'text-embedding-3-small': { input: 0.02, output: 0 },
+  'openai/gpt-oss-20b': { input: 0.05, output: 0.2 },
+  'openai/gpt-oss-120b': { input: 0.15, output: 0.6 },
+  'meta-llama/llama-prompt-guard-2-86m': { input: 0.02, output: 0 },
+  'meta-llama/llama-prompt-guard-2-22m': { input: 0.01, output: 0 },
+  'gemini-2.5-flash': { input: 0.15, output: 0.6 },
+  'gemini-2.5-pro': { input: 1.25, output: 10.0 },
+})
+
+const PII_PATTERNS = [
+  /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/,
+  /(?:\+?234|0)[789]\d{9}\b/,
+  /\bmy\s+(?:name|full\s+name|address|home\s+address|nin|bvn|passport|bank\s+account|account\s+number|phone\s+number)\s+(?:is|:)/i,
+  /\b(?:nin|bvn|account\s+number|acct\s+no)\s*(?:is|:|#)?\s*\d{8,14}\b/i,
+  /\b\d{11}\b/,
+]
+
+export function classifyQuestionDataClass(text) {
+  const value = typeof text === 'string' ? text.trim() : ''
+  if (!value) return DATA_CLASSES.A_PUBLIC
+  if (PII_PATTERNS.some((pattern) => pattern.test(value))) {
+    return DATA_CLASSES.C_USER_PII
+  }
+  return DATA_CLASSES.A_PUBLIC
+}
+
+export function isComplexLegalQuestion(question) {
+  const value = typeof question === 'string' ? question.trim() : ''
+  if (!value) return false
+  if (value.length > 350) return true
+  const complexSignal =
+    /\b(compare|comparison|conflict\s+between|reconcile|scenario|what\s+if|suppose|hypothetical|liable|liability\s+under|breach\s+of\s+contract|multiple|both\s+the)\b/i
+  const statuteMentions = value.match(/\b(?:sections?|sec\.?|s\.|chapter|act|law)\s+[a-z0-9]+/gi) ?? []
+  return complexSignal.test(value) || statuteMentions.length >= 2
+}
+
+export function resolveModelRoute(task, dataClass, env = {}) {
+  const groqZdrConfirmed = String(env?.GROQ_ZDR_CONFIRMED ?? '').trim().toLowerCase() === 'true'
+  const groqAllowed = canUseGroq(dataClass, groqZdrConfirmed)
+  const primaryOr = env?.OPENROUTER_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL
+  const fallbackOr = env?.OPENROUTER_FALLBACK_MODEL?.trim() || DEFAULT_OPENROUTER_FALLBACK_MODEL
+
+  switch (task) {
+    case 'prompt_guard':
+      return {
+        provider: groqAllowed ? 'groq' : null,
+        model: groqAllowed ? (env?.GROQ_GUARD_MODEL?.trim() || DEFAULT_GROQ_GUARD_MODEL) : null,
+        fallbackModel: null,
+        emergencyGroqModel: null,
+      }
+    case 'query_rewrite':
+      return {
+        provider: groqAllowed ? 'groq' : null,
+        model: groqAllowed ? (env?.GROQ_FAST_MODEL?.trim() || DEFAULT_GROQ_FAST_MODEL) : null,
+        fallbackModel: null,
+        emergencyGroqModel: null,
+      }
+    case 'legal_qa_complex':
+      return {
+        provider: 'openrouter',
+        model: env?.OPENROUTER_COMPLEX_MODEL?.trim() || primaryOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: groqAllowed
+          ? (env?.GROQ_CLASS_A_FALLBACK_MODEL?.trim() || DEFAULT_GROQ_CLASS_A_FALLBACK)
+          : null,
+      }
+    case 'legal_qa_standard':
+      return {
+        provider: 'openrouter',
+        model: primaryOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: groqAllowed
+          ? (env?.GROQ_CLASS_A_FALLBACK_MODEL?.trim() || DEFAULT_GROQ_CLASS_A_FALLBACK)
+          : null,
+      }
+    case 'private_doc_qa':
+      return {
+        provider: 'openrouter',
+        model: primaryOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: null,
+      }
+    case 'drafting':
+      return {
+        provider: 'openrouter',
+        model: env?.OPENROUTER_DRAFT_MODEL?.trim() || primaryOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: null,
+      }
+    default:
+      return {
+        provider: 'openrouter',
+        model: primaryOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: null,
+      }
+  }
+}
+
+export function estimateAiCostUsd(model, usage = {}) {
+  const rate = typeof model === 'string' ? MODEL_PRICING_PER_MILLION[model.trim()] : undefined
+  if (!rate) return 0
+  const promptTokens = normalizeNonNegativeInt(usage?.promptTokens) ?? 0
+  const completionTokens = normalizeNonNegativeInt(usage?.completionTokens) ?? 0
+  const cost = (promptTokens / 1_000_000) * rate.input + (completionTokens / 1_000_000) * rate.output
+  if (!Number.isFinite(cost) || cost < 0) return 0
+  return Math.round(cost * 1_000_000) / 1_000_000
 }

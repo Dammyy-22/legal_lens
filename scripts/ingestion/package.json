@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "node node_modules/typescript/bin/tsc --noEmit false --outDir dist --module NodeNext --moduleResolution NodeNext --target ES2022 --esModuleInterop --skipLibCheck --types node && node -e \"require('node:fs').copyFileSync('constitution-structure.mjs', 'dist/constitution-structure.mjs')\"",
+        "build": "node node_modules/typescript/bin/tsc --noEmit false --outDir dist --module NodeNext --moduleResolution NodeNext --target ES2022 --esModuleInterop --skipLibCheck --types node && node -e \"const fs=require('node:fs'); fs.copyFileSync('constitution-structure.mjs', 'dist/constitution-structure.mjs'); fs.copyFileSync('chunking.mjs', 'dist/chunking.mjs');\"",
         "ingest:constitution": "npm run build && node dist/ingest-constitution.js",
         "ingest:corpus": "npm run build && node dist/ingest-corpus.js",
         "test:constitution": "node --test constitution-structure.test.mjs"

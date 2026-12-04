@@ -1,211 +1,741 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
+  AlertCircle,
+  Bookmark,
+  CheckCircle2,
   Copy,
   Download,
   FilePenLine,
   FileText,
   LoaderCircle,
+  Trash2,
   WandSparkles,
 } from 'lucide-react'
 import {
-  draftCorrespondence,
+  generateLegalDocument,
   type DraftDocumentResponse,
   type DraftType,
 } from '@/lib/api-client'
-import { CONSENT_PURPOSES, ensureConsent } from '@/lib/consent'
+import { CONSENT_PURPOSES, ensureConsent, hasCurrentConsent } from '@/lib/consent'
+import { createClient } from '@/lib/supabase/client'
 
-const DRAFT_OPTIONS: { value: DraftType; label: string; description: string }[] = [
+type TemplateCategory = 'Correspondence' | 'Formal Letters' | 'Commercial Agreements' | 'Privacy & Policies'
+
+type TemplateDefinition = {
+  value: DraftType
+  label: string
+  category: TemplateCategory
+  description: string
+  requiredFields: { key: string; label: string; placeholder: string }[]
+  clauseExplanations: string[]
+}
+
+const TEMPLATE_CATALOG: TemplateDefinition[] = [
   {
     value: 'information_request',
     label: 'Request information or records',
+    category: 'Correspondence',
     description: 'A neutral request for details or copies of records.',
+    requiredFields: [
+      { key: 'recipient_name', label: 'Recipient name or organization', placeholder: 'e.g. Records Office, XYZ Services' },
+      { key: 'records_requested', label: 'Specific records or details requested', placeholder: 'e.g. Account statements and service log' },
+      { key: 'timeframe', label: 'Relevant dates or period covered', placeholder: 'e.g. January 2026 – June 2026' },
+    ],
+    clauseExplanations: [
+      'Identification of Records: Specifies exact documents requested to reduce ambiguity.',
+      'Response Channel: States how and where the recipient can send copies.',
+    ],
   },
   {
     value: 'repair_request',
     label: 'Report a repair issue',
-    description: 'A polite request to inspect or address a reported repair issue.',
+    category: 'Correspondence',
+    description: 'A polite request to a landlord or manager to inspect or fix a reported defect.',
+    requiredFields: [
+      { key: 'recipient_name', label: 'Landlord or property manager', placeholder: 'e.g. Estate Facility Management' },
+      { key: 'property_address', label: 'Property address / unit', placeholder: 'e.g. Flat 4B, Admiralty Way, Lekki' },
+      { key: 'issue_description', label: 'Description of defect and when it started', placeholder: 'e.g. Roof leak in living room since 14 May' },
+    ],
+    clauseExplanations: [
+      'Factual Defect Notice: Documents the issue and date reported for tenancy records.',
+      'Inspection Scheduling: Requests reasonable inspection access without threats.',
+    ],
   },
   {
     value: 'consumer_complaint',
     label: 'Write to a seller or service provider',
-    description: 'Describe a problem and request a response or proposed resolution.',
+    category: 'Correspondence',
+    description: 'Factual complaint requesting a repair, replacement, refund, or explanation.',
+    requiredFields: [
+      { key: 'recipient_name', label: 'Business or service provider name', placeholder: 'e.g. Acme Electronics Ltd' },
+      { key: 'purchase_details', label: 'Order/receipt reference and purchase date', placeholder: 'e.g. Invoice #INV-2041, 10 April 2026' },
+      { key: 'issue_description', label: 'Defect or service failure', placeholder: 'e.g. Unit failed to power on within 48 hours' },
+      { key: 'requested_resolution', label: 'Proposed resolution', placeholder: 'e.g. Full refund or unit replacement within 7 business days' },
+    ],
+    clauseExplanations: [
+      'Transaction Reference: Ties the complaint to a verifiable receipt or booking.',
+      'Proposed Resolution: States the specific remedy sought clearly.',
+    ],
   },
   {
     value: 'workplace_records',
     label: 'Request workplace records or clarification',
-    description: 'A neutral request for employment records or an explanation.',
+    category: 'Correspondence',
+    description: 'Neutral request to an employer for employment records or written clarification.',
+    requiredFields: [
+      { key: 'recipient_name', label: 'Employer / HR contact', placeholder: 'e.g. Human Resources Department' },
+      { key: 'records_requested', label: 'Records or clarification sought', placeholder: 'e.g. Signed employment contract, payslips Jan–May' },
+    ],
+    clauseExplanations: [
+      'Record Request: Keeps workplace communication factual and documented.',
+    ],
   },
   {
     value: 'meeting_follow_up',
     label: 'Summarize a conversation',
-    description: 'Record discussion points you want the recipient to confirm.',
+    category: 'Correspondence',
+    description: 'Record discussion points and actions you want the recipient to confirm.',
+    requiredFields: [
+      { key: 'recipient_name', label: 'Recipient name', placeholder: 'e.g. Project Director' },
+      { key: 'meeting_date', label: 'Date of meeting or call', placeholder: 'e.g. 12 June 2026' },
+      { key: 'key_points', label: 'Key points discussed and next actions', placeholder: 'e.g. Agreed handover timeline by 30 June' },
+    ],
+    clauseExplanations: [
+      'Confirmation Request: Invites written confirmation or correction of stated points.',
+    ],
+  },
+  {
+    value: 'demand_letter',
+    label: 'Formal demand letter (preliminary)',
+    category: 'Formal Letters',
+    description: 'Calm, factual demand setting out unpaid sums or obligations and a response deadline.',
+    requiredFields: [
+      { key: 'sender_name', label: 'Sender full name / entity', placeholder: 'e.g. Chidi Okonkwo / Alpha Logistics' },
+      { key: 'recipient_name', label: 'Recipient full name / entity', placeholder: 'e.g. Beta Retail Ltd' },
+      { key: 'obligation_summary', label: 'Agreement, invoice, or transaction background', placeholder: 'e.g. Delivery services rendered under PO-108' },
+      { key: 'amount_or_remedy', label: 'Exact sum owed or action requested', placeholder: 'e.g. NGN 1,250,000 outstanding balance' },
+      { key: 'response_deadline', label: 'Requested response date', placeholder: 'e.g. Within 14 days of receipt' },
+    ],
+    clauseExplanations: [
+      'Background & Obligation: Summarizes the factual basis from your inputs.',
+      'Requested Action & Timeline: States what is requested without making unsupported legal threats.',
+    ],
+  },
+  {
+    value: 'complaint_letter',
+    label: 'Formal regulatory or service complaint letter',
+    category: 'Formal Letters',
+    description: 'Chronological formal complaint for regulators, ombudsmen, or corporate escalation.',
+    requiredFields: [
+      { key: 'sender_name', label: 'Complainant name', placeholder: 'e.g. Amina Bello' },
+      { key: 'recipient_name', label: 'Agency, institution, or company addressed', placeholder: 'e.g. Consumer Complaints Desk / FCCPC' },
+      { key: 'incident_chronology', label: 'Chronology of events and prior steps', placeholder: 'e.g. Submitted ticket #882 on 2 May with no response' },
+      { key: 'requested_resolution', label: 'Corrective action requested', placeholder: 'e.g. Reversal of unauthorized fee and written confirmation' },
+    ],
+    clauseExplanations: [
+      'Chronology of Events: Organizes dates and prior correspondence for reviewers.',
+      'Attachments List: Flags receipts or records to enclose before sending.',
+    ],
+  },
+  {
+    value: 'employment_agreement',
+    label: 'Employment Agreement (Nigeria)',
+    category: 'Commercial Agreements',
+    description: 'Preliminary Nigerian employment agreement with placeholders for missing statutory terms.',
+    requiredFields: [
+      { key: 'employer_name', label: 'Employer legal name & address', placeholder: 'e.g. Horizon Tech Nigeria Ltd, Lagos' },
+      { key: 'employee_name', label: 'Employee full name', placeholder: 'e.g. [Employee Name]' },
+      { key: 'job_title', label: 'Role / job title & duties', placeholder: 'e.g. Operations Analyst' },
+      { key: 'start_date', label: 'Commencement date', placeholder: 'e.g. 1 July 2026' },
+      { key: 'salary_and_pay_cycle', label: 'Pay & schedule', placeholder: 'e.g. NGN 450,000 monthly on the 28th' },
+      { key: 'notice_period', label: 'Termination notice period', placeholder: 'e.g. 1 month written notice (or salary in lieu)' },
+    ],
+    clauseExplanations: [
+      'Scope & Written Particulars: Captures role, workplace, and start date.',
+      'Remuneration & Deductions: States salary and statutory deduction placeholders.',
+      'Termination & Notice: Sets mutual notice terms aligned with Nigerian practice.',
+      'Confidentiality & IP: Protects proprietary records during and after employment.',
+    ],
+  },
+  {
+    value: 'tenancy_agreement',
+    label: 'Residential / Commercial Tenancy Agreement',
+    category: 'Commercial Agreements',
+    description: 'Preliminary Nigerian tenancy agreement qualified for state-specific tenancy law.',
+    requiredFields: [
+      { key: 'landlord_name', label: 'Landlord name', placeholder: 'e.g. Alhaji Musa Enterprises' },
+      { key: 'tenant_name', label: 'Tenant name', placeholder: 'e.g. Tolu Adeyemi' },
+      { key: 'property_address', label: 'Premises address', placeholder: 'e.g. 14 Bode Thomas St, Surulere, Lagos' },
+      { key: 'tenancy_term', label: 'Term / duration', placeholder: 'e.g. 1 year fixed commencing 1 August 2026' },
+      { key: 'annual_rent', label: 'Rent amount & timing', placeholder: 'e.g. NGN 3,500,000 per annum payable in advance' },
+      { key: 'state', label: 'Nigerian State / FCT', placeholder: 'e.g. Lagos State' },
+    ],
+    clauseExplanations: [
+      'Premises & Term: Identifies the exact property, start date, and duration.',
+      'Rent & Caution Deposit: Specifies rent, service charge, and deposit refund rules.',
+      'Repair Covenants: Allocates structural vs. internal day-to-day maintenance.',
+      'State Law Qualification: Tenancy and quit-notice rules vary by Nigerian state.',
+    ],
+  },
+  {
+    value: 'service_agreement',
+    label: 'Service Agreement',
+    category: 'Commercial Agreements',
+    description: 'Preliminary client-provider service contract with deliverables, fees, and IP terms.',
+    requiredFields: [
+      { key: 'client_name', label: 'Client legal name', placeholder: 'e.g. Zenith Logistics Ltd' },
+      { key: 'provider_name', label: 'Service provider legal name', placeholder: 'e.g. Craft Digital Studio' },
+      { key: 'services_scope', label: 'Services & deliverables', placeholder: 'e.g. Software maintenance and SLA support' },
+      { key: 'fees_and_schedule', label: 'Fee & invoicing schedule', placeholder: 'e.g. 50% upfront, 50% on acceptance' },
+    ],
+    clauseExplanations: [
+      'Scope & Deliverables: Prevents scope creep by tying fees to defined outputs.',
+      'Payment & Late Fee Placeholders: Sets clear invoice milestones.',
+      'IP & Confidentiality: Clarifies deliverable ownership upon payment.',
+    ],
+  },
+  {
+    value: 'consultancy_agreement',
+    label: 'Independent Consultancy Agreement',
+    category: 'Commercial Agreements',
+    description: 'Independent-contractor advisory agreement clarifying tax, deliverables, and non-employment.',
+    requiredFields: [
+      { key: 'client_name', label: 'Client organization', placeholder: 'e.g. Delta Energy Co.' },
+      { key: 'consultant_name', label: 'Consultant name / firm', placeholder: 'e.g. Kemi Consulting Ltd' },
+      { key: 'deliverables', label: 'Advisory scope & deliverables', placeholder: 'e.g. Financial compliance diagnostic report' },
+      { key: 'fee_terms', label: 'Retainer or milestone fees', placeholder: 'e.g. NGN 800,000 monthly retainer' },
+    ],
+    clauseExplanations: [
+      'Independent Contractor Status: Distinguishes consultancy from employment.',
+      'Tax Responsibility: Notes each party handles its own applicable taxes.',
+      'Work Product & Confidentiality: Protects client data and defines IP ownership.',
+    ],
+  },
+  {
+    value: 'nda',
+    label: 'Non-Disclosure Agreement (NDA)',
+    category: 'Commercial Agreements',
+    description: 'Mutual or one-way Nigerian confidentiality contract for commercial discussions.',
+    requiredFields: [
+      { key: 'disclosing_party', label: 'Disclosing party (or Party A)', placeholder: 'e.g. Nova Fintech Ltd' },
+      { key: 'receiving_party', label: 'Receiving party (or Party B)', placeholder: 'e.g. Apex Payments Partners' },
+      { key: 'purpose', label: 'Permitted business purpose', placeholder: 'e.g. Evaluating API integration partnership' },
+      { key: 'duration_years', label: 'Confidentiality duration', placeholder: 'e.g. 3 years from disclosure' },
+    ],
+    clauseExplanations: [
+      'Standard Exclusions: Excludes public-domain, independent, and compelled disclosures.',
+      'Purpose Limitation: Restricts use strictly to the stated evaluation.',
+      'Return / Destruction: Requires returning or destroying confidential records.',
+    ],
+  },
+  {
+    value: 'mou',
+    label: 'Memorandum of Understanding (MoU)',
+    category: 'Commercial Agreements',
+    description: 'Collaboration framework clearly separating non-binding goals from binding confidentiality/IP.',
+    requiredFields: [
+      { key: 'party_a', label: 'First party name', placeholder: 'e.g. Civic Innovation Hub' },
+      { key: 'party_b', label: 'Second party name', placeholder: 'e.g. Lagos Tech Initiative' },
+      { key: 'shared_objective', label: 'Collaboration scope', placeholder: 'e.g. Joint legal literacy clinic program' },
+      { key: 'duration', label: 'Duration / review date', placeholder: 'e.g. 12 months with quarterly review' },
+    ],
+    clauseExplanations: [
+      'Binding vs. Non-Binding Split: Separates collaborative goals from binding confidentiality & IP.',
+      'Governance & Exit: Names contact persons and notice period.',
+    ],
+  },
+  {
+    value: 'privacy_policy',
+    label: 'NDPA-Aligned Privacy Policy Draft',
+    category: 'Privacy & Policies',
+    description: 'Structured draft aligned with the Nigeria Data Protection Act (NDPA 2023).',
+    requiredFields: [
+      { key: 'organization_name', label: 'Organization legal name', placeholder: 'e.g. PayBridge Nigeria Ltd' },
+      { key: 'contact_email', label: 'Privacy / DPO contact email', placeholder: 'e.g. privacy@company.ng' },
+      { key: 'data_collected', label: 'Personal data categories collected', placeholder: 'e.g. Name, email, KYC ID references, usage logs' },
+      { key: 'processing_purposes', label: 'Purposes & lawful bases', placeholder: 'e.g. Service delivery, statutory KYC, consent-based updates' },
+    ],
+    clauseExplanations: [
+      'Controller Identity & DPO Contact: Shows how data subjects contact your privacy desk.',
+      'Lawful Bases & Cross-Border Disclosure: Lists purposes, retention brackets, and transfer notices.',
+      'Data Subject Rights: Summarizes NDPA access, correction, erasure, and NDPC complaint rights.',
+    ],
+  },
+  {
+    value: 'terms_and_conditions',
+    label: 'Website / Platform Terms & Conditions',
+    category: 'Privacy & Policies',
+    description: 'Digital service Terms covering acceptable use, consumer disclosures, IP, and dispute resolution.',
+    requiredFields: [
+      { key: 'business_name', label: 'Business / platform name', placeholder: 'e.g. MarketSquare NG' },
+      { key: 'service_description', label: 'Products or services offered', placeholder: 'e.g. Online B2B procurement marketplace' },
+      { key: 'contact_email', label: 'Customer support email', placeholder: 'e.g. support@company.ng' },
+    ],
+    clauseExplanations: [
+      'Acceptable Use & Accounts: Sets user account rules and prohibited conduct.',
+      'Consumer & Refund Terms: Flags clear refund/cancellation disclosures.',
+      'Governing Law: Includes Nigerian governing-law placeholder.',
+    ],
+  },
+  {
+    value: 'data_processing_agreement',
+    label: 'Data Processing Agreement (DPA)',
+    category: 'Privacy & Policies',
+    description: 'Controller-Processor contract covering instructions, breach notice, sub-processors, and transfers.',
+    requiredFields: [
+      { key: 'controller_name', label: 'Data Controller name', placeholder: 'e.g. Anchor Health Ltd' },
+      { key: 'processor_name', label: 'Data Processor / Vendor name', placeholder: 'e.g. CloudHost NG Ltd' },
+      { key: 'processing_subject', label: 'Subject matter & duration', placeholder: 'e.g. Hosting patient portal data for 24 months' },
+      { key: 'data_categories', label: 'Personal data & subjects', placeholder: 'e.g. Patient contact details and appointment logs' },
+    ],
+    clauseExplanations: [
+      'Documented Instructions: Bars the processor from using data for its own purposes.',
+      'Security & Breach Notice: Requires safeguards and rapid incident notification.',
+      'Sub-Processor & Audit Controls: Requires prior authorization and deletion/return on exit.',
+    ],
   },
 ]
 
-export default function DraftingPage() {
-  const [draftType, setDraftType] = useState<DraftType>('information_request')
-  const [recipient, setRecipient] = useState('')
+const CATEGORIES: TemplateCategory[] = [
+  'Correspondence',
+  'Formal Letters',
+  'Commercial Agreements',
+  'Privacy & Policies',
+]
+
+type SavedGeneratedDoc = {
+  id: string
+  template_type: DraftType
+  title: string
+  content: string
+  created_at: string
+}
+
+function DraftingPageContent() {
+  const searchParams = useSearchParams()
+  const paramTemplate = searchParams.get('template') as DraftType | null
+  const initialTemplate =
+    paramTemplate && TEMPLATE_CATALOG.some((t) => t.value === paramTemplate)
+      ? paramTemplate
+      : 'information_request'
+
+  const [draftType, setDraftType] = useState<DraftType>(initialTemplate)
+  const [title, setTitle] = useState('')
+  const [structuredInputs, setStructuredInputs] = useState<Record<string, string>>({})
   const [facts, setFacts] = useState('')
+  const [saveToLibrary, setSaveToLibrary] = useState(true)
   const [providerConsent, setProviderConsent] = useState(false)
+
   const [result, setResult] = useState<DraftDocumentResponse | null>(null)
+  const [savedDrafts, setSavedDrafts] = useState<SavedGeneratedDoc[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
 
+  const activeTemplate = useMemo(
+    () => TEMPLATE_CATALOG.find((t) => t.value === draftType) ?? TEMPLATE_CATALOG[0],
+    [draftType],
+  )
+
+  const missingRequiredFields = useMemo(
+    () =>
+      activeTemplate.requiredFields.filter(
+        (f) => !(structuredInputs[f.key] ?? '').trim(),
+      ),
+    [activeTemplate, structuredInputs],
+  )
+
+  const loadSavedDrafts = useCallback(async () => {
+    const supabase = createClient()
+    const { data, error: queryErr } = await supabase
+      .from('generated_documents')
+      .select('id, template_type, title, content, created_at')
+      .order('created_at', { ascending: false })
+      .limit(15)
+    if (!queryErr && Array.isArray(data)) {
+      setSavedDrafts(data as SavedGeneratedDoc[])
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      hasCurrentConsent(CONSENT_PURPOSES.drafting).then((current) => {
+        if (active && current) setProviderConsent(true)
+      })
+      void loadSavedDrafts()
+    })
+    return () => {
+      active = false
+    }
+  }, [loadSavedDrafts])
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!providerConsent) {
-      setError('Confirm that your description may be sent to OpenRouter before continuing.')
+      setError('Confirm AI processing consent before generating this document.')
       return
     }
+    const hasSomeStructured = Object.values(structuredInputs).some((v) => v.trim().length > 0)
+    if (!hasSomeStructured && facts.trim().length < 20) {
+      setError('Fill in key template fields or enter at least 20 characters of factual context.')
+      return
+    }
+
     setLoading(true)
     setError('')
     setResult(null)
     setCopyStatus('')
     try {
       await ensureConsent(CONSENT_PURPOSES.drafting)
-      setResult(await draftCorrespondence(draftType, recipient, facts))
+      const recipientGuess =
+        structuredInputs.recipient_name ||
+        structuredInputs.employer_name ||
+        structuredInputs.landlord_name ||
+        structuredInputs.client_name ||
+        structuredInputs.receiving_party ||
+        ''
+
+      const res = await generateLegalDocument({
+        draft_type: draftType,
+        title: title.trim() || `${activeTemplate.label}`,
+        recipient: recipientGuess,
+        facts,
+        structured_inputs: structuredInputs,
+        save: saveToLibrary,
+      })
+      setResult(res)
+      if (saveToLibrary) {
+        void loadSavedDrafts()
+      }
     } catch (draftError) {
-      setError(draftError instanceof Error ? draftError.message : 'Unable to prepare this draft.')
+      setError(draftError instanceof Error ? draftError.message : 'Unable to generate this document.')
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleDeleteSaved(id: string) {
+    const supabase = createClient()
+    const { error: delErr } = await supabase.from('generated_documents').delete().eq('id', id)
+    if (delErr) {
+      setError(delErr.message)
+      return
+    }
+    setSavedDrafts((prev) => prev.filter((item) => item.id !== id))
   }
 
   async function copyDraft() {
     if (!result) return
     try {
       await navigator.clipboard.writeText(result.draft)
-      setCopyStatus('Draft copied.')
-    } catch (copyError) {
-      console.error('Could not copy generated correspondence:', copyError)
-      setCopyStatus('Clipboard access was blocked. Select and copy the draft manually.')
+      setCopyStatus('Copied to clipboard.')
+    } catch {
+      setCopyStatus('Could not copy automatically. Select the text to copy it.')
     }
   }
 
-  function downloadDraft() {
+  function downloadDraft(ext: 'txt' | 'md') {
     if (!result) return
-    const blob = new Blob([result.draft], { type: 'text/plain;charset=utf-8' })
+    const content =
+      ext === 'md'
+        ? `# ${result.title || activeTemplate.label}\n\n${result.draft}\n\n---\n${result.disclaimer}`
+        : `${result.draft}\n\n${result.disclaimer}`
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'legallens-preliminary-correspondence.txt'
-    anchor.click()
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${draftType}-draft.${ext}`
+    link.click()
     URL.revokeObjectURL(url)
   }
 
   return (
-    <div className="workspace-enter mx-auto max-w-4xl px-5 py-8 sm:px-8 md:py-12">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">OpenRouter-powered writing assistant</p>
-      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">Prepare correspondence</h1>
+    <div className="workspace-enter mx-auto max-w-5xl px-5 py-8 sm:px-8 md:py-12">
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">Legal document generator</p>
+      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">
+        Draft letters, contracts &amp; policies
+      </h1>
       <p className="mb-7 mt-3 max-w-3xl leading-7 text-ink-400">
-        Create a preliminary, plain-language message from facts you provide. This tool
-        does not create contracts, court documents, legal notices, or legal advice.
+        Generate preliminary correspondence, formal Nigerian contracts, NDAs, tenancy terms, or NDPA 2023
+        policies from structured details, with bracketed placeholders wherever terms remain unconfirmed.
       </p>
 
-      <aside className="mb-6 rounded-xl border border-seal/20 bg-white p-4 text-sm leading-6 text-ink-400">
-        <strong className="font-semibold text-ink">Protect private information.</strong>{' '}
-        Your description is sent through OpenRouter to the selected model provider for generation. Avoid account numbers,
-        identity documents, health details, children&apos;s information, or anything you
-        would not share with an AI provider. Drafts are not saved by LegalLens.
+      <aside className="mb-7 rounded-xl border border-brass/25 bg-white p-4 text-sm leading-6 text-ink-400">
+        Generated drafts use only the facts and details you supply. LegalLens is not a law firm; have a qualified
+        Nigerian lawyer review binding agreements, statutory notices, or formal demands before execution.
       </aside>
 
       {error && <p role="alert" className="mb-5 rounded-lg border border-seal/25 bg-seal/5 p-4 text-sm text-seal">{error}</p>}
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-ink-100 bg-white p-5 sm:p-7">
-        <label className="block text-sm font-medium text-ink">
-          What are you writing?
-          <select
-            value={draftType}
-            onChange={(event) => setDraftType(event.target.value as DraftType)}
-            className="mt-1.5 min-h-12 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/20"
-          >
-            {DRAFT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>{option.label}</option>
+      <form onSubmit={handleSubmit} className="mb-10 space-y-6 rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
+        <div className="space-y-4">
+          <p className="text-sm font-medium text-ink">1. Select document template (16 Nigerian templates)</p>
+          {CATEGORIES.map((category) => (
+            <div key={category}>
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">
+                {category}
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                {TEMPLATE_CATALOG.filter((t) => t.category === category).map((option) => {
+                  const selected = draftType === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => {
+                        setDraftType(option.value)
+                        setResult(null)
+                      }}
+                      className={`rounded-lg border p-3 text-left transition-colors ${
+                        selected
+                          ? 'border-ink bg-ink text-white'
+                          : 'border-ink-100 bg-paper/40 hover:border-brass/40 hover:bg-white'
+                      }`}
+                    >
+                      <span className="block text-xs font-semibold">{option.label}</span>
+                      <span className={`mt-1 block text-[11px] leading-4 ${selected ? 'text-white/75' : 'text-ink-400'}`}>
+                        {option.description}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Structured inputs + Missing field preview */}
+        <div className="space-y-4 border-t border-ink-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-medium text-ink">2. Enter structured terms ({activeTemplate.label})</p>
+            <span className="text-xs text-ink-400">
+              {missingRequiredFields.length === 0 ? (
+                <span className="inline-flex items-center gap-1 text-ink-600">
+                  <CheckCircle2 size={13} /> All key fields filled
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-brass-600">
+                  <AlertCircle size={13} /> {missingRequiredFields.length} blank fields will use [placeholders]
+                </span>
+              )}
+            </span>
+          </div>
+
+          <label className="block text-xs font-medium text-ink-400">
+            Document title (optional)
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={180}
+              placeholder={activeTemplate.label}
+              className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+            />
+          </label>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            {activeTemplate.requiredFields.map((field) => (
+              <label key={field.key} className="block text-xs font-medium text-ink-400">
+                {field.label}
+                <input
+                  value={structuredInputs[field.key] ?? ''}
+                  onChange={(event) =>
+                    setStructuredInputs((prev) => ({ ...prev, [field.key]: event.target.value }))
+                  }
+                  maxLength={300}
+                  placeholder={field.placeholder}
+                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                />
+              </label>
             ))}
-          </select>
-          <span className="mt-1 block text-xs font-normal text-ink-400">
-            {DRAFT_OPTIONS.find((option) => option.value === draftType)?.description}
-          </span>
-        </label>
+          </div>
 
-        <label className="block text-sm font-medium text-ink">
-          Recipient name <span className="font-normal text-ink-400">(optional)</span>
-          <input
-            value={recipient}
-            onChange={(event) => setRecipient(event.target.value)}
-            maxLength={120}
-            placeholder="Leave blank to use a placeholder"
-            className="mt-1.5 min-h-11 w-full rounded-lg border border-ink-100 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/20"
-          />
-        </label>
+          <label className="block text-xs font-medium text-ink-400">
+            Additional factual background / special instructions
+            <textarea
+              value={facts}
+              onChange={(event) => setFacts(event.target.value)}
+              rows={4}
+              maxLength={4000}
+              placeholder="Add specific dates, clauses, milestones, exceptions, or tone notes…"
+              className="mt-1 w-full rounded-lg border border-ink-100 p-3 text-sm font-normal leading-6 text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+            />
+          </label>
+        </div>
 
-        <label className="block text-sm font-medium text-ink">
-          Describe only the facts you want included
-          <textarea
-            value={facts}
-            onChange={(event) => setFacts(event.target.value)}
-            minLength={30}
-            maxLength={4000}
-            required
-            rows={7}
-            placeholder="What happened, when did it happen, what have you already asked for, and what response would you like? Avoid sensitive personal details."
-            className="mt-1.5 w-full resize-y rounded-lg border border-ink-100 px-3 py-3 text-sm font-normal leading-6 text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/20"
-          />
-          <span className="mt-1 block text-right text-xs font-normal text-ink-400">{facts.length}/4000</span>
-        </label>
+        {/* Clause notes preview */}
+        <div className="rounded-xl border border-ink-100 bg-paper/40 p-4">
+          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+            Included structure &amp; clause notes
+          </p>
+          <ul className="space-y-1 text-xs leading-5 text-ink-400">
+            {activeTemplate.clauseExplanations.map((note) => (
+              <li key={note}>• {note}</li>
+            ))}
+          </ul>
+        </div>
 
-        <label className="flex items-start gap-3 rounded-lg bg-paper/60 p-3 text-sm leading-5 text-ink-400">
-          <input
-            type="checkbox"
-            checked={providerConsent}
-            onChange={(event) => setProviderConsent(event.target.checked)}
-            disabled={loading}
-            className="mt-1"
-          />
-          <span>I understand my description is sent through OpenRouter (which we ask to use only zero-data-retention providers) to a model provider, I can withdraw consent in Settings, the output is AI-generated and not lawyer-reviewed, and I will verify every detail before using it.</span>
-        </label>
+        <div className="space-y-2.5 border-t border-ink-100 pt-4">
+          <label className="flex items-center gap-2.5 text-xs text-ink">
+            <input
+              type="checkbox"
+              checked={saveToLibrary}
+              onChange={(event) => setSaveToLibrary(event.target.checked)}
+              className="rounded border-ink-200 text-ink focus:ring-brass"
+            />
+            <Bookmark size={14} className="text-brass-600" />
+            <span>Save generated document to my private Drafts Library</span>
+          </label>
+
+          <label className="flex items-start gap-2.5 text-xs leading-5 text-ink-400">
+            <input
+              type="checkbox"
+              checked={providerConsent}
+              onChange={(event) => setProviderConsent(event.target.checked)}
+              className="mt-0.5 rounded border-ink-200 text-ink focus:ring-brass"
+            />
+            <span>
+              I agree that these details may be processed via zero-data-retention AI providers to draft this
+              document. I can withdraw consent in Settings.
+            </span>
+          </label>
+        </div>
 
         <button
           type="submit"
-          disabled={loading || !providerConsent || facts.trim().length < 30}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={loading || !providerConsent}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {loading ? <LoaderCircle size={16} className="animate-spin" /> : <WandSparkles size={16} />}
-          {loading ? 'Preparing a preliminary draft…' : 'Prepare draft'}
+          {loading ? 'Generating draft…' : 'Generate document'}
         </button>
       </form>
 
       {result && (
-        <article aria-labelledby="draft-result-heading" className="mt-7 rounded-xl border border-ink-100 bg-white p-5 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <section aria-labelledby="draft-output-heading" className="mb-10 rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <FilePenLine size={19} className="text-brass-600" />
-              <h2 id="draft-result-heading" className="font-display text-xl font-medium text-ink">Preliminary draft</h2>
+              <FilePenLine size={18} className="text-brass-600" />
+              <h2 id="draft-output-heading" className="font-display text-2xl font-medium text-ink">
+                {result.title || 'Generated draft'}
+              </h2>
             </div>
-            <span className="rounded-full bg-paper px-2.5 py-1 font-mono text-[10px] uppercase tracking-wide text-ink-400">
-              Generated with {result.provider}
-            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void copyDraft()}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
+              >
+                <Copy size={14} /> Copy
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadDraft('txt')}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
+              >
+                <Download size={14} /> .txt
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadDraft('md')}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
+              >
+                <Download size={14} /> .md
+              </button>
+            </div>
           </div>
-          <pre className="mt-5 whitespace-pre-wrap break-words rounded-lg bg-paper/60 p-4 font-body text-sm leading-7 text-ink">{result.draft}</pre>
-          <p className="mt-4 rounded-lg border border-brass/25 bg-brass/5 p-3 text-sm leading-6 text-ink-400">{result.disclaimer}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void copyDraft()} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink-100 px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
-              <Copy size={15} /> Copy
-            </button>
-            <button type="button" onClick={downloadDraft} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink-100 px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-paper">
-              <Download size={15} /> Download text
-            </button>
-            {copyStatus && <span role="status" className="text-xs text-ink-400">{copyStatus}</span>}
+
+          {copyStatus && <p role="status" className="mb-3 text-xs text-ink-400">{copyStatus}</p>}
+
+          {result.missing_fields && result.missing_fields.length > 0 && (
+            <div className="mb-4 rounded-lg border border-brass/30 bg-brass/5 p-3 text-xs text-ink">
+              <strong>Verify bracketed placeholders before signing or sending:</strong>{' '}
+              {result.missing_fields.map((f) => f.label).join(', ')}.
+            </div>
+          )}
+
+          <div className="rounded-lg border border-ink-100 bg-paper/50 p-4 text-sm leading-7 text-ink whitespace-pre-line">
+            {result.draft}
           </div>
-          <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-ink-400">
-            <FileText size={14} className="mt-0.5 shrink-0 text-brass-600" />
-            LegalLens does not store this draft. Check names, dates, amounts, and statements carefully. Ask a qualified Nigerian lawyer to review it if the issue may affect your rights or obligations.
-          </p>
-        </article>
+
+          <p className="mt-4 text-xs leading-5 text-ink-400">{result.disclaimer}</p>
+        </section>
       )}
+
+      {/* Saved Drafts Library */}
+      <section className="rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
+        <div className="mb-4 flex items-center gap-2">
+          <FileText size={16} className="text-brass-600" />
+          <h2 className="font-display text-xl font-medium text-ink">Saved drafts library</h2>
+        </div>
+        {savedDrafts.length === 0 ? (
+          <p className="text-sm text-ink-400">
+            No saved drafts yet. Enable &ldquo;Save generated document&rdquo; when generating a draft to keep it here.
+          </p>
+        ) : (
+          <ul className="space-y-2.5">
+            {savedDrafts.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-100 bg-paper/40 p-3.5 text-xs"
+              >
+                <div>
+                  <p className="font-medium text-ink">{item.title}</p>
+                  <p className="font-mono text-[10px] uppercase text-ink-400">
+                    {item.template_type.replace(/_/g, ' ')} · {new Date(item.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDraftType(item.template_type)
+                      setResult({
+                        draft: item.content,
+                        draft_type: item.template_type,
+                        title: item.title,
+                        provider: 'OpenRouter',
+                        saved: true,
+                        document_id: item.id,
+                        disclaimer: 'Preliminary draft — verify all placeholders and consult a qualified Nigerian lawyer.',
+                      })
+                    }}
+                    className="rounded-md border border-ink-100 bg-white px-2.5 py-1 font-medium text-ink hover:border-brass/50"
+                  >
+                    Open
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteSaved(item.id)}
+                    aria-label={`Delete draft ${item.title}`}
+                    className="rounded p-1 text-ink-300 hover:text-seal"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
+  )
+}
+
+export default function DraftingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-5xl px-6 py-12 text-sm text-ink-400">
+          Loading Document Generator…
+        </div>
+      }
+    >
+      <DraftingPageContent />
+    </Suspense>
   )
 }

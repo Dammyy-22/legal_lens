@@ -1,17 +1,21 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   BriefcaseBusiness,
+  CalendarPlus,
   Check,
   Clipboard,
   HeartHandshake,
+  LoaderCircle,
   MapPin,
+  Search,
   ShieldCheck,
   TriangleAlert,
   UserRoundSearch,
 } from 'lucide-react'
+import { createClient } from '@/lib/supabase/client'
 
 const NBA_DIRECTORY_URL = 'https://www.nigerianbar.org.ng/find-a-lawyer'
 const NBA_LICENSE_URL = 'https://digital-license.nigerianbar.online/license/verify/'
@@ -116,6 +120,28 @@ const AREA_RESOURCES: Record<string, Resource[]> = {
   ],
 }
 
+interface LegalProfessionalRow {
+  id: string
+  full_name: string
+  firm_name: string | null
+  practice_areas: string[]
+  state: string
+  city: string | null
+  nba_enrolment_ref: string | null
+  bio: string | null
+  consultation_modes: string[]
+}
+
+interface ConsultationRequestRow {
+  id: string
+  professional_id: string
+  preferred_date: string
+  preferred_mode: 'video' | 'phone' | 'in_person'
+  summary: string
+  status: string
+  created_at: string
+}
+
 export default function LawyersPage() {
   const [state, setState] = useState('')
   const [areaId, setAreaId] = useState('criminal')
@@ -124,6 +150,123 @@ export default function LawyersPage() {
   const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState('')
   const [lawyerSearchCopyError, setLawyerSearchCopyError] = useState('')
+
+  const [directorySearch, setDirectorySearch] = useState('')
+  const [directoryState, setDirectoryState] = useState('')
+  const [directoryArea, setDirectoryArea] = useState('')
+  const [professionals, setProfessionals] = useState<LegalProfessionalRow[]>([])
+  const [requests, setRequests] = useState<ConsultationRequestRow[]>([])
+  const [loadingDirectory, setLoadingDirectory] = useState(true)
+
+  const [bookingProf, setBookingProf] = useState<LegalProfessionalRow | null>(null)
+  const [preferredDate, setPreferredDate] = useState('')
+  const [preferredMode, setPreferredMode] = useState<'video' | 'phone' | 'in_person'>('video')
+  const [bookingSummary, setBookingSummary] = useState('')
+  const [bookingSubmitting, setBookingSubmitting] = useState(false)
+  const [directoryError, setDirectoryError] = useState('')
+  const [directoryNotice, setDirectoryNotice] = useState('')
+
+  const loadDirectoryAndRequests = useCallback(async () => {
+    setLoadingDirectory(true)
+    const supabase = createClient()
+    const [profRes, reqRes] = await Promise.allSettled([
+      supabase
+        .from('legal_professionals')
+        .select('id, full_name, firm_name, practice_areas, state, city, nba_enrolment_ref, bio, consultation_modes')
+        .eq('verified', true)
+        .eq('active', true)
+        .order('full_name', { ascending: true })
+        .limit(50),
+      supabase
+        .from('consultation_requests')
+        .select('id, professional_id, preferred_date, preferred_mode, summary, status, created_at')
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ])
+
+    if (profRes.status === 'fulfilled' && !profRes.value.error && Array.isArray(profRes.value.data)) {
+      setProfessionals(profRes.value.data as LegalProfessionalRow[])
+    }
+    if (reqRes.status === 'fulfilled' && !reqRes.value.error && Array.isArray(reqRes.value.data)) {
+      setRequests(reqRes.value.data as ConsultationRequestRow[])
+    }
+    setLoadingDirectory(false)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) void loadDirectoryAndRequests()
+    })
+    return () => {
+      active = false
+    }
+  }, [loadDirectoryAndRequests])
+
+  const filteredProfessionals = useMemo(() => {
+    const q = directorySearch.trim().toLowerCase()
+    return professionals.filter((p) => {
+      if (directoryState && p.state !== directoryState) return false
+      if (directoryArea && !p.practice_areas.some((a) => a.toLowerCase().includes(directoryArea.toLowerCase()))) {
+        return false
+      }
+      if (!q) return true
+      return (
+        p.full_name.toLowerCase().includes(q) ||
+        (p.firm_name ?? '').toLowerCase().includes(q) ||
+        p.practice_areas.some((a) => a.toLowerCase().includes(q))
+      )
+    })
+  }, [directoryArea, directorySearch, directoryState, professionals])
+
+  async function handleBookConsultation(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!bookingProf) return
+    if (bookingSummary.trim().length < 10) {
+      setDirectoryError('Please write at least 10 characters describing your legal question.')
+      return
+    }
+    setBookingSubmitting(true)
+    setDirectoryError('')
+    setDirectoryNotice('')
+    try {
+      const supabase = createClient()
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (!user) throw new Error('Your session has expired.')
+      const { error: insertErr } = await supabase.from('consultation_requests').insert({
+        requester_id: user.id,
+        professional_id: bookingProf.id,
+        preferred_date: preferredDate,
+        preferred_mode: preferredMode,
+        summary: bookingSummary.trim(),
+      })
+      if (insertErr) throw insertErr
+      setBookingProf(null)
+      setPreferredDate('')
+      setBookingSummary('')
+      setDirectoryNotice('Consultation request recorded. Only verified practitioners can view requests addressed to them.')
+      await loadDirectoryAndRequests()
+    } catch (err) {
+      setDirectoryError(err instanceof Error ? err.message : 'Unable to submit consultation request.')
+    } finally {
+      setBookingSubmitting(false)
+    }
+  }
+
+  async function handleCancelRequest(id: string) {
+    const supabase = createClient()
+    const { error: updErr } = await supabase
+      .from('consultation_requests')
+      .update({ status: 'cancelled' })
+      .eq('id', id)
+    if (updErr) {
+      setDirectoryError(updErr.message)
+      return
+    }
+    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'cancelled' } : r)))
+  }
 
   const area = useMemo(
     () => PRACTICE_AREAS.find((item) => item.id === areaId) ?? PRACTICE_AREAS[0],
@@ -170,10 +313,191 @@ export default function LawyersPage() {
       </p>
       <h1 className="font-display text-4xl text-ink mb-3 sm:text-5xl">Find a lawyer</h1>
       <p className="text-ink-400 leading-relaxed mb-8 max-w-3xl">
-        Search the Nigerian Bar Association&apos;s member directory, then verify the
-        lawyer&apos;s current digital practice licence before sharing documents or
-        paying fees. LegalLens does not list or endorse individual lawyers.
+        Browse verified practitioners onboarded inside LegalLens (when available), search the Nigerian Bar
+        Association&apos;s official directory, and verify every lawyer&apos;s current digital practice licence before
+        sharing private files or paying fees.
       </p>
+
+      {/* In-App Verified Legal Professional Directory */}
+      <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
+        <div className="mb-5">
+          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">
+            Onboarded directory
+          </p>
+          <h2 className="font-display text-2xl text-ink">Verified Nigerian practitioners</h2>
+          <p className="mt-1 text-sm text-ink-400">
+            Only admin-verified, active practitioners appear in this directory; unverified or synthetic profiles are never displayed.
+          </p>
+        </div>
+
+        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+          <label className="relative">
+            <span className="sr-only">Search practitioner directory</span>
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-300" />
+            <input
+              value={directorySearch}
+              onChange={(event) => setDirectorySearch(event.target.value)}
+              placeholder="Name, firm, or specialty…"
+              className="min-h-10 w-full rounded-lg border border-ink-100 pl-9 pr-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+            />
+          </label>
+          <select
+            value={directoryState}
+            onChange={(event) => setDirectoryState(event.target.value)}
+            className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+          >
+            <option value="">All States / FCT</option>
+            {STATES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+          <select
+            value={directoryArea}
+            onChange={(event) => setDirectoryArea(event.target.value)}
+            className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+          >
+            <option value="">All Practice Areas</option>
+            {PRACTICE_AREAS.map((p) => (
+              <option key={p.id} value={p.label}>{p.label}</option>
+            ))}
+          </select>
+        </div>
+
+        {directoryError && <p role="alert" className="mb-4 rounded-lg border border-seal/25 bg-seal/5 p-3 text-xs text-seal">{directoryError}</p>}
+        {directoryNotice && <p role="status" className="mb-4 rounded-lg border border-brass/30 bg-brass/5 p-3 text-xs text-ink">{directoryNotice}</p>}
+
+        {loadingDirectory ? (
+          <p className="text-sm text-ink-400">Loading verified practitioners…</p>
+        ) : filteredProfessionals.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-ink-100 bg-paper/40 p-6 text-sm text-ink-400">
+            <p className="font-medium text-ink">No verified practitioners are onboarded in this deployment yet.</p>
+            <p className="mt-1 text-xs leading-5">
+              Use the official NBA Member Directory &amp; Digital Practice Licence verifier below to locate and verify a qualified practitioner independently.
+            </p>
+          </div>
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2">
+            {filteredProfessionals.map((prof) => (
+              <li key={prof.id} className="flex flex-col justify-between rounded-xl border border-ink-100 bg-paper/40 p-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-lg font-medium text-ink">{prof.full_name}</span>
+                    <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[9px] uppercase text-brass-400">
+                      Verified
+                    </span>
+                  </div>
+                  {prof.firm_name && <p className="text-xs font-medium text-ink-400">{prof.firm_name}</p>}
+                  <p className="mt-1 font-mono text-[11px] text-brass-600">
+                    {prof.city ? `${prof.city}, ` : ''}{prof.state}
+                    {prof.nba_enrolment_ref ? ` · NBA Ref: ${prof.nba_enrolment_ref}` : ''}
+                  </p>
+                  {prof.bio && <p className="mt-2 text-xs leading-5 text-ink-400">{prof.bio}</p>}
+                  {prof.practice_areas.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {prof.practice_areas.map((pa) => (
+                        <span key={pa} className="rounded bg-white px-2 py-0.5 text-[10px] text-ink-400 ring-1 ring-ink-100">
+                          {pa}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingProf(prof)}
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-white hover:bg-ink-600"
+                >
+                  <CalendarPlus size={14} /> Request consultation
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {bookingProf && (
+          <form onSubmit={handleBookConsultation} className="mt-6 space-y-3 rounded-xl border border-brass/35 bg-paper/60 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-display text-lg font-medium text-ink">
+                Request consultation with {bookingProf.full_name}
+              </p>
+              <button type="button" onClick={() => setBookingProf(null)} className="text-xs text-ink-400 hover:text-ink">
+                Cancel
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-medium text-ink-400">
+                Preferred date
+                <input
+                  type="date"
+                  required
+                  value={preferredDate}
+                  onChange={(event) => setPreferredDate(event.target.value)}
+                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+                />
+              </label>
+              <label className="text-xs font-medium text-ink-400">
+                Mode
+                <select
+                  value={preferredMode}
+                  onChange={(event) => setPreferredMode(event.target.value as 'video' | 'phone' | 'in_person')}
+                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+                >
+                  <option value="video">Video call</option>
+                  <option value="phone">Phone consultation</option>
+                  <option value="in_person">In-person meeting</option>
+                </select>
+              </label>
+            </div>
+            <label className="block text-xs font-medium text-ink-400">
+              Brief summary (10–2000 chars)
+              <textarea
+                required
+                rows={3}
+                maxLength={2000}
+                value={bookingSummary}
+                onChange={(event) => setBookingSummary(event.target.value)}
+                placeholder="Summarize the legal area and key dates without attaching sensitive bank credentials…"
+                className="mt-1 w-full rounded-lg border border-ink-100 bg-white p-3 text-xs text-ink"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={bookingSubmitting}
+              className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
+            >
+              {bookingSubmitting ? <LoaderCircle size={13} className="animate-spin" /> : <CalendarPlus size={13} />}
+              Submit consultation request
+            </button>
+          </form>
+        )}
+
+        {requests.length > 0 && (
+          <div className="mt-6 border-t border-ink-100 pt-4">
+            <h3 className="font-mono text-xs uppercase tracking-widest text-brass-600">Your consultation requests</h3>
+            <ul className="mt-2.5 space-y-2">
+              {requests.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 bg-paper/40 px-3.5 py-2.5 text-xs">
+                  <div>
+                    <p className="font-medium text-ink">
+                      {r.preferred_date} · {r.preferred_mode} · <span className="uppercase">{r.status}</span>
+                    </p>
+                    <p className="line-clamp-1 text-ink-400">{r.summary}</p>
+                  </div>
+                  {r.status === 'pending' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleCancelRequest(r.id)}
+                      className="rounded border border-ink-100 bg-white px-2.5 py-1 text-xs text-seal hover:bg-seal/5"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
 
       <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
         <div className="flex items-start gap-3 mb-6">

@@ -87,8 +87,15 @@ select pg_temp.assert_true(
   'repealed version excluded from match_document_chunks'
 );
 
--- SEC-08: legal_sources hides unverified and repealed sources
+-- SEC-08 & DB-SEC-01: legal_sources, versions, sections, and chunks hide unverified and repealed rows
 select pg_temp.assert_true((select count(*) from public.legal_sources) = 0, 'non-admin sees 0 unverified/repealed legal_sources');
+select pg_temp.assert_true((select count(*) from public.legal_source_versions) = 0, 'non-admin sees 0 unverified/repealed legal_source_versions');
+select pg_temp.assert_true((select count(*) from public.legal_sections) = 0, 'non-admin sees 0 unverified/repealed legal_sections');
+select pg_temp.assert_true((select count(*) from public.document_chunks) = 0, 'non-admin sees 0 unverified/repealed document_chunks');
+select pg_temp.assert_true(
+  (select count(*) from public.search_verified_document_chunks('Repealed law text', 6)) = 0,
+  'repealed version excluded from search_verified_document_chunks'
+);
 
 -- SEC-03: consume_rate_limit enforces cap per user
 select pg_temp.assert_true((select allowed from public.consume_rate_limit('ask', 2, 60)), 'rate limit 1 allowed');
@@ -110,17 +117,22 @@ select pg_temp.assert_true(
 );
 
 select public.record_ai_usage('ask', 'openrouter', 'openai/gpt-4.1-mini', 800, 200, 1000, 'ok', false);
+select public.record_ai_usage('ask', 'openrouter', 'openai/gpt-4.1-mini', 100, 50, 150, 'ok', false, 420, 0.000120);
 select pg_temp.assert_true(
   (select allowed from public.check_ai_token_budget(1500)) = true,
-  'alice within 1500 daily token budget after 1000 used'
+  'alice within 1500 daily token budget after 1150 used'
 );
 select pg_temp.assert_true(
-  (select allowed from public.check_ai_token_budget(1000)) = false,
+  (select allowed from public.check_ai_token_budget(1150)) = false,
   'alice blocked when daily token budget reached'
 );
 select pg_temp.assert_true(
-  (select count(*) from public.ai_usage_events) = 1,
-  'alice sees her own ai_usage_events row'
+  (select count(*) from public.ai_usage_events) = 2,
+  'alice sees her own ai_usage_events rows'
+);
+select pg_temp.assert_true(
+  (select latency_ms from public.ai_usage_events where latency_ms = 420) = 420,
+  'ai_usage_events stores latency_ms'
 );
 select pg_temp.expect_error($$
   insert into public.ai_usage_events (user_id, feature, provider, model, total_tokens)
