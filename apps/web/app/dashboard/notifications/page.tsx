@@ -8,7 +8,6 @@ import {
   CheckCheck,
   LoaderCircle,
   RefreshCw,
-  Settings2,
   Trash2,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -239,76 +238,75 @@ export default function NotificationsPage() {
   const unreadCount = notifications.filter((n) => !n.read_at).length
 
   return (
-    <div className="mx-auto max-w-4xl px-5 py-10 sm:px-8 md:py-12">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">
-            Legal intelligence &amp; alerts
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+            Alerts &amp; deadlines
           </p>
-          <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">Notifications</h1>
+          <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+            Notifications
+          </h1>
+          <p className="mt-1 text-sm text-ink-400">
+            Stay on top of upcoming deadlines, NDPA tasks, and legal updates.
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             disabled={syncing}
             onClick={() => void handleSyncReminders()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-50"
           >
-            {syncing ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-            Sync upcoming reminders
+            {syncing ? <LoaderCircle size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+            Sync reminders
           </button>
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={() => void handleMarkAllRead()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 bg-white px-3.5 py-2 text-xs font-medium text-ink hover:border-brass/50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3 py-2 text-xs font-medium text-ink hover:bg-paper"
             >
-              <CheckCheck size={14} /> Mark all read
+              <CheckCheck size={13} /> Mark all read
             </button>
           )}
         </div>
-      </div>
+      </header>
 
-      <p className="mb-8 mt-3 max-w-2xl leading-7 text-ink-400">
-        Review upcoming task deadlines, NDPA compliance reminders, and legal update alerts synchronized from
-        your private workspace records.
-      </p>
+      {error && <p role="alert" className="rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">{error}</p>}
+      {notice && <p role="status" className="rounded-md border border-ink/15 bg-white p-3 text-sm text-ink">{notice}</p>}
 
-      {error && <p role="alert" className="mb-5 rounded-lg border border-seal/25 bg-seal/5 p-4 text-sm text-seal">{error}</p>}
-      {notice && <p role="status" className="mb-5 rounded-lg border border-brass/30 bg-brass/5 p-3 text-sm text-ink">{notice}</p>}
-
-      <section className="mb-10 rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-display text-xl font-medium text-ink">
-            <Bell size={18} className="text-brass-600" />
+      <section className="rounded-lg border border-ink/10 bg-white">
+        <div className="flex items-center gap-2 border-b border-ink/10 px-5 py-3.5">
+          <Bell size={15} className="text-brass-600" />
+          <h2 className="font-display text-base font-medium text-ink">
             Inbox ({unreadCount} unread)
-          </span>
+          </h2>
         </div>
 
         {loading ? (
-          <p className="text-sm text-ink-400">Loading notifications…</p>
+          <p className="px-5 py-5 text-sm text-ink-400">Loading notifications...</p>
         ) : notifications.length === 0 ? (
-          <p className="text-sm text-ink-400">
-            No notifications yet. Click &ldquo;Sync upcoming reminders&rdquo; to generate alerts for tasks and
-            compliance obligations due in the next 14 days.
+          <p className="px-5 py-5 text-sm text-ink-400">
+            No notifications yet. Click &ldquo;Sync reminders&rdquo; to generate alerts for items due within 14 days.
           </p>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="divide-y divide-ink/10">
             {notifications.map((n) => (
               <li
                 key={n.id}
-                className={`flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4 text-xs ${
-                  n.read_at ? 'border-ink-100 bg-paper/30' : 'border-brass/40 bg-brass/5'
+                className={`flex flex-wrap items-start justify-between gap-3 border-l-2 px-5 py-3.5 text-xs ${
+                  n.read_at ? 'border-l-transparent bg-white' : 'border-l-brass bg-paper/35'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <span className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
-                    {n.category.replace(/_/g, ' ')} · {new Date(n.created_at).toLocaleDateString()}
+                    {n.category.replace(/_/g, ' ')}, {new Date(n.created_at).toLocaleDateString()}
                   </span>
-                  <p className="mt-1 text-sm font-semibold text-ink">{n.title}</p>
-                  <p className="mt-1 text-xs leading-5 text-ink-400">{n.body}</p>
+                  <p className="mt-0.5 text-sm font-medium text-ink">{n.title}</p>
+                  <p className="mt-0.5 text-xs leading-5 text-ink-400">{n.body}</p>
                   {n.link_href && (
-                    <Link href={n.link_href} className="mt-2 inline-block font-medium text-brass-600 hover:text-ink">
+                    <Link href={n.link_href} className="mt-1.5 inline-block font-medium text-brass-600 hover:text-ink">
                       Open workspace →
                     </Link>
                   )}
@@ -318,7 +316,7 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => void handleMarkRead(n.id)}
-                      className="inline-flex items-center gap-1 rounded-md border border-ink-100 bg-white px-2.5 py-1 font-medium text-ink hover:border-brass/50"
+                      className="inline-flex items-center gap-1 rounded border border-ink/15 bg-white px-2.5 py-1 font-medium text-ink hover:bg-paper"
                     >
                       <Check size={12} /> Read
                     </button>
@@ -327,7 +325,7 @@ export default function NotificationsPage() {
                     type="button"
                     onClick={() => void handleDelete(n.id)}
                     aria-label={`Delete notification ${n.title}`}
-                    className="rounded p-1.5 text-ink-300 hover:text-seal"
+                    className="rounded p-1 text-ink-400 hover:text-seal"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -338,12 +336,9 @@ export default function NotificationsPage() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <Settings2 size={18} className="text-brass-600" />
-          <h2 className="font-display text-xl font-medium text-ink">Alert preferences</h2>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <h2 className="mb-3 font-display text-base font-medium text-ink">Alert preferences</h2>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {(
             [
               { key: 'deadline_reminders', label: 'Matter deadline reminders' },
@@ -356,7 +351,7 @@ export default function NotificationsPage() {
           ).map(({ key, label }) => (
             <label
               key={key}
-              className="flex items-center justify-between gap-3 rounded-lg border border-ink-100 bg-paper/40 px-4 py-3 text-xs font-medium text-ink"
+              className="flex items-center justify-between gap-3 rounded-md border border-ink/10 bg-[#F8F7F4] px-3.5 py-2.5 text-xs font-medium text-ink"
             >
               <span>{label}</span>
               <input

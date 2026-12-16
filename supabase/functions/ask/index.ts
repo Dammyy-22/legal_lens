@@ -34,6 +34,7 @@ import {
 import {
   checkDailyTokenBudget,
   generateClassAFallbackWithGroq,
+  generateConversationTitleWithAi,
   recordAiUsage,
   rewriteQueryWithHistory,
   screenPromptWithGroq,
@@ -63,6 +64,7 @@ interface AskRequest {
   question: string
   language?: string
   mode?: string
+  plain_language?: boolean
 }
 
 interface RetrievedChunk {
@@ -155,6 +157,7 @@ Deno.serve(async (req: Request) => {
     ? body.language
     : 'en'
   const askMode = body.mode === 'issue_analysis' ? 'issue_analysis' : 'assistant'
+  const plainLanguage = body.plain_language === true
 
   const rateLimit = await enforceRateLimit(
     supabase,
@@ -179,7 +182,14 @@ Deno.serve(async (req: Request) => {
   const isHighRisk = detectHighRiskSituation(question)
   if (isHighRisk) {
     const answer = buildSafetyFirstResponse()
-    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
+    const conversationId = await ensureConversation(
+      supabase,
+      user.id,
+      body.conversation_id,
+      question,
+      languageCode,
+      DATA_CLASSES.C_USER_PII,
+    )
     await persistExchange(service ?? supabase, conversationId, question, answer, [], true, 'high_risk')
     return jsonResponse(
       {
@@ -349,7 +359,7 @@ Deno.serve(async (req: Request) => {
   const routeTask = isComplexLegalQuestion(question) ? 'legal_qa_complex' : 'legal_qa_standard'
   const route = resolveModelRoute(routeTask, effectiveDataClass, Deno.env.toObject())
 
-  let rawGeneration: { answer: string; citedChunkIds: string[] }
+  let rawGeneration: { answer: string; citedChunkIds: string[]; piiRedactedCount?: number }
   let providerFailed = false
   if (!openRouterKey) {
     try {
@@ -362,8 +372,13 @@ Deno.serve(async (req: Request) => {
         effectiveDataClass,
         languageCode,
         askMode,
+        plainLanguage,
       )
-      rawGeneration = { answer: groqGeneration.answer, citedChunkIds: groqGeneration.citedChunkIds }
+      rawGeneration = {
+        answer: groqGeneration.answer,
+        citedChunkIds: groqGeneration.citedChunkIds,
+        piiRedactedCount: groqGeneration.piiRedactedCount ?? 0,
+      }
       await recordAiUsage(supabase, {
         feature: 'ask',
         provider: groqGeneration.provider,
@@ -391,8 +406,13 @@ Deno.serve(async (req: Request) => {
         effectiveDataClass,
         languageCode,
         askMode,
+        plainLanguage,
       )
-      rawGeneration = { answer: generated.answer, citedChunkIds: generated.citedChunkIds }
+      rawGeneration = {
+        answer: generated.answer,
+        citedChunkIds: generated.citedChunkIds,
+        piiRedactedCount: generated.piiRedactedCount ?? 0,
+      }
       await recordAiUsage(supabase, {
         feature: 'ask',
         provider: generated.provider,
@@ -445,7 +465,14 @@ Deno.serve(async (req: Request) => {
     )
   }
 
-  const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
+  const conversationId = await ensureConversation(
+    supabase,
+    user.id,
+    body.conversation_id,
+    question,
+    languageCode,
+    effectiveDataClass,
+  )
   await persistExchange(
     service ?? supabase,
     conversationId,
@@ -470,6 +497,7 @@ Deno.serve(async (req: Request) => {
       uncertain: isUncertain,
       risk_level: 'standard',
       answer_mode: answerMode,
+      pii_redacted_count: rawGeneration.piiRedactedCount ?? 0,
     },
     200,
     corsHeaders,
@@ -498,6 +526,7 @@ async function generateGroundedAnswer(
   dataClass: string = DATA_CLASSES.A_PUBLIC,
   languageCode = 'en',
   askMode: 'assistant' | 'issue_analysis' = 'assistant',
+  plainLanguage = false,
 ): Promise<{
   answer: string
   citedChunkIds: string[]
@@ -506,6 +535,7 @@ async function generateGroundedAnswer(
   usage: { promptTokens: number; completionTokens: number; totalTokens: number }
   fallbackUsed: boolean
   latencyMs: number
+  piiRedactedCount: number
 }> {
   const blocks: string[] = []
   let usedChars = 0
@@ -524,6 +554,9 @@ async function generateGroundedAnswer(
   const modeDirective = askMode === 'issue_analysis'
     ? `\n13. Structure your response clearly using these headings: "Legal Issues Identified", "Relevant Verified Provisions", "How They May Apply", "Missing Facts & Uncertainty", and "Practical Next Steps".`
     : ''
+  const plainLanguageDirective = plainLanguage
+    ? `\n14. Plain-language mode: Write in short, clear sentences for someone with no legal training. Whenever you cite a legal term, briefly explain what it means in everyday words right away.`
+    : ''
 
   const systemPrompt = `You are the LegalLens AI assistant, providing legal INFORMATION about Nigerian law — you are not a lawyer and must never imply otherwise.
 
@@ -538,7 +571,7 @@ CRITICAL RULES, in order of priority:
 8. Do not claim that a provision is the latest law unless the provided source establishes that. Mention when the source or its currency is unclear.
 9. End with a brief note on when the person should consult a qualified lawyer, if relevant.
 10. Never state or imply a numerical confidence score (e.g. "95% certain") — it would be meaningless and misleading here.
-11. Check the jurisdiction attribute on each <source>: state-specific laws (such as Lagos State laws) must be explicitly qualified as applying only in that state.${languageDirective}${modeDirective}
+11. Check the jurisdiction attribute on each <source>: state-specific laws (such as Lagos State laws) must be explicitly qualified as applying only in that state.${languageDirective}${modeDirective}${plainLanguageDirective}
 
 SOURCES:
 ${blocks.join('\n\n')}`
@@ -591,6 +624,7 @@ ${blocks.join('\n\n')}`
     usage: result.usage,
     fallbackUsed: result.fallbackUsed,
     latencyMs: result.latencyMs,
+    piiRedactedCount: result.piiRedactedCount ?? 0,
   }
 }
 
@@ -609,20 +643,24 @@ async function ensureConversation(
   conversationId?: string,
   initialQuestion?: string,
   languageCode = 'en',
+  dataClass = DATA_CLASSES.A_PUBLIC,
 ): Promise<string> {
   if (conversationId) {
     return conversationId
   }
-  const title = initialQuestion ? buildConversationTitle(initialQuestion) : null
+  const aiTitle = initialQuestion
+    ? await generateConversationTitleWithAi(initialQuestion, dataClass)
+    : null
+  const title = aiTitle || (initialQuestion ? buildConversationTitle(initialQuestion) : null) || 'Legal inquiry'
   const { data, error } = await supabase
     .from('conversations')
-    .insert({ user_id: userId, language: languageCode, ...(title ? { title } : {}) })
+    .insert({ user_id: userId, language: languageCode, title })
     .select('id')
     .single()
   if (error?.code === '42703') {
     const legacy = await supabase
       .from('conversations')
-      .insert({ user_id: userId, ...(title ? { title } : {}) })
+      .insert({ user_id: userId, title })
       .select('id')
       .single()
     if (legacy.error) throw legacy.error

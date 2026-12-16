@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   CONSENT_PURPOSES,
+  ensureConsent,
   hasCurrentConsent,
   withdrawConsent,
   type ConsentPurpose,
@@ -13,18 +14,18 @@ const ROWS: { purpose: ConsentPurpose; title: string; description: string }[] = 
     purpose: CONSENT_PURPOSES.legalQa,
     title: 'Legal Q&A assistant',
     description:
-      'Lets us send your legal research question through zero-data-retention AI providers to explain verified sources.',
+      'Allows sending legal research questions through zero-data-retention AI providers to explain verified sources.',
   },
   {
     purpose: CONSENT_PURPOSES.privateDocuments,
     title: 'Private document processing',
     description:
-      'Lets us index your uploaded documents and answer questions about them using an AI model.',
+      'Allows indexing uploaded documents and answering questions or extracting clauses using AI models.',
   },
   {
     purpose: CONSENT_PURPOSES.drafting,
     title: 'Drafting assistant',
-    description: 'Lets us send the description you type to an AI model to prepare a draft.',
+    description: 'Allows sending supplied template inputs to an AI model to prepare a preliminary draft.',
   },
 ]
 
@@ -54,57 +55,74 @@ export default function ConsentSettings() {
     }
   }, [])
 
-  async function handleWithdraw(purpose: ConsentPurpose) {
+  async function handleToggle(purpose: ConsentPurpose, currentlyGranted: boolean) {
     setBusy(purpose)
     setError('')
     try {
-      await withdrawConsent(purpose)
+      if (currentlyGranted) {
+        await withdrawConsent(purpose)
+      } else {
+        await ensureConsent(purpose)
+      }
       await refresh()
-    } catch (withdrawError) {
-      setError(withdrawError instanceof Error ? withdrawError.message : 'Unable to withdraw consent.')
+    } catch (consentError) {
+      setError(consentError instanceof Error ? consentError.message : 'Unable to update consent.')
     } finally {
       setBusy(null)
     }
   }
 
   return (
-    <section className="bg-white/90 border border-ink-100 rounded-2xl p-6 mt-6">
-      <h2 className="font-display text-lg text-ink mb-1">AI processing consent</h2>
-      <p className="text-ink-400 text-sm mb-4">
-        You give consent when you first upload a document or use the drafting assistant. Withdrawing it
-        stops further processing straight away. It does not delete documents you already uploaded; delete
-        those from the Documents page.
+    <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+      <h2 className="font-display text-lg font-medium text-ink">AI processing consent</h2>
+      <p className="mt-1 text-xs leading-5 text-ink-400">
+        Consent is recorded per purpose before any AI processing runs. Withdrawing consent stops AI calls immediately while keeping your uploaded files intact.
       </p>
       {error && (
-        <p role="alert" className="mb-3 text-sm text-seal">
+        <p role="alert" className="mt-3 rounded-md border border-seal/25 bg-seal/5 p-3 text-xs text-seal">
           {error}
         </p>
       )}
-      <ul className="space-y-4">
-        {ROWS.map((row) => (
-          <li key={row.purpose} className="flex items-start justify-between gap-4 text-sm">
-            <div>
-              <p className="text-ink font-medium">{row.title}</p>
-              <p className="text-ink-400">{row.description}</p>
-              <p className="text-ink-400 mt-1">
-                Status:{' '}
-                {granted[row.purpose] === undefined
-                  ? 'checking…'
-                  : granted[row.purpose]
-                    ? 'consent given'
-                    : 'no current consent'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleWithdraw(row.purpose)}
-              disabled={busy !== null || granted[row.purpose] !== true}
-              className="shrink-0 px-4 py-2 border border-seal/30 text-seal font-medium rounded-lg hover:bg-seal/5 disabled:opacity-50 transition-colors text-sm"
-            >
-              {busy === row.purpose ? 'Withdrawing…' : 'Withdraw'}
-            </button>
-          </li>
-        ))}
+      <ul className="mt-4 divide-y divide-ink/10">
+        {ROWS.map((row) => {
+          const status = granted[row.purpose]
+          const isGranted = status === true
+          const isLoading = status === undefined
+          const isBusy = busy === row.purpose
+          return (
+            <li key={row.purpose} className="flex flex-wrap items-start justify-between gap-4 py-4 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-ink">{row.title}</p>
+                  <span
+                    className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+                      isLoading
+                        ? 'bg-paper text-ink-400'
+                        : isGranted
+                          ? 'bg-ink text-white'
+                          : 'border border-ink/15 bg-[#F8F7F4] text-ink-400'
+                    }`}
+                  >
+                    {isLoading ? 'Checking...' : isGranted ? 'Active' : 'Not granted'}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-5 text-ink-400">{row.description}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleToggle(row.purpose, isGranted)}
+                disabled={busy !== null || isLoading}
+                className={
+                  isGranted
+                    ? 'shrink-0 rounded-md border border-seal/30 px-3.5 py-1.5 text-xs font-medium text-seal transition-colors hover:bg-seal/5 disabled:opacity-40'
+                    : 'shrink-0 rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-40'
+                }
+              >
+                {isBusy ? 'Updating...' : isGranted ? 'Withdraw' : 'Enable'}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

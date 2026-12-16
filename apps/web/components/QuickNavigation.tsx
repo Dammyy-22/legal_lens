@@ -140,7 +140,7 @@ export function QuickNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
 
         <div className="max-h-[min(55vh,26rem)] overflow-y-auto p-2">
           {query.trim() && (
-            <div className="mb-2 grid gap-1 sm:grid-cols-2">
+            <div className="mb-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => navigate(`/dashboard/search?q=${encodeURIComponent(query.trim())}`)}

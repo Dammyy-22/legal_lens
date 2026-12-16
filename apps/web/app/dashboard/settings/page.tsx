@@ -1,41 +1,309 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { UserCircle } from 'lucide-react'
+import {
+  Bell,
+  Check,
+  Clipboard,
+  Eye,
+  EyeOff,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  SlidersHorizontal,
+  User,
+} from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import ConsentSettings from '@/components/ConsentSettings'
+import type { SupportedLanguage } from '@/lib/api-client'
+
+type SettingsTab = 'profile' | 'preferences' | 'security' | 'privacy'
+
+const NIGERIAN_STATES = [
+  'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
+  'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT (Abuja)', 'Gombe',
+  'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto',
+  'Taraba', 'Yobe', 'Zamfara',
+]
+
+const LANGUAGE_OPTIONS: Array<{ value: SupportedLanguage; label: string }> = [
+  { value: 'en', label: 'English' },
+  { value: 'pcm', label: 'Nigerian Pidgin' },
+  { value: 'yo', label: 'Yoruba' },
+  { value: 'ig', label: 'Igbo' },
+  { value: 'ha', label: 'Hausa' },
+]
+
+interface NotificationPrefs {
+  regulatory_alerts: boolean
+  legislation_updates: boolean
+  saved_search_alerts: boolean
+  deadline_reminders: boolean
+  compliance_reminders: boolean
+  document_reminders: boolean
+}
+
+const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
+  regulatory_alerts: true,
+  legislation_updates: true,
+  saved_search_alerts: true,
+  deadline_reminders: true,
+  compliance_reminders: true,
+  document_reminders: true,
+}
+
+const NOTIFICATION_ROWS: Array<{ key: keyof NotificationPrefs; label: string; description: string }> = [
+  {
+    key: 'deadline_reminders',
+    label: 'Matter deadline reminders',
+    description: 'Alerts for upcoming open tasks and court dates in Matters & Cases.',
+  },
+  {
+    key: 'compliance_reminders',
+    label: 'NDPA compliance reminders',
+    description: 'Due-date alerts for pending business compliance checklist tasks.',
+  },
+  {
+    key: 'document_reminders',
+    label: 'Document alerts',
+    description: 'Notifications when uploaded file processing or indexing completes or needs attention.',
+  },
+  {
+    key: 'regulatory_alerts',
+    label: 'Regulatory updates',
+    description: 'Nigerian regulatory notices affecting data protection, consumer, or workplace rules.',
+  },
+  {
+    key: 'legislation_updates',
+    label: 'Verified legislation updates',
+    description: 'Alerts when new statutory amendments or court judgments are published.',
+  },
+  {
+    key: 'saved_search_alerts',
+    label: 'Saved search alerts',
+    description: 'Notifications when a saved legal query has new verified corpus matches.',
+  },
+]
+
+const NAV_TABS: Array<{ id: SettingsTab; label: string; Icon: typeof User }> = [
+  { id: 'profile', label: 'Profile', Icon: User },
+  { id: 'preferences', label: 'Preferences & Alerts', Icon: SlidersHorizontal },
+  { id: 'security', label: 'Security', Icon: Lock },
+  { id: 'privacy', label: 'Privacy & AI Consent', Icon: ShieldCheck },
+]
+
+function formatAccountDate(value: string | null | undefined): string {
+  if (!value) return '-'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '-'
+  return date.toLocaleDateString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
 
 export default function SettingsPage() {
   const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [fullName, setFullName] = useState('')
+  const [activeTab, setActiveTab] = useState<SettingsTab>('profile')
+  const [loadingAccount, setLoadingAccount] = useState(true)
+
+  // Account & Profile state
   const [userId, setUserId] = useState('')
+  const [email, setEmail] = useState('')
+  const [authProvider, setAuthProvider] = useState('Email & password')
+  const [createdAt, setCreatedAt] = useState('')
+  const [lastSignInAt, setLastSignInAt] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [stateName, setStateName] = useState('')
+  const [city, setCity] = useState('')
+  const [phone, setPhone] = useState('')
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [copiedId, setCopiedId] = useState(false)
+
+  // Assistant & Notification Preferences state
+  const [preferredLanguage, setPreferredLanguage] = useState<SupportedLanguage>('en')
+  const [defaultPlainLanguage, setDefaultPlainLanguage] = useState(false)
+  const [savingAssistantPrefs, setSavingAssistantPrefs] = useState(false)
+  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS)
+  const [notifSupported, setNotifSupported] = useState(true)
+  const [savingNotifs, setSavingNotifs] = useState(false)
+
+  // Security state
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [savingPassword, setSavingPassword] = useState(false)
   const [revokingSessions, setRevokingSessions] = useState(false)
+  const [signingOutLocal, setSigningOutLocal] = useState(false)
+
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   useEffect(() => {
     const supabase = createClient()
     let active = true
-    supabase.auth.getUser().then(({ data, error }) => {
-      if (!active) return
-      if (error) {
-        setMessage({ type: 'error', text: 'Unable to load account details.' })
-        return
-      }
-      setEmail(data.user?.email ?? '')
-      setUserId(data.user?.id ?? '')
-      setFullName((data.user?.user_metadata?.full_name as string) ?? '')
-    }).catch(() => {
-      if (active) setMessage({ type: 'error', text: 'Unable to load account details.' })
-    })
+
+    Promise.allSettled([
+      supabase.auth.getUser(),
+      supabase.from('notification_preferences').select('*').maybeSingle(),
+    ])
+      .then(([userRes, notifRes]) => {
+        if (!active) return
+        if (userRes.status === 'fulfilled') {
+          const { data, error } = userRes.value
+          if (error || !data.user) {
+            setMessage({ type: 'error', text: 'Unable to load account details.' })
+          } else {
+            const u = data.user
+            const meta = (u.user_metadata ?? {}) as Record<string, unknown>
+            const appMeta = (u.app_metadata ?? {}) as Record<string, unknown>
+            setUserId(u.id)
+            setEmail(u.email ?? '')
+            setCreatedAt(u.created_at ?? '')
+            setLastSignInAt(u.last_sign_in_at ?? '')
+            setAuthProvider(appMeta.provider === 'google' ? 'Google account' : 'Email & password')
+            setFullName(typeof meta.full_name === 'string' ? meta.full_name : '')
+            setStateName(typeof meta.state === 'string' ? meta.state : '')
+            setCity(typeof meta.city === 'string' ? meta.city : '')
+            setPhone(typeof meta.phone === 'string' ? meta.phone : '')
+            if (
+              meta.preferred_language === 'en' ||
+              meta.preferred_language === 'pcm' ||
+              meta.preferred_language === 'yo' ||
+              meta.preferred_language === 'ig' ||
+              meta.preferred_language === 'ha'
+            ) {
+              setPreferredLanguage(meta.preferred_language)
+            }
+            setDefaultPlainLanguage(meta.default_plain_language === true)
+          }
+        }
+
+        if (notifRes.status === 'fulfilled') {
+          const { data: npData, error: npErr } = notifRes.value
+          if (npErr) {
+            if (npErr.code === '42P01') setNotifSupported(false)
+          } else if (npData) {
+            setNotifPrefs({
+              regulatory_alerts: npData.regulatory_alerts ?? true,
+              legislation_updates: npData.legislation_updates ?? true,
+              saved_search_alerts: npData.saved_search_alerts ?? true,
+              deadline_reminders: npData.deadline_reminders ?? true,
+              compliance_reminders: npData.compliance_reminders ?? true,
+              document_reminders: npData.document_reminders ?? true,
+            })
+          }
+        }
+        setLoadingAccount(false)
+      })
+      .catch(() => {
+        if (active) {
+          setMessage({ type: 'error', text: 'Unable to load account details.' })
+          setLoadingAccount(false)
+        }
+      })
+
     return () => {
       active = false
     }
   }, [])
+
+  const initials = useMemo(() => {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean)
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+    }
+    if (parts.length === 1 && parts[0].length > 0) {
+      return parts[0].slice(0, 2).toUpperCase()
+    }
+    return email ? email[0].toUpperCase() : 'L'
+  }, [email, fullName])
+
+  async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage(null)
+    const trimmedName = fullName.trim()
+    if (!trimmedName) {
+      setMessage({ type: 'error', text: 'Full name is required.' })
+      return
+    }
+    setSavingProfile(true)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          full_name: trimmedName,
+          state: stateName || null,
+          city: city.trim() || null,
+          phone: phone.trim() || null,
+        },
+      })
+      if (error) throw error
+      setMessage({ type: 'success', text: 'Profile updated.' })
+      router.refresh()
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to update profile details. Please try again.' })
+    } finally {
+      setSavingProfile(false)
+    }
+  }
+
+  async function handleCopyAccountId() {
+    if (!userId) return
+    try {
+      await navigator.clipboard.writeText(userId)
+      setCopiedId(true)
+      window.setTimeout(() => setCopiedId(false), 2000)
+    } catch {
+      setMessage({ type: 'error', text: 'Clipboard access was blocked. Copy the ID manually.' })
+    }
+  }
+
+  async function handleSaveAssistantPrefs(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage(null)
+    setSavingAssistantPrefs(true)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          preferred_language: preferredLanguage,
+          default_plain_language: defaultPlainLanguage,
+        },
+      })
+      if (error) throw error
+      setMessage({ type: 'success', text: 'Assistant preferences saved.' })
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to save assistant preferences.' })
+    } finally {
+      setSavingAssistantPrefs(false)
+    }
+  }
+
+  async function handleSaveNotifPrefs(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!userId || !notifSupported) return
+    setMessage(null)
+    setSavingNotifs(true)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.from('notification_preferences').upsert({
+        user_id: userId,
+        ...notifPrefs,
+        updated_at: new Date().toISOString(),
+      })
+      if (error) throw error
+      setMessage({ type: 'success', text: 'Notification preferences saved.' })
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to save notification preferences.' })
+    } finally {
+      setSavingNotifs(false)
+    }
+  }
 
   function passwordError(pw: string): string | null {
     if (pw.length < 10) return 'Password must be at least 10 characters'
@@ -45,12 +313,12 @@ export default function SettingsPage() {
     return null
   }
 
-  async function handlePasswordUpdate(e: React.FormEvent) {
-    e.preventDefault()
+  async function handlePasswordUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setMessage(null)
 
     if (newPassword !== confirmPassword) {
-      setMessage({ type: 'error', text: 'Passwords do not match' })
+      setMessage({ type: 'error', text: 'Passwords do not match.' })
       return
     }
     const pwErr = passwordError(newPassword)
@@ -59,7 +327,7 @@ export default function SettingsPage() {
       return
     }
 
-    setLoading(true)
+    setSavingPassword(true)
     try {
       const supabase = createClient()
       const { error } = await supabase.auth.updateUser({ password: newPassword })
@@ -70,7 +338,22 @@ export default function SettingsPage() {
     } catch {
       setMessage({ type: 'error', text: 'Unable to update password. Please try again.' })
     } finally {
-      setLoading(false)
+      setSavingPassword(false)
+    }
+  }
+
+  async function handleSignOutLocal() {
+    setSigningOutLocal(true)
+    setMessage(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      router.replace('/auth/login')
+      router.refresh()
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to sign out right now.' })
+      setSigningOutLocal(false)
     }
   }
 
@@ -94,108 +377,432 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-10 md:py-14 animate-ink-in">
-      <p className="font-mono text-xs uppercase tracking-widest text-brass-600 mb-2">
-        Settings
-      </p>
-      <h1 className="font-display text-4xl text-ink mb-8 sm:text-5xl">Account</h1>
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 border-b border-ink/10 pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          Settings
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Account settings
+        </h1>
+        <p className="mt-1 text-sm text-ink-400">
+          Keep your profile, notification alerts, password, active sessions, and AI consent under your control.
+        </p>
+      </header>
 
       {message && (
         <div
           role={message.type === 'error' ? 'alert' : 'status'}
-          className={`mb-6 p-3 rounded-lg text-sm ${
+          className={`mb-6 rounded-md p-3.5 text-sm ${
             message.type === 'success'
-              ? 'bg-ink-50 border border-ink-100 text-ink-600'
-              : 'bg-seal/5 border border-seal/25 text-seal'
+              ? 'border border-ink/15 bg-white text-ink'
+              : 'border border-seal/25 bg-seal/5 text-seal'
           }`}
         >
           {message.text}
         </div>
       )}
 
-      <div className="bg-white/90 border border-ink-100 rounded-2xl p-6 mb-6 surface-lift">
-        <div className="flex items-center gap-4 mb-6">
-          <UserCircle size={56} strokeWidth={1.25} className="text-ink-100 shrink-0" />
-          <div>
-            <p className="font-display text-lg text-ink">{fullName || 'No name on file'}</p>
-            <p className="text-ink-400 text-sm">{email || '—'}</p>
-          </div>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[220px_minmax(0,1fr)]">
+        {/* Settings Navigation */}
+        <nav aria-label="Settings sections" className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto border-b border-ink/10 pb-3 xl:flex-col xl:overflow-visible xl:border-b-0 xl:pb-0">
+          {NAV_TABS.map(({ id, label, Icon }) => {
+            const active = activeTab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(id)
+                  setMessage(null)
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border-l-2 px-3 py-2 text-left text-xs transition-colors xl:w-full ${
+                  active
+                    ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
+                    : 'border-l-transparent text-ink-400 hover:bg-white/70 hover:text-ink'
+                }`}
+              >
+                <Icon size={15} className={`shrink-0 ${active ? 'text-brass-600' : 'text-ink-400'}`} />
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        {/* Active Panel */}
+        <div className="min-w-0 space-y-6">
+          {activeTab === 'profile' && (
+            <>
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/10 pb-5">
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink font-display text-base font-medium text-white">
+                      {initials}
+                    </div>
+                    <div>
+                      <p className="font-display text-lg font-medium text-ink">
+                        {loadingAccount ? 'Loading...' : fullName || 'Account holder'}
+                      </p>
+                      <p className="text-xs text-ink-400">{email || '-'}</p>
+                    </div>
+                  </div>
+                  <span className="rounded border border-ink/15 bg-[#F8F7F4] px-2.5 py-1 font-mono text-[10px] uppercase text-ink-600">
+                    {authProvider}
+                  </span>
+                </div>
+
+                <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <label className="block text-xs font-medium text-ink">
+                      Full name
+                      <input
+                        required
+                        type="text"
+                        value={fullName}
+                        maxLength={120}
+                        onChange={(e) => setFullName(e.target.value)}
+                        disabled={savingProfile || loadingAccount}
+                        className="mt-1 min-h-10 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-ink">
+                      Email address
+                      <input
+                        type="email"
+                        value={email}
+                        readOnly
+                        disabled
+                        className="mt-1 min-h-10 w-full rounded-md border border-ink/10 bg-[#F8F7F4] px-3 text-sm font-normal text-ink-400"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-ink">
+                      State / FCT
+                      <select
+                        value={stateName}
+                        onChange={(e) => setStateName(e.target.value)}
+                        disabled={savingProfile || loadingAccount}
+                        className="mt-1 min-h-10 w-full rounded-md border border-ink/15 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
+                      >
+                        <option value="">Select state</option>
+                        {NIGERIAN_STATES.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block text-xs font-medium text-ink">
+                      City
+                      <input
+                        type="text"
+                        value={city}
+                        maxLength={100}
+                        placeholder="e.g. Ikeja"
+                        onChange={(e) => setCity(e.target.value)}
+                        disabled={savingProfile || loadingAccount}
+                        className="mt-1 min-h-10 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-ink sm:col-span-2">
+                      Phone number
+                      <input
+                        type="tel"
+                        value={phone}
+                        maxLength={32}
+                        placeholder="+234 800 000 0000"
+                        onChange={(e) => setPhone(e.target.value)}
+                        disabled={savingProfile || loadingAccount}
+                        className="mt-1 min-h-10 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex justify-end border-t border-ink/10 pt-4">
+                    <button
+                      type="submit"
+                      disabled={savingProfile || loadingAccount}
+                      className="rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+                    >
+                      {savingProfile ? 'Saving...' : 'Save profile'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink/10 bg-white px-5 py-4 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-ink">Support reference ID</p>
+                  <p className="mt-0.5 break-all font-mono text-ink-400">{userId || '-'}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleCopyAccountId()}
+                  disabled={!userId}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 font-medium text-ink hover:bg-paper disabled:opacity-40"
+                >
+                  {copiedId ? <Check size={13} /> : <Clipboard size={13} />}
+                  {copiedId ? 'Copied' : 'Copy ID'}
+                </button>
+              </section>
+            </>
+          )}
+
+          {activeTab === 'preferences' && (
+            <>
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-ink">Assistant preferences</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  Set your preferred language and readability defaults for legal Q&amp;A.
+                </p>
+
+                <form onSubmit={handleSaveAssistantPrefs} className="mt-4 space-y-4">
+                  <label className="block text-xs font-medium text-ink">
+                    Default assistant language
+                    <select
+                      value={preferredLanguage}
+                      onChange={(e) => setPreferredLanguage(e.target.value as SupportedLanguage)}
+                      disabled={savingAssistantPrefs || loadingAccount}
+                      className="mt-1 min-h-10 w-full rounded-md border border-ink/15 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none sm:max-w-xs"
+                    >
+                      {LANGUAGE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-xs leading-5 text-ink">
+                    <input
+                      type="checkbox"
+                      checked={defaultPlainLanguage}
+                      onChange={(e) => setDefaultPlainLanguage(e.target.checked)}
+                      disabled={savingAssistantPrefs || loadingAccount}
+                      className="mt-0.5 rounded border-ink/25 text-ink focus:ring-brass"
+                    />
+                    <span>Explain legal answers in simple, everyday language by default</span>
+                  </label>
+
+                  <div className="flex justify-end border-t border-ink/10 pt-4">
+                    <button
+                      type="submit"
+                      disabled={savingAssistantPrefs || loadingAccount}
+                      className="rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+                    >
+                      {savingAssistantPrefs ? 'Saving...' : 'Save assistant preferences'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="flex items-center gap-2 font-display text-lg font-medium text-ink">
+                      <Bell size={16} className="text-brass-600" />
+                      Notification alerts
+                    </h2>
+                    <p className="mt-1 text-xs leading-5 text-ink-400">
+                      Choose which workspace reminders and statutory alerts appear in your inbox.
+                    </p>
+                  </div>
+                  <Link href="/dashboard/notifications" className="text-xs font-medium text-brass-600 hover:underline">
+                    Open inbox
+                  </Link>
+                </div>
+
+                {!notifSupported ? (
+                  <p className="mt-4 text-xs text-ink-400">
+                    Notification preferences require the latest database migration before saving.
+                  </p>
+                ) : (
+                  <form onSubmit={handleSaveNotifPrefs} className="mt-4">
+                    <ul className="divide-y divide-ink/10">
+                      {NOTIFICATION_ROWS.map((row) => (
+                        <li key={row.key} className="flex items-start justify-between gap-4 py-3 text-xs">
+                          <div>
+                            <p className="font-medium text-ink">{row.label}</p>
+                            <p className="mt-0.5 leading-5 text-ink-400">{row.description}</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            aria-label={row.label}
+                            checked={notifPrefs[row.key]}
+                            onChange={(e) =>
+                              setNotifPrefs((prev) => ({ ...prev, [row.key]: e.target.checked }))
+                            }
+                            className="mt-1 h-4 w-4 rounded border-ink/25 text-ink focus:ring-brass"
+                          />
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-4 flex justify-end border-t border-ink/10 pt-4">
+                      <button
+                        type="submit"
+                        disabled={savingNotifs || loadingAccount}
+                        className="rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+                      >
+                        {savingNotifs ? 'Saving...' : 'Save notification preferences'}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </section>
+            </>
+          )}
+
+          {activeTab === 'security' && (
+            <>
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-ink">Change password</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  If you signed in with Google, manage your password directly through your Google account.
+                </p>
+
+                <form onSubmit={handlePasswordUpdate} className="mt-4 space-y-4">
+                  <div>
+                    <label htmlFor="newPassword" className="mb-1 block text-xs font-medium text-ink">
+                      New password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="newPassword"
+                        type={showNewPassword ? 'text' : 'password'}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="min-h-10 w-full rounded-md border border-ink/15 px-3.5 py-2 pr-10 text-sm text-ink focus:border-brass focus:outline-none"
+                        disabled={savingPassword}
+                      />
+                      <button
+                        type="button"
+                        aria-label={showNewPassword ? 'Hide new password' : 'Show new password'}
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-400 hover:text-ink"
+                      >
+                        {showNewPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                    <p className="mt-1 text-[11px] text-ink-400">
+                      At least 10 characters with a mix of letters and numbers or symbols.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="confirmPassword" className="mb-1 block text-xs font-medium text-ink">
+                      Confirm new password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="confirmPassword"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="min-h-10 w-full rounded-md border border-ink/15 px-3.5 py-2 pr-10 text-sm text-ink focus:border-brass focus:outline-none"
+                        disabled={savingPassword}
+                      />
+                      <button
+                        type="button"
+                        aria-label={showConfirmPassword ? 'Hide confirmed password' : 'Show confirmed password'}
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-400 hover:text-ink"
+                      >
+                        {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end border-t border-ink/10 pt-4">
+                    <button
+                      type="submit"
+                      disabled={savingPassword}
+                      className="rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+                    >
+                      {savingPassword ? 'Updating...' : 'Update password'}
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-ink">Sessions &amp; sign-in activity</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  Browser sessions expire automatically after one hour of inactivity.
+                </p>
+
+                <dl className="mt-4 grid grid-cols-1 gap-3 rounded-md border border-ink/10 bg-[#F8F7F4] p-4 text-xs sm:grid-cols-3">
+                  <div className="min-w-0">
+                    <dt className="font-mono text-[10px] uppercase text-ink-400">Sign-in method</dt>
+                    <dd className="mt-0.5 font-medium text-ink">{authProvider}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="font-mono text-[10px] uppercase text-ink-400">Last sign-in</dt>
+                    <dd className="mt-0.5 font-medium text-ink">{formatAccountDate(lastSignInAt)}</dd>
+                  </div>
+                  <div className="min-w-0">
+                    <dt className="font-mono text-[10px] uppercase text-ink-400">Account created</dt>
+                    <dd className="mt-0.5 font-medium text-ink">{formatAccountDate(createdAt)}</dd>
+                  </div>
+                </dl>
+
+                <div className="mt-5 flex flex-wrap gap-3 border-t border-ink/10 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOutLocal()}
+                    disabled={signingOutLocal || revokingSessions}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper disabled:opacity-50"
+                  >
+                    <LogOut size={13} />
+                    {signingOutLocal ? 'Signing out...' : 'Sign out this device'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleRevokeSessions()}
+                    disabled={revokingSessions || signingOutLocal}
+                    className="rounded-md border border-seal/30 px-4 py-2 text-xs font-medium text-seal transition-colors hover:bg-seal/5 disabled:opacity-50"
+                  >
+                    {revokingSessions ? 'Revoking sessions...' : 'Sign out all devices'}
+                  </button>
+                </div>
+              </section>
+            </>
+          )}
+
+          {activeTab === 'privacy' && (
+            <>
+              <ConsentSettings />
+
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-ink">PII protection &amp; your records</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  LegalLens masks Nigerian NINs, BVNs, personal phone numbers, personal emails, payment cards, and bank account numbers before sending prompts or document text to zero-data-retention AI providers.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3 border-t border-ink/10 pt-4 text-xs">
+                  <Link
+                    href="/dashboard/documents"
+                    className="rounded-md border border-ink/15 bg-white px-3.5 py-2 font-medium text-ink hover:bg-paper"
+                  >
+                    Manage uploaded files
+                  </Link>
+                  <Link
+                    href="/dashboard/matters"
+                    className="rounded-md border border-ink/15 bg-white px-3.5 py-2 font-medium text-ink hover:bg-paper"
+                  >
+                    Manage private matters
+                  </Link>
+                  <Link
+                    href="/dashboard/drafting"
+                    className="rounded-md border border-ink/15 bg-white px-3.5 py-2 font-medium text-ink hover:bg-paper"
+                  >
+                    Manage saved drafts
+                  </Link>
+                </div>
+              </section>
+            </>
+          )}
         </div>
-        <dl className="space-y-3 text-sm border-t border-ink-100 pt-4">
-          <div className="flex justify-between">
-            <dt className="text-ink-400">User ID</dt>
-            <dd className="text-ink font-mono text-xs">{userId || '—'}</dd>
-          </div>
-        </dl>
-        <p className="text-xs text-ink-400 mt-4">
-          Name, state, city, and phone are set at sign-up. Editing them here isn&apos;t
-          available yet.
-        </p>
       </div>
-
-      <div className="bg-white/90 border border-ink-100 rounded-2xl p-6">
-        <h2 className="font-display text-lg text-ink mb-1">Change password</h2>
-        <p className="text-ink-400 text-sm mb-4">
-          Note: if you signed up with Google, you don&apos;t have a password to change
-          here — manage your login through your Google account instead.
-        </p>
-
-        <form onSubmit={handlePasswordUpdate} className="space-y-4">
-          <div>
-            <label htmlFor="newPassword" className="block text-sm font-medium text-ink mb-1">
-              New password
-            </label>
-            <input
-              id="newPassword"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-ink-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brass/50 focus:border-brass"
-              disabled={loading}
-            />
-          </div>
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-ink mb-1">
-              Confirm new password
-            </label>
-            <input
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-ink-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-brass/50 focus:border-brass"
-              disabled={loading}
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="px-5 py-2.5 bg-ink text-paper font-medium rounded-lg hover:bg-ink-600 disabled:opacity-50 transition-colors text-sm"
-          >
-            {loading ? 'Updating…' : 'Update password'}
-          </button>
-        </form>
-      </div>
-
-      <section className="bg-white/90 border border-seal/20 rounded-2xl p-6 mt-6">
-        <h2 className="font-display text-lg text-ink mb-1">Session security</h2>
-        <p className="text-ink-400 text-sm mb-4">
-          This device signs out after one hour without activity. Use the sidebar
-          to sign out here, or revoke refreshable sessions across all devices if
-          you think your account may be at risk. Existing access tokens can remain
-          valid until they expire.
-        </p>
-        <button
-          type="button"
-          onClick={handleRevokeSessions}
-          disabled={revokingSessions || loading}
-          className="px-5 py-2.5 border border-seal/30 text-seal font-medium rounded-lg hover:bg-seal/5 disabled:opacity-50 transition-colors text-sm"
-        >
-          {revokingSessions ? 'Revoking sessions…' : 'Sign out all devices'}
-        </button>
-      </section>
-
-      <ConsentSettings />
     </div>
   )
 }

@@ -1,9 +1,10 @@
 'use client'
 
 import { Suspense, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   AlertCircle,
+  ArrowRight,
   Bookmark,
   CheckCircle2,
   Copy,
@@ -12,7 +13,6 @@ import {
   FileText,
   LoaderCircle,
   Trash2,
-  WandSparkles,
 } from 'lucide-react'
 import {
   generateLegalDocument,
@@ -20,6 +20,14 @@ import {
   type DraftType,
 } from '@/lib/api-client'
 import { CONSENT_PURPOSES, ensureConsent, hasCurrentConsent } from '@/lib/consent'
+import {
+  DRAFT_REVIEW_OPTIONS,
+  getDraftReviewBadge,
+  INTAKE_HANDOFF_STORAGE_KEY,
+  readDraftReviewStatus,
+  type DraftReviewStatus,
+  type IntakeHandoffPayload,
+} from '@/lib/legal-triage'
 import { createClient } from '@/lib/supabase/client'
 
 type TemplateCategory = 'Correspondence' | 'Formal Letters' | 'Commercial Agreements' | 'Privacy & Policies'
@@ -42,7 +50,7 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
     requiredFields: [
       { key: 'recipient_name', label: 'Recipient name or organization', placeholder: 'e.g. Records Office, XYZ Services' },
       { key: 'records_requested', label: 'Specific records or details requested', placeholder: 'e.g. Account statements and service log' },
-      { key: 'timeframe', label: 'Relevant dates or period covered', placeholder: 'e.g. January 2026 – June 2026' },
+      { key: 'timeframe', label: 'Relevant dates or period covered', placeholder: 'e.g. January 2026 to June 2026' },
     ],
     clauseExplanations: [
       'Identification of Records: Specifies exact documents requested to reduce ambiguity.',
@@ -87,7 +95,7 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
     description: 'Neutral request to an employer for employment records or written clarification.',
     requiredFields: [
       { key: 'recipient_name', label: 'Employer / HR contact', placeholder: 'e.g. Human Resources Department' },
-      { key: 'records_requested', label: 'Records or clarification sought', placeholder: 'e.g. Signed employment contract, payslips Jan–May' },
+      { key: 'records_requested', label: 'Records or clarification sought', placeholder: 'e.g. Signed employment contract, payslips Jan to May' },
     ],
     clauseExplanations: [
       'Record Request: Keeps workplace communication factual and documented.',
@@ -310,11 +318,13 @@ type SavedGeneratedDoc = {
   id: string
   template_type: DraftType
   title: string
+  inputs?: Record<string, unknown> | null
   content: string
   created_at: string
 }
 
 function DraftingPageContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const paramTemplate = searchParams.get('template') as DraftType | null
   const initialTemplate =
@@ -330,6 +340,8 @@ function DraftingPageContent() {
   const [providerConsent, setProviderConsent] = useState(false)
 
   const [result, setResult] = useState<DraftDocumentResponse | null>(null)
+  const [activeReviewStatus, setActiveReviewStatus] = useState<DraftReviewStatus>('first_draft')
+  const [updatingReview, setUpdatingReview] = useState(false)
   const [savedDrafts, setSavedDrafts] = useState<SavedGeneratedDoc[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -341,10 +353,7 @@ function DraftingPageContent() {
   )
 
   const missingRequiredFields = useMemo(
-    () =>
-      activeTemplate.requiredFields.filter(
-        (f) => !(structuredInputs[f.key] ?? '').trim(),
-      ),
+    () => activeTemplate.requiredFields.filter((f) => !(structuredInputs[f.key] ?? '').trim()),
     [activeTemplate, structuredInputs],
   )
 
@@ -352,7 +361,7 @@ function DraftingPageContent() {
     const supabase = createClient()
     const { data, error: queryErr } = await supabase
       .from('generated_documents')
-      .select('id, template_type, title, content, created_at')
+      .select('id, template_type, title, inputs, content, created_at')
       .order('created_at', { ascending: false })
       .limit(15)
     if (!queryErr && Array.isArray(data)) {
@@ -409,6 +418,7 @@ function DraftingPageContent() {
         save: saveToLibrary,
       })
       setResult(res)
+      setActiveReviewStatus('first_draft')
       if (saveToLibrary) {
         void loadSavedDrafts()
       }
@@ -417,6 +427,42 @@ function DraftingPageContent() {
     } finally {
       setLoading(false)
     }
+  }
+
+  async function handleReviewStatusChange(nextStatus: DraftReviewStatus) {
+    setActiveReviewStatus(nextStatus)
+    if (!result?.document_id) return
+    setUpdatingReview(true)
+    const existingInputs = savedDrafts.find((d) => d.id === result.document_id)?.inputs ?? {}
+    const nextInputs = { ...(existingInputs || {}), _review_status: nextStatus }
+    const supabase = createClient()
+    const { error: updateErr } = await supabase
+      .from('generated_documents')
+      .update({ inputs: nextInputs, updated_at: new Date().toISOString() })
+      .eq('id', result.document_id)
+    setUpdatingReview(false)
+    if (updateErr) {
+      setError(updateErr.message)
+      return
+    }
+    setSavedDrafts((prev) =>
+      prev.map((d) => (d.id === result.document_id ? { ...d, inputs: nextInputs } : d)),
+    )
+  }
+
+  function handleSendToLawyer() {
+    if (!result) return
+    const payload: IntakeHandoffPayload = {
+      source: 'draft',
+      title: result.title || activeTemplate.label,
+      summary: `I have prepared a ${activeTemplate.label} draft (${result.title || activeTemplate.label}) and would like a Nigerian lawyer to review it before I finalize or sign.\n\nKey details:\n${result.draft.slice(0, 1200)}`,
+    }
+    try {
+      sessionStorage.setItem(INTAKE_HANDOFF_STORAGE_KEY, JSON.stringify(payload))
+    } catch {
+      // Ignore storage failures and navigate cleanly
+    }
+    router.push('/dashboard/lawyers?from=draft')
   }
 
   async function handleDeleteSaved(id: string) {
@@ -455,273 +501,324 @@ function DraftingPageContent() {
   }
 
   return (
-    <div className="workspace-enter mx-auto max-w-5xl px-5 py-8 sm:px-8 md:py-12">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">Legal document generator</p>
-      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">
-        Draft letters, contracts &amp; policies
-      </h1>
-      <p className="mb-7 mt-3 max-w-3xl leading-7 text-ink-400">
-        Generate preliminary correspondence, formal Nigerian contracts, NDAs, tenancy terms, or NDPA 2023
-        policies from structured details, with bracketed placeholders wherever terms remain unconfirmed.
-      </p>
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 border-b border-ink/10 pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          Document generator
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Start with a clean first draft in minutes.
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-ink-400">
+          Fill in the key details to prepare Nigerian letters, contracts, or policies with clear placeholders ready for review.
+        </p>
+      </header>
 
-      <aside className="mb-7 rounded-xl border border-brass/25 bg-white p-4 text-sm leading-6 text-ink-400">
-        Generated drafts use only the facts and details you supply. LegalLens is not a law firm; have a qualified
-        Nigerian lawyer review binding agreements, statutory notices, or formal demands before execution.
-      </aside>
-
-      {error && <p role="alert" className="mb-5 rounded-lg border border-seal/25 bg-seal/5 p-4 text-sm text-seal">{error}</p>}
-
-      <form onSubmit={handleSubmit} className="mb-10 space-y-6 rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
-        <div className="space-y-4">
-          <p className="text-sm font-medium text-ink">1. Select document template (16 Nigerian templates)</p>
-          {CATEGORIES.map((category) => (
-            <div key={category}>
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">
-                {category}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[280px_minmax(0,1fr)]">
+        {/* Left Template Directory */}
+        <aside className="min-w-0 space-y-4">
+          <div className="rounded-lg border border-ink/10 bg-white">
+            <div className="border-b border-ink/10 px-4 py-3">
+              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+                Templates (16)
               </p>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {TEMPLATE_CATALOG.filter((t) => t.category === category).map((option) => {
-                  const selected = draftType === option.value
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      onClick={() => {
-                        setDraftType(option.value)
-                        setResult(null)
-                      }}
-                      className={`rounded-lg border p-3 text-left transition-colors ${
-                        selected
-                          ? 'border-ink bg-ink text-white'
-                          : 'border-ink-100 bg-paper/40 hover:border-brass/40 hover:bg-white'
-                      }`}
-                    >
-                      <span className="block text-xs font-semibold">{option.label}</span>
-                      <span className={`mt-1 block text-[11px] leading-4 ${selected ? 'text-white/75' : 'text-ink-400'}`}>
-                        {option.description}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
             </div>
-          ))}
-        </div>
-
-        {/* Structured inputs + Missing field preview */}
-        <div className="space-y-4 border-t border-ink-100 pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-medium text-ink">2. Enter structured terms ({activeTemplate.label})</p>
-            <span className="text-xs text-ink-400">
-              {missingRequiredFields.length === 0 ? (
-                <span className="inline-flex items-center gap-1 text-ink-600">
-                  <CheckCircle2 size={13} /> All key fields filled
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-brass-600">
-                  <AlertCircle size={13} /> {missingRequiredFields.length} blank fields will use [placeholders]
-                </span>
-              )}
-            </span>
+            <div className="max-h-64 divide-y divide-ink/10 overflow-y-auto xl:max-h-[34rem]">
+              {CATEGORIES.map((category) => (
+                <div key={category} className="py-2">
+                  <p className="px-4 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-brass-600">
+                    {category}
+                  </p>
+                  {TEMPLATE_CATALOG.filter((t) => t.category === category).map((option) => {
+                    const selected = draftType === option.value
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => {
+                          setDraftType(option.value)
+                          setResult(null)
+                        }}
+                        className={`block w-full border-l-2 px-4 py-2 text-left text-xs transition-colors ${
+                          selected
+                            ? 'border-l-brass bg-paper/50 font-semibold text-ink'
+                            : 'border-l-transparent text-ink-400 hover:bg-paper/30 hover:text-ink'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
 
-          <label className="block text-xs font-medium text-ink-400">
-            Document title (optional)
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={180}
-              placeholder={activeTemplate.label}
-              className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
-            />
-          </label>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            {activeTemplate.requiredFields.map((field) => (
-              <label key={field.key} className="block text-xs font-medium text-ink-400">
-                {field.label}
-                <input
-                  value={structuredInputs[field.key] ?? ''}
-                  onChange={(event) =>
-                    setStructuredInputs((prev) => ({ ...prev, [field.key]: event.target.value }))
-                  }
-                  maxLength={300}
-                  placeholder={field.placeholder}
-                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
-                />
-              </label>
-            ))}
-          </div>
-
-          <label className="block text-xs font-medium text-ink-400">
-            Additional factual background / special instructions
-            <textarea
-              value={facts}
-              onChange={(event) => setFacts(event.target.value)}
-              rows={4}
-              maxLength={4000}
-              placeholder="Add specific dates, clauses, milestones, exceptions, or tone notes…"
-              className="mt-1 w-full rounded-lg border border-ink-100 p-3 text-sm font-normal leading-6 text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
-            />
-          </label>
-        </div>
-
-        {/* Clause notes preview */}
-        <div className="rounded-xl border border-ink-100 bg-paper/40 p-4">
-          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
-            Included structure &amp; clause notes
+          <p className="rounded-md border border-ink/10 bg-white p-3.5 text-xs leading-5 text-ink-400">
+            Generated drafts are preliminary working texts, not legal advice. Have a qualified Nigerian lawyer review binding agreements before signing.
           </p>
-          <ul className="space-y-1 text-xs leading-5 text-ink-400">
-            {activeTemplate.clauseExplanations.map((note) => (
-              <li key={note}>• {note}</li>
-            ))}
-          </ul>
-        </div>
+        </aside>
 
-        <div className="space-y-2.5 border-t border-ink-100 pt-4">
-          <label className="flex items-center gap-2.5 text-xs text-ink">
-            <input
-              type="checkbox"
-              checked={saveToLibrary}
-              onChange={(event) => setSaveToLibrary(event.target.checked)}
-              className="rounded border-ink-200 text-ink focus:ring-brass"
-            />
-            <Bookmark size={14} className="text-brass-600" />
-            <span>Save generated document to my private Drafts Library</span>
-          </label>
-
-          <label className="flex items-start gap-2.5 text-xs leading-5 text-ink-400">
-            <input
-              type="checkbox"
-              checked={providerConsent}
-              onChange={(event) => setProviderConsent(event.target.checked)}
-              className="mt-0.5 rounded border-ink-200 text-ink focus:ring-brass"
-            />
-            <span>
-              I agree that these details may be processed via zero-data-retention AI providers to draft this
-              document. I can withdraw consent in Settings.
-            </span>
-          </label>
-        </div>
-
-        <button
-          type="submit"
-          disabled={loading || !providerConsent}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-ink px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {loading ? <LoaderCircle size={16} className="animate-spin" /> : <WandSparkles size={16} />}
-          {loading ? 'Generating draft…' : 'Generate document'}
-        </button>
-      </form>
-
-      {result && (
-        <section aria-labelledby="draft-output-heading" className="mb-10 rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <FilePenLine size={18} className="text-brass-600" />
-              <h2 id="draft-output-heading" className="font-display text-2xl font-medium text-ink">
-                {result.title || 'Generated draft'}
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void copyDraft()}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
-              >
-                <Copy size={14} /> Copy
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadDraft('txt')}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
-              >
-                <Download size={14} /> .txt
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadDraft('md')}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink hover:border-brass/40 hover:bg-paper"
-              >
-                <Download size={14} /> .md
-              </button>
-            </div>
-          </div>
-
-          {copyStatus && <p role="status" className="mb-3 text-xs text-ink-400">{copyStatus}</p>}
-
-          {result.missing_fields && result.missing_fields.length > 0 && (
-            <div className="mb-4 rounded-lg border border-brass/30 bg-brass/5 p-3 text-xs text-ink">
-              <strong>Verify bracketed placeholders before signing or sending:</strong>{' '}
-              {result.missing_fields.map((f) => f.label).join(', ')}.
-            </div>
+        {/* Right Structured Composer + Output + Saved Library */}
+        <div className="min-w-0 space-y-6">
+          {error && (
+            <p role="alert" className="rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">
+              {error}
+            </p>
           )}
 
-          <div className="rounded-lg border border-ink-100 bg-paper/50 p-4 text-sm leading-7 text-ink whitespace-pre-line">
-            {result.draft}
-          </div>
+          <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+                  {activeTemplate.category}
+                </p>
+                <h2 className="mt-0.5 font-display text-xl font-medium text-ink">{activeTemplate.label}</h2>
+                <p className="mt-1 text-xs text-ink-400">{activeTemplate.description}</p>
+              </div>
+              <span className="text-xs">
+                {missingRequiredFields.length === 0 ? (
+                  <span className="inline-flex items-center gap-1 text-ink-600">
+                    <CheckCircle2 size={13} /> All key fields entered
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-brass-600">
+                    <AlertCircle size={13} /> {missingRequiredFields.length} blank field(s) will use placeholders
+                  </span>
+                )}
+              </span>
+            </div>
 
-          <p className="mt-4 text-xs leading-5 text-ink-400">{result.disclaimer}</p>
-        </section>
-      )}
+            <label className="block text-xs font-medium text-ink">
+              Document title (optional)
+              <input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                maxLength={180}
+                placeholder={activeTemplate.label}
+                className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+              />
+            </label>
 
-      {/* Saved Drafts Library */}
-      <section className="rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <FileText size={16} className="text-brass-600" />
-          <h2 className="font-display text-xl font-medium text-ink">Saved drafts library</h2>
-        </div>
-        {savedDrafts.length === 0 ? (
-          <p className="text-sm text-ink-400">
-            No saved drafts yet. Enable &ldquo;Save generated document&rdquo; when generating a draft to keep it here.
-          </p>
-        ) : (
-          <ul className="space-y-2.5">
-            {savedDrafts.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-100 bg-paper/40 p-3.5 text-xs"
-              >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {activeTemplate.requiredFields.map((field) => (
+                <label key={field.key} className="block text-xs font-medium text-ink">
+                  {field.label}
+                  <input
+                    value={structuredInputs[field.key] ?? ''}
+                    onChange={(event) =>
+                      setStructuredInputs((prev) => ({ ...prev, [field.key]: event.target.value }))
+                    }
+                    maxLength={300}
+                    placeholder={field.placeholder}
+                    className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+
+            <label className="block text-xs font-medium text-ink">
+              Additional background &amp; instructions
+              <textarea
+                value={facts}
+                onChange={(event) => setFacts(event.target.value)}
+                rows={4}
+                maxLength={4000}
+                placeholder="Include specific dates, amounts, clauses, exceptions, or tone requirements"
+                className="mt-1 w-full rounded-md border border-ink/15 p-3 text-sm font-normal leading-6 text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+              />
+            </label>
+
+            <div className="rounded-md border border-ink/10 bg-[#F8F7F4] p-3.5">
+              <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+                Clause structure notes
+              </p>
+              <ul className="space-y-1 text-xs leading-5 text-ink-400">
+                {activeTemplate.clauseExplanations.map((note) => (
+                  <li key={note}>• {note}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="space-y-2.5 border-t border-ink/10 pt-4">
+              <label className="flex items-center gap-2 text-xs text-ink">
+                <input
+                  type="checkbox"
+                  checked={saveToLibrary}
+                  onChange={(event) => setSaveToLibrary(event.target.checked)}
+                  className="rounded border-ink/25 text-ink focus:ring-brass"
+                />
+                <Bookmark size={13} className="text-brass-600" />
+                <span>Save generated document to Drafts Library</span>
+              </label>
+
+              <label className="flex items-start gap-2 text-xs leading-5 text-ink-400">
+                <input
+                  type="checkbox"
+                  checked={providerConsent}
+                  onChange={(event) => setProviderConsent(event.target.checked)}
+                  className="mt-0.5 rounded border-ink/25 text-ink focus:ring-brass"
+                />
+                <span>
+                  I agree that these details may be processed via zero-data-retention AI providers to draft this document (withdrawable in Settings).
+                </span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || !providerConsent}
+              className="inline-flex min-h-10 items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {loading ? <LoaderCircle size={15} className="animate-spin" /> : <FilePenLine size={15} />}
+              {loading ? 'Generating draft...' : 'Create First Draft'}
+            </button>
+          </form>
+
+          {result && (
+            <section aria-labelledby="draft-output-heading" className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
                 <div>
-                  <p className="font-medium text-ink">{item.title}</p>
-                  <p className="font-mono text-[10px] uppercase text-ink-400">
-                    {item.template_type.replace(/_/g, ' ')} · {new Date(item.created_at).toLocaleDateString()}
-                  </p>
+                  <h2 id="draft-output-heading" className="font-display text-xl font-medium text-ink">
+                    {result.title || 'Generated draft'}
+                  </h2>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${getDraftReviewBadge(activeReviewStatus).badgeClass}`}
+                    >
+                      {getDraftReviewBadge(activeReviewStatus).label}
+                    </span>
+                    {result.document_id && (
+                      <select
+                        aria-label="Draft review status"
+                        value={activeReviewStatus}
+                        disabled={updatingReview}
+                        onChange={(event) => void handleReviewStatusChange(event.target.value as DraftReviewStatus)}
+                        className="rounded border border-ink/15 bg-[#F8F7F4] px-2 py-0.5 text-[11px] text-ink focus:border-brass focus:outline-none"
+                      >
+                        {DRAFT_REVIEW_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setDraftType(item.template_type)
-                      setResult({
-                        draft: item.content,
-                        draft_type: item.template_type,
-                        title: item.title,
-                        provider: 'OpenRouter',
-                        saved: true,
-                        document_id: item.id,
-                        disclaimer: 'Preliminary draft — verify all placeholders and consult a qualified Nigerian lawyer.',
-                      })
-                    }}
-                    className="rounded-md border border-ink-100 bg-white px-2.5 py-1 font-medium text-ink hover:border-brass/50"
+                    onClick={handleSendToLawyer}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-brass/40 bg-paper px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper/70"
                   >
-                    Open
+                    Send to Lawyer Directory <ArrowRight size={13} />
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleDeleteSaved(item.id)}
-                    aria-label={`Delete draft ${item.title}`}
-                    className="rounded p-1 text-ink-300 hover:text-seal"
+                    onClick={() => void copyDraft()}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper"
                   >
-                    <Trash2 size={14} />
+                    <Copy size={13} /> Copy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadDraft('txt')}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper"
+                  >
+                    <Download size={13} /> .txt
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadDraft('md')}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper"
+                  >
+                    <Download size={13} /> .md
                   </button>
                 </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+              </div>
+
+              {copyStatus && <p role="status" className="mb-3 text-xs text-ink-400">{copyStatus}</p>}
+
+              {result.missing_fields && result.missing_fields.length > 0 && (
+                <div className="mb-4 rounded-md border border-brass/30 bg-paper/50 p-3 text-xs text-ink">
+                  <strong>Verify placeholders before sending or signing:</strong>{' '}
+                  {result.missing_fields.map((f) => f.label).join(', ')}.
+                </div>
+              )}
+
+              <div className="whitespace-pre-line break-words rounded-md border border-ink/10 bg-[#F8F7F4] p-4 text-sm leading-7 text-ink sm:p-5">
+                {result.draft}
+              </div>
+
+              <p className="mt-4 text-xs leading-5 text-ink-400">{result.disclaimer}</p>
+            </section>
+          )}
+
+          {/* Saved Drafts */}
+          <section className="rounded-lg border border-ink/10 bg-white">
+            <div className="flex items-center gap-2 border-b border-ink/10 px-5 py-3.5">
+              <FileText size={15} className="text-brass-600" />
+              <h2 className="font-display text-base font-medium text-ink">Saved drafts library</h2>
+            </div>
+            {savedDrafts.length === 0 ? (
+              <p className="px-5 py-5 text-sm text-ink-400">
+                No saved drafts yet. Enable &ldquo;Save generated document&rdquo; to keep drafts here.
+              </p>
+            ) : (
+              <ul className="divide-y divide-ink/10">
+                {savedDrafts.map((item) => {
+                  const status = readDraftReviewStatus(item.inputs)
+                  const badge = getDraftReviewBadge(status)
+                  return (
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-medium text-ink">{item.title}</p>
+                        <span className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${badge.badgeClass}`}>
+                          {badge.label}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[10px] uppercase text-ink-400">
+                        {item.template_type.replace(/_/g, ' ')}, {new Date(item.created_at).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftType(item.template_type)
+                          setActiveReviewStatus(status)
+                          setResult({
+                            draft: item.content,
+                            draft_type: item.template_type,
+                            title: item.title,
+                            provider: 'OpenRouter',
+                            saved: true,
+                            document_id: item.id,
+                            disclaimer: 'This is a first draft. Check every placeholder and have a qualified Nigerian lawyer review it.',
+                          })
+                        }}
+                        className="rounded border border-ink/15 bg-white px-2.5 py-1 font-medium text-ink hover:bg-paper"
+                      >
+                        Open
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSaved(item.id)}
+                        aria-label={`Delete draft ${item.title}`}
+                        className="rounded p-1 text-ink-400 hover:text-seal"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   )
 }
@@ -730,8 +827,8 @@ export default function DraftingPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-6 py-12 text-sm text-ink-400">
-          Loading Document Generator…
+        <div className="mx-auto max-w-6xl px-6 py-12 text-sm text-ink-400">
+          Loading Document Generator...
         </div>
       }
     >

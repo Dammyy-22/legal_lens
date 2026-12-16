@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -13,6 +13,7 @@ import {
   FileText,
   BriefcaseBusiness,
   BookOpenText,
+  ClipboardList,
   FilePenLine,
   Settings,
   Menu,
@@ -27,7 +28,6 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { BrandLogo } from '@/components/BrandLogo'
 import { PageTransition } from '@/components/motion/PageTransition'
-import { motion } from 'motion/react'
 import {
   isSessionInactive,
   SESSION_INACTIVITY_TIMEOUT_MS,
@@ -50,6 +50,7 @@ const NAV_GROUPS = [
   {
     section: 'Documents & Matters',
     items: [
+      { href: '/dashboard/intake', label: 'Case Intake', Icon: ClipboardList },
       { href: '/dashboard/documents', label: 'Document Workspace', Icon: FileText },
       { href: '/dashboard/drafting', label: 'Document Generator', Icon: FilePenLine },
       { href: '/dashboard/matters', label: 'Matters & Cases', Icon: BriefcaseBusiness },
@@ -83,8 +84,11 @@ export function DashboardShell({
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [pendingNav, setPendingNav] = useState<{ href: string; from: string } | null>(null)
+  const lastNotifFetchRef = useRef(0)
   const pathname = usePathname()
   const router = useRouter()
+  const activePendingHref = pendingNav && pendingNav.from === pathname ? pendingNav.href : null
 
   const refreshUnreadNotifications = useCallback(async () => {
     try {
@@ -104,9 +108,17 @@ export function DashboardShell({
   }, [])
 
   useEffect(() => {
+    const now = Date.now()
+    const isNotificationsPage = pathname === '/dashboard/notifications'
+    if (!isNotificationsPage && lastNotifFetchRef.current > 0 && now - lastNotifFetchRef.current < 60_000) {
+      return
+    }
     let active = true
     Promise.resolve().then(() => {
-      if (active) void refreshUnreadNotifications()
+      if (active) {
+        lastNotifFetchRef.current = Date.now()
+        void refreshUnreadNotifications()
+      }
     })
     return () => {
       active = false
@@ -115,17 +127,23 @@ export function DashboardShell({
 
   useEffect(() => {
     if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setOpen(false)
     }
     window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [open])
 
   useEffect(() => {
     const supabase = createClient()
     let activityKey: string | null = null
     let lastActivity = 0
+    let lastHandledActivity = 0
     let lastStoredActivity = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let endingSession = false
@@ -168,15 +186,17 @@ export function DashboardShell({
       timer = setTimeout(() => void endIdleSession(), remaining)
     }
 
-    function handleActivity(event: Event) {
+    function handleActivity() {
       if (!activityKey || disposed || endingSession) return
       const now = Date.now()
+      if (now - lastHandledActivity < 15_000) return
+      lastHandledActivity = now
       if (isSessionInactive(String(lastActivity), now)) {
         void endIdleSession()
         return
       }
       lastActivity = now
-      if (event.type !== 'mousemove' || now - lastStoredActivity >= 10_000) {
+      if (now - lastStoredActivity >= 15_000) {
         localStorage.setItem(activityKey, String(now))
         lastStoredActivity = now
       }
@@ -267,84 +287,86 @@ export function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#F7F7F4]">
-      {/* Mobile-only fixed top bar with right-aligned hamburger toggle */}
-      <header className="fixed inset-x-0 top-0 z-30 bg-[#F7F7F4]/95 backdrop-blur md:hidden">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 sm:px-8">
+    <div className="min-h-screen overflow-x-clip bg-[#F8F7F4]">
+      {/* Mobile & tablet fixed top bar with right-aligned hamburger toggle */}
+      <header className="fixed inset-x-0 top-0 z-30 h-16 border-b border-ink/10 bg-[#F8F7F4]/95 backdrop-blur lg:hidden">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
           <BrandLogo href="/dashboard" compact />
           <button
             type="button"
             aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink-100 bg-white/80 text-ink transition-colors hover:bg-white"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-white text-ink transition-colors hover:bg-paper"
           >
             {open ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </header>
 
-      {/* Fixed left sidebar on desktop (md+), non-scrolling list; overlay toggle drawer on mobile */}
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-30 bg-ink/35 backdrop-blur-[1px] lg:hidden"
+        />
+      )}
+
+      {/* Fixed left sidebar on desktop (lg+); slide-over drawer on mobile & tablet */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-ink-100 bg-white shadow-2xl transition-transform duration-200 ease-out md:w-60 lg:w-64 md:translate-x-0 md:pointer-events-auto md:shadow-none ${
-          open ? 'translate-x-0' : '-translate-x-full pointer-events-none'
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-ink/10 bg-[#F2EFE8] transition-transform duration-150 ease-out lg:w-64 lg:translate-x-0 lg:pointer-events-auto ${
+          open ? 'translate-x-0 shadow-xl' : '-translate-x-full pointer-events-none'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-ink-100 px-5 py-3">
+        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3">
           <BrandLogo href="/dashboard" compact />
           <button
             type="button"
             aria-label="Close navigation menu"
             onClick={() => setOpen(false)}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-paper hover:text-ink md:hidden"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-white/70 hover:text-ink lg:hidden"
           >
-            <X size={18} />
+            <X size={17} />
           </button>
         </div>
 
-        <nav aria-label="Workspace" className="flex-1 space-y-4 overflow-y-auto px-2.5 py-3">
+        <nav aria-label="Workspace" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {NAV_GROUPS.map((group) => (
             <div key={group.section} className="space-y-0.5">
-              <p className="mb-1 px-3 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-400">
+              <p className="mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
                 {group.section}
               </p>
               {group.items.map(({ href, label, Icon }) => {
-                const active = pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
+                const isNavigatingHere = activePendingHref === href
+                const active = activePendingHref
+                  ? isNavigatingHere
+                  : pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
                 const showBadge = href === '/dashboard/notifications' && unreadCount > 0
                 return (
                   <Link
                     key={href}
                     href={href}
-                    onClick={() => setOpen(false)}
+                    onClick={() => {
+                      setOpen(false)
+                      if (href !== pathname) setPendingNav({ href, from: pathname })
+                    }}
                     aria-current={active ? 'page' : undefined}
-                    className={`group relative flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-tight transition-colors ${
+                    className={`flex items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
                       active
-                        ? 'text-white'
-                        : 'text-ink-400 hover:bg-paper hover:text-ink'
+                        ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
+                        : 'border-l-transparent text-ink-400 hover:bg-white/60 hover:text-ink'
                     }`}
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="nav-active-pill"
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-lg bg-ink shadow-sm"
-                        transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                      />
-                    )}
-                    <span className="relative flex items-center gap-2.5">
+                    <span className="flex items-center gap-2.5">
                       <Icon
-                        size={16}
-                        strokeWidth={1.8}
-                        className={`shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${active ? 'text-brass-400' : ''}`}
+                        size={15}
+                        strokeWidth={active ? 2 : 1.7}
+                        className={`shrink-0 ${active ? 'text-brass-600' : 'text-ink-400'} ${isNavigatingHere ? 'animate-pulse' : ''}`}
                       />
                       <span>{label}</span>
                     </span>
                     {showBadge && (
-                      <span
-                        className={`relative rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
-                          active ? 'bg-brass-500 text-ink' : 'bg-seal/15 text-seal'
-                        }`}
-                      >
+                      <span className="rounded-full bg-seal px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </span>
                     )}
@@ -355,37 +377,51 @@ export function DashboardShell({
           ))}
         </nav>
 
-        <div className="border-t border-ink-100 px-2.5 py-2">
+        <div className="border-t border-ink/10 px-3 py-2.5">
           {user.isAdmin && (
             <Link
               href="/dashboard/admin"
-              onClick={() => setOpen(false)}
-              className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-tight transition-colors ${
-                pathname === '/dashboard/admin'
-                  ? 'bg-ink text-paper'
-                  : 'text-brass-600 hover:bg-paper'
+              onClick={() => {
+                setOpen(false)
+                if (pathname !== '/dashboard/admin') setPendingNav({ href: '/dashboard/admin', from: pathname })
+              }}
+              className={`mb-0.5 flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+                (activePendingHref ? activePendingHref === '/dashboard/admin' : pathname === '/dashboard/admin')
+                  ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
+                  : 'border-l-transparent text-brass-600 hover:bg-white/60'
               }`}
             >
-              <ShieldCheck size={16} strokeWidth={1.75} className="shrink-0" />
+              <ShieldCheck
+                size={15}
+                strokeWidth={1.75}
+                className={`shrink-0 ${activePendingHref === '/dashboard/admin' ? 'animate-pulse' : ''}`}
+              />
               Admin
             </Link>
           )}
           <Link
             href="/dashboard/settings"
-            onClick={() => setOpen(false)}
-            className={`flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] font-medium leading-tight transition-colors ${
-              pathname === '/dashboard/settings'
-                ? 'bg-ink text-paper'
-                : 'text-ink-400 hover:bg-paper hover:text-ink'
+            onClick={() => {
+              setOpen(false)
+              if (pathname !== '/dashboard/settings') setPendingNav({ href: '/dashboard/settings', from: pathname })
+            }}
+            className={`flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+              (activePendingHref ? activePendingHref === '/dashboard/settings' : pathname === '/dashboard/settings')
+                ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
+                : 'border-l-transparent text-ink-400 hover:bg-white/60 hover:text-ink'
             }`}
           >
-            <Settings size={16} strokeWidth={1.75} className="shrink-0" />
+            <Settings
+              size={15}
+              strokeWidth={1.75}
+              className={`shrink-0 ${activePendingHref === '/dashboard/settings' ? 'animate-pulse' : ''}`}
+            />
             Settings
           </Link>
 
-          <div className="mt-1 flex items-center justify-between rounded-lg bg-paper/70 px-2.5 py-1.5">
+          <div className="mt-2 flex items-center justify-between rounded-md border border-ink/10 bg-white/75 px-2.5 py-1.5">
             <div className="flex min-w-0 items-center gap-2">
-              <UserCircle size={24} strokeWidth={1.5} className="shrink-0 text-ink-400" />
+              <UserCircle size={20} strokeWidth={1.6} className="shrink-0 text-ink-400" />
               <span className="truncate text-[13px] font-medium text-ink">{displayName}</span>
             </div>
             <button
@@ -393,20 +429,20 @@ export function DashboardShell({
               aria-label="Sign out"
               title="Sign out"
               disabled={loggingOut}
-              className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-white hover:text-seal disabled:opacity-50"
+              className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-paper hover:text-seal disabled:opacity-50"
             >
-              <LogOut size={15} strokeWidth={1.75} />
+              <LogOut size={14} strokeWidth={1.75} />
             </button>
           </div>
           {logoutError && (
-            <p role="alert" className="px-3 pt-1.5 text-xs text-seal">
+            <p role="alert" className="px-2 pt-1.5 text-xs text-seal">
               {logoutError}
             </p>
           )}
         </div>
       </aside>
 
-      <main id="main-content" className="min-w-0 flex-1 pt-16 md:pt-0 md:pl-60 lg:pl-64"><PageTransition>{children}</PageTransition></main>
+      <main id="main-content" className="min-w-0 flex-1 pt-16 lg:pt-0 lg:pl-64"><PageTransition>{children}</PageTransition></main>
     </div>
   )
 }

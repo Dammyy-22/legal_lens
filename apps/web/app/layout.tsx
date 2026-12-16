@@ -35,7 +35,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
-      <body className="font-body bg-paper text-charcoal">
+      <body className="font-body bg-[#F8F7F4] text-ink">
         {children}
       </body>
     </html>

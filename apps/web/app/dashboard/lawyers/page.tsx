@@ -3,19 +3,20 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
-  BriefcaseBusiness,
   CalendarPlus,
   Check,
   Clipboard,
-  HeartHandshake,
   LoaderCircle,
-  MapPin,
   Search,
   ShieldCheck,
   TriangleAlert,
-  UserRoundSearch,
+  X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import {
+  INTAKE_HANDOFF_STORAGE_KEY,
+  type IntakeHandoffPayload,
+} from '@/lib/legal-triage'
 
 const NBA_DIRECTORY_URL = 'https://www.nigerianbar.org.ng/find-a-lawyer'
 const NBA_LICENSE_URL = 'https://digital-license.nigerianbar.online/license/verify/'
@@ -85,7 +86,7 @@ const AREA_RESOURCES: Record<string, Resource[]> = {
   employment: [
     {
       title: 'National Industrial Court of Nigeria',
-      detail: 'Official court information. The court handles employment, labour and industrial-relations matters within its jurisdiction; it is not a lawyer directory.',
+      detail: 'Official court information for employment, labour, and industrial-relations disputes.',
       url: 'https://www.nicn.gov.ng/',
       label: 'Official court',
     },
@@ -93,27 +94,27 @@ const AREA_RESOURCES: Record<string, Resource[]> = {
   consumer: [
     {
       title: 'FCCPC consumer complaint portal',
-      detail: 'Official channel for consumer complaints. A regulator complaint may not replace legal advice or court action where those are needed.',
+      detail: 'Official channel for Nigerian consumer protection complaints.',
       url: 'https://complaints.fccpc.gov.ng/',
       label: 'Official regulator',
     },
     {
       title: 'Federal Competition and Consumer Protection Act',
-      detail: 'FCCPA resource page maintained by the Federal Competition and Consumer Protection Commission.',
+      detail: 'FCCPA resource library maintained by the Commission.',
       url: 'https://fccpc.gov.ng/resources-library/fccpa/',
-      label: 'Official legislation resource',
+      label: 'Official legislation',
     },
   ],
   family: [
     {
       title: 'FIDA Nigeria state branches',
-      detail: 'FIDA is a women-lawyers’ organization with state branches and legal-aid/pro-bono programmes. Contact a branch to ask whether it can assist; eligibility and availability vary.',
+      detail: 'Women lawyers organization offering legal-aid and pro-bono referrals where eligible.',
       url: 'https://fida.org.ng/branch-activities/',
       label: 'Legal-aid referral',
     },
     {
       title: 'FIDA Nigeria contact details',
-      detail: 'The organization publishes its national contact information and can direct enquiries to a state branch.',
+      detail: 'National contact point directing enquiries to state branches.',
       url: 'https://fida.org.ng/contacts/',
       label: 'Organization contact',
     },
@@ -162,6 +163,8 @@ export default function LawyersPage() {
   const [preferredDate, setPreferredDate] = useState('')
   const [preferredMode, setPreferredMode] = useState<'video' | 'phone' | 'in_person'>('video')
   const [bookingSummary, setBookingSummary] = useState('')
+  const [handoffBanner, setHandoffBanner] = useState<IntakeHandoffPayload | null>(null)
+  const [handoffMatterId, setHandoffMatterId] = useState<string | null>(null)
   const [bookingSubmitting, setBookingSubmitting] = useState(false)
   const [directoryError, setDirectoryError] = useState('')
   const [directoryNotice, setDirectoryNotice] = useState('')
@@ -196,7 +199,30 @@ export default function LawyersPage() {
   useEffect(() => {
     let active = true
     Promise.resolve().then(() => {
-      if (active) void loadDirectoryAndRequests()
+      if (!active) return
+      void loadDirectoryAndRequests()
+      try {
+        const raw = sessionStorage.getItem(INTAKE_HANDOFF_STORAGE_KEY)
+        if (!raw) return
+        const parsed = JSON.parse(raw) as IntakeHandoffPayload
+        sessionStorage.removeItem(INTAKE_HANDOFF_STORAGE_KEY)
+        if (parsed && typeof parsed.summary === 'string' && parsed.summary.trim()) {
+          setHandoffBanner(parsed)
+          setBookingSummary(parsed.summary.slice(0, 2000))
+          if (parsed.state) {
+            setState(parsed.state)
+            setDirectoryState(parsed.state)
+          }
+          if (parsed.area && PRACTICE_AREAS.some((p) => p.id === parsed.area)) {
+            setAreaId(parsed.area)
+          }
+          if (parsed.matterId) {
+            setHandoffMatterId(parsed.matterId)
+          }
+        }
+      } catch {
+        // Ignore malformed handoff payload
+      }
     })
     return () => {
       active = false
@@ -238,6 +264,7 @@ export default function LawyersPage() {
       const { error: insertErr } = await supabase.from('consultation_requests').insert({
         requester_id: user.id,
         professional_id: bookingProf.id,
+        matter_id: handoffMatterId || null,
         preferred_date: preferredDate,
         preferred_mode: preferredMode,
         summary: bookingSummary.trim(),
@@ -278,6 +305,7 @@ export default function LawyersPage() {
     `State/FCT: ${state || '[state or FCT]'}`,
     `Matter: ${area.label}`,
     'Please let me know how to find an NBA member who handles this area and how I can verify their current right to practise.',
+    ...(handoffBanner?.summary ? ['', 'Summary:', handoffBanner.summary.slice(0, 800)] : []),
   ].join('\n')
 
   async function copyReferralMessage() {
@@ -307,44 +335,66 @@ export default function LawyersPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-10 md:py-14 animate-ink-in">
-      <p className="font-mono text-xs uppercase tracking-widest text-brass-600 mb-2">
-        Find a lawyer
-      </p>
-      <h1 className="font-display text-4xl text-ink mb-3 sm:text-5xl">Find a lawyer</h1>
-      <p className="text-ink-400 leading-relaxed mb-8 max-w-3xl">
-        Browse verified practitioners onboarded inside LegalLens (when available), search the Nigerian Bar
-        Association&apos;s official directory, and verify every lawyer&apos;s current digital practice licence before
-        sharing private files or paying fees.
-      </p>
+    <div className="mx-auto max-w-5xl space-y-7 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="border-b border-ink/10 pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          Lawyer directory
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Find and verify a qualified Nigerian lawyer.
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-ink-400">
+          Check verified practitioners, search the official NBA directory, and confirm a digital licence before sharing private files or paying fees.
+        </p>
+      </header>
 
-      {/* In-App Verified Legal Professional Directory */}
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
-        <div className="mb-5">
-          <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">
+      {/* Onboarded Verified Directory */}
+      {handoffBanner && (
+        <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-brass/40 bg-paper/70 p-4 text-xs leading-5 text-ink">
+          <div>
+            <p className="font-semibold">
+              {handoffBanner.source === 'draft'
+                ? 'Draft summary loaded for lawyer review'
+                : 'Case Intake brief loaded'}
+            </p>
+            <p className="mt-0.5 text-ink-400">
+              Your summary for &ldquo;{handoffBanner.title}&rdquo; is pre-filled in consultation requests and the referral message below so you do not need to repeat it.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss loaded brief notice"
+            onClick={() => setHandoffBanner(null)}
+            className="rounded p-1 text-ink-400 hover:text-ink"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <div className="mb-4 border-b border-ink/10 pb-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
             Onboarded directory
           </p>
-          <h2 className="font-display text-2xl text-ink">Verified Nigerian practitioners</h2>
-          <p className="mt-1 text-sm text-ink-400">
-            Only admin-verified, active practitioners appear in this directory; unverified or synthetic profiles are never displayed.
-          </p>
+          <h2 className="mt-0.5 font-display text-lg font-medium text-ink">Verified Nigerian practitioners</h2>
         </div>
 
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-2.5 md:grid-cols-3">
           <label className="relative">
             <span className="sr-only">Search practitioner directory</span>
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-300" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
             <input
               value={directorySearch}
               onChange={(event) => setDirectorySearch(event.target.value)}
-              placeholder="Name, firm, or specialty…"
-              className="min-h-10 w-full rounded-lg border border-ink-100 pl-9 pr-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+              placeholder="Name, firm, or specialty"
+              className="min-h-9 w-full rounded-md border border-ink/15 pl-8 pr-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
             />
           </label>
           <select
             value={directoryState}
             onChange={(event) => setDirectoryState(event.target.value)}
-            className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+            className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
           >
             <option value="">All States / FCT</option>
             {STATES.map((s) => (
@@ -354,7 +404,7 @@ export default function LawyersPage() {
           <select
             value={directoryArea}
             onChange={(event) => setDirectoryArea(event.target.value)}
-            className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+            className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
           >
             <option value="">All Practice Areas</option>
             {PRACTICE_AREAS.map((p) => (
@@ -363,39 +413,39 @@ export default function LawyersPage() {
           </select>
         </div>
 
-        {directoryError && <p role="alert" className="mb-4 rounded-lg border border-seal/25 bg-seal/5 p-3 text-xs text-seal">{directoryError}</p>}
-        {directoryNotice && <p role="status" className="mb-4 rounded-lg border border-brass/30 bg-brass/5 p-3 text-xs text-ink">{directoryNotice}</p>}
+        {directoryError && <p role="alert" className="mb-4 rounded-md border border-seal/25 bg-seal/5 p-3 text-xs text-seal">{directoryError}</p>}
+        {directoryNotice && <p role="status" className="mb-4 rounded-md border border-ink/15 bg-paper/50 p-3 text-xs text-ink">{directoryNotice}</p>}
 
         {loadingDirectory ? (
-          <p className="text-sm text-ink-400">Loading verified practitioners…</p>
+          <p className="text-sm text-ink-400">Loading verified practitioners...</p>
         ) : filteredProfessionals.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-ink-100 bg-paper/40 p-6 text-sm text-ink-400">
+          <div className="rounded-md border border-ink/10 bg-[#F8F7F4] p-4 text-xs leading-5 text-ink-400">
             <p className="font-medium text-ink">No verified practitioners are onboarded in this deployment yet.</p>
-            <p className="mt-1 text-xs leading-5">
-              Use the official NBA Member Directory &amp; Digital Practice Licence verifier below to locate and verify a qualified practitioner independently.
+            <p className="mt-1">
+              Use the official NBA Member Directory &amp; Digital Practice Licence verifier below to locate and verify a practitioner independently.
             </p>
           </div>
         ) : (
-          <ul className="grid gap-4 md:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {filteredProfessionals.map((prof) => (
-              <li key={prof.id} className="flex flex-col justify-between rounded-xl border border-ink-100 bg-paper/40 p-4">
+              <li key={prof.id} className="flex flex-col justify-between rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-lg font-medium text-ink">{prof.full_name}</span>
-                    <span className="rounded-full bg-ink px-2 py-0.5 font-mono text-[9px] uppercase text-brass-400">
+                    <span className="font-display text-base font-medium text-ink">{prof.full_name}</span>
+                    <span className="rounded bg-ink px-2 py-0.5 font-mono text-[9px] uppercase text-brass-400">
                       Verified
                     </span>
                   </div>
                   {prof.firm_name && <p className="text-xs font-medium text-ink-400">{prof.firm_name}</p>}
                   <p className="mt-1 font-mono text-[11px] text-brass-600">
                     {prof.city ? `${prof.city}, ` : ''}{prof.state}
-                    {prof.nba_enrolment_ref ? ` · NBA Ref: ${prof.nba_enrolment_ref}` : ''}
+                    {prof.nba_enrolment_ref ? `, NBA Ref: ${prof.nba_enrolment_ref}` : ''}
                   </p>
                   {prof.bio && <p className="mt-2 text-xs leading-5 text-ink-400">{prof.bio}</p>}
                   {prof.practice_areas.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
                       {prof.practice_areas.map((pa) => (
-                        <span key={pa} className="rounded bg-white px-2 py-0.5 text-[10px] text-ink-400 ring-1 ring-ink-100">
+                        <span key={pa} className="rounded border border-ink/10 bg-white px-2 py-0.5 text-[10px] text-ink-400">
                           {pa}
                         </span>
                       ))}
@@ -405,9 +455,9 @@ export default function LawyersPage() {
                 <button
                   type="button"
                   onClick={() => setBookingProf(prof)}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-white hover:bg-ink-600"
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-600"
                 >
-                  <CalendarPlus size={14} /> Request consultation
+                  <CalendarPlus size={13} /> Request consultation
                 </button>
               </li>
             ))}
@@ -415,32 +465,32 @@ export default function LawyersPage() {
         )}
 
         {bookingProf && (
-          <form onSubmit={handleBookConsultation} className="mt-6 space-y-3 rounded-xl border border-brass/35 bg-paper/60 p-5">
+          <form onSubmit={handleBookConsultation} className="mt-5 space-y-3 rounded-md border border-ink/15 bg-[#F8F7F4] p-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-lg font-medium text-ink">
+              <p className="font-display text-base font-medium text-ink">
                 Request consultation with {bookingProf.full_name}
               </p>
               <button type="button" onClick={() => setBookingProf(null)} className="text-xs text-ink-400 hover:text-ink">
                 Cancel
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-medium text-ink-400">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="text-xs font-medium text-ink">
                 Preferred date
                 <input
                   type="date"
                   required
                   value={preferredDate}
                   onChange={(event) => setPreferredDate(event.target.value)}
-                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+                  className="mt-1 min-h-9 w-full rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
                 />
               </label>
-              <label className="text-xs font-medium text-ink-400">
+              <label className="text-xs font-medium text-ink">
                 Mode
                 <select
                   value={preferredMode}
                   onChange={(event) => setPreferredMode(event.target.value as 'video' | 'phone' | 'in_person')}
-                  className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+                  className="mt-1 min-h-9 w-full rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
                 >
                   <option value="video">Video call</option>
                   <option value="phone">Phone consultation</option>
@@ -448,22 +498,22 @@ export default function LawyersPage() {
                 </select>
               </label>
             </div>
-            <label className="block text-xs font-medium text-ink-400">
-              Brief summary (10–2000 chars)
+            <label className="block text-xs font-medium text-ink">
+              Brief summary (10 to 2,000 characters)
               <textarea
                 required
                 rows={3}
                 maxLength={2000}
                 value={bookingSummary}
                 onChange={(event) => setBookingSummary(event.target.value)}
-                placeholder="Summarize the legal area and key dates without attaching sensitive bank credentials…"
-                className="mt-1 w-full rounded-lg border border-ink-100 bg-white p-3 text-xs text-ink"
+                placeholder="Summarize the legal area and key dates without attaching sensitive bank credentials"
+                className="mt-1 w-full rounded-md border border-ink/15 bg-white p-3 text-xs text-ink"
               />
             </label>
             <button
               type="submit"
               disabled={bookingSubmitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
             >
               {bookingSubmitting ? <LoaderCircle size={13} className="animate-spin" /> : <CalendarPlus size={13} />}
               Submit consultation request
@@ -472,14 +522,14 @@ export default function LawyersPage() {
         )}
 
         {requests.length > 0 && (
-          <div className="mt-6 border-t border-ink-100 pt-4">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-brass-600">Your consultation requests</h3>
-            <ul className="mt-2.5 space-y-2">
+          <div className="mt-5 border-t border-ink/10 pt-4">
+            <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Your consultation requests</h3>
+            <ul className="mt-2 divide-y divide-ink/10">
               {requests.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 bg-paper/40 px-3.5 py-2.5 text-xs">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                   <div>
                     <p className="font-medium text-ink">
-                      {r.preferred_date} · {r.preferred_mode} · <span className="uppercase">{r.status}</span>
+                      {r.preferred_date}, {r.preferred_mode}, <span className="uppercase">{r.status}</span>
                     </p>
                     <p className="line-clamp-1 text-ink-400">{r.summary}</p>
                   </div>
@@ -487,7 +537,7 @@ export default function LawyersPage() {
                     <button
                       type="button"
                       onClick={() => void handleCancelRequest(r.id)}
-                      className="rounded border border-ink-100 bg-white px-2.5 py-1 text-xs text-seal hover:bg-seal/5"
+                      className="rounded border border-ink/15 bg-white px-2.5 py-1 text-xs text-seal hover:bg-seal/5"
                     >
                       Cancel
                     </button>
@@ -499,181 +549,137 @@ export default function LawyersPage() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
-        <div className="flex items-start gap-3 mb-6">
-          <span className="w-11 h-11 shrink-0 rounded-lg bg-brass/10 flex items-center justify-center text-brass-600">
-            <UserRoundSearch size={22} />
-          </span>
-          <div>
-            <h2 className="font-display text-2xl text-ink">Search an NBA member</h2>
-            <p className="mt-1 text-sm text-ink-400 leading-relaxed">
-              The official NBA directory searches by a lawyer&apos;s full name or
-              enrolment number. It does not search by state or practice area.
-            </p>
-          </div>
-        </div>
+      {/* NBA Member Search & Licence Check */}
+      <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <h2 className="font-display text-lg font-medium text-ink">Official NBA directory &amp; licence check</h2>
+        <p className="mt-1 text-xs text-ink-400">
+          The Nigerian Bar Association directory searches by full name or enrolment number.
+        </p>
 
-        <label htmlFor="lawyer-search" className="block text-sm font-medium text-ink mb-2">
-          Lawyer&apos;s full name or enrolment number (optional)
-        </label>
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
           <input
             id="lawyer-search"
             value={lawyerSearch}
             onChange={(event) => setLawyerSearch(event.target.value)}
-            placeholder="Enter a name or enrolment number to copy into the NBA directory"
+            placeholder="Name or enrolment number to copy"
             autoComplete="off"
             maxLength={160}
-            className="min-w-0 flex-1 px-4 py-3 border border-ink-100 rounded-lg bg-white text-ink text-sm placeholder:text-ink-400 focus:border-brass focus:outline-none"
+            className="min-w-0 flex-1 rounded-md border border-ink/15 px-3 py-2 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
           />
           <button
             type="button"
             onClick={() => void copyLawyerSearch()}
             disabled={!lawyerSearch.trim()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink-100 px-4 py-3 text-sm font-medium text-ink hover:bg-paper disabled:opacity-40 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-ink/15 px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper disabled:opacity-40"
           >
-            {lawyerSearchCopied ? <Check size={16} /> : <Clipboard size={16} />}
-            {lawyerSearchCopied ? 'Copied' : 'Copy search term'}
+            {lawyerSearchCopied ? <Check size={14} /> : <Clipboard size={14} />}
+            {lawyerSearchCopied ? 'Copied' : 'Copy'}
           </button>
           <a
             href={NBA_DIRECTORY_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-5 py-3 text-sm font-medium text-paper hover:bg-ink-600 transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600"
           >
-            Open official NBA directory <ArrowUpRight size={16} />
+            Open NBA directory <ArrowUpRight size={14} />
           </a>
         </div>
-        <p className="mt-2 text-xs text-ink-400">
-          The NBA site opens separately. Copy the name or enrolment number above and
-          enter it in the directory&apos;s search field.
-        </p>
         {lawyerSearchCopyError && <p role="alert" className="mt-2 text-xs text-seal">{lawyerSearchCopyError}</p>}
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <a
             href={NBA_LICENSE_URL}
             target="_blank"
             rel="noreferrer"
-            className="group flex items-start gap-3 rounded-lg border border-brass/30 bg-brass/5 p-4 hover:border-brass transition-colors"
+            className="flex items-start gap-3 rounded-md border border-brass/30 bg-paper/45 p-3.5 transition-colors hover:border-brass"
           >
-            <ShieldCheck size={20} className="shrink-0 text-brass-600" />
+            <ShieldCheck size={17} className="mt-0.5 shrink-0 text-brass-600" />
             <span>
-              <span className="block text-sm font-semibold text-ink">Verify the practice licence</span>
-              <span className="block mt-1 text-xs text-ink-400 leading-relaxed">
-                Use the serial number printed on the NBA digital practice licence or
-                its QR verification code.
-              </span>
-              <span className="inline-flex items-center gap-1 mt-2 text-xs text-brass-600">
-                Open NBA verification portal <ArrowUpRight size={13} />
+              <span className="block text-xs font-semibold text-ink">Verify digital practice licence</span>
+              <span className="mt-0.5 block text-xs text-ink-400">
+                Check the practitioner&apos;s serial number or QR licence code on NBA&apos;s verification portal.
               </span>
             </span>
           </a>
-          <div className="rounded-lg border border-ink-100 p-4">
-            <h3 className="text-sm font-semibold text-ink">Before you retain anyone</h3>
-            <p className="mt-1 text-xs text-ink-400 leading-relaxed">
-              Match the name on the licence to the person you are speaking with. Ask
-              for a written engagement letter, scope, fee breakdown and receipts.
-              A directory result alone is not a recommendation or proof of current
-              licence status.
+          <div className="rounded-md border border-ink/10 p-3.5">
+            <h3 className="text-xs font-semibold text-ink">Before retaining counsel</h3>
+            <p className="mt-0.5 text-xs leading-5 text-ink-400">
+              Confirm licence identity matches the person speaking with you and obtain written fee terms and engagement scope.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
-        <div className="flex items-start gap-3 mb-6">
-          <span className="w-11 h-11 shrink-0 rounded-lg bg-ink-50 flex items-center justify-center text-ink-600">
-            <MapPin size={21} />
-          </span>
-          <div>
-            <h2 className="font-display text-2xl text-ink">Prepare a local referral request</h2>
-            <p className="mt-1 text-sm text-ink-400 leading-relaxed">
-              Choose where you need help and the kind of matter. We&apos;ll prepare a
-              message you can send through the NBA&apos;s official contact channel;
-              LegalLens does not store or send this information.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid gap-4 mb-5 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
-          <label className="block text-sm font-medium text-ink">
+      {/* Referral Template & Consultation Checklist */}
+      <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <h2 className="font-display text-lg font-medium text-ink">Prepare referral request &amp; checklist</h2>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-medium text-ink">
             State or FCT
             <select
               value={state}
               onChange={(event) => setState(event.target.value)}
-              className="mt-2 block w-full rounded-lg border border-ink-100 bg-white px-3 py-3 text-sm text-ink focus:border-brass focus:outline-none"
+              className="mt-1 block w-full rounded-md border border-ink/15 bg-white px-3 py-2 text-xs text-ink"
             >
               <option value="">Select location</option>
               {STATES.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium text-ink">
-            What kind of legal help?
+          <label className="block text-xs font-medium text-ink">
+            Practice area
             <select
               value={areaId}
               onChange={(event) => setAreaId(event.target.value)}
-              className="mt-2 block w-full rounded-lg border border-ink-100 bg-white px-3 py-3 text-sm text-ink focus:border-brass focus:outline-none"
+              className="mt-1 block w-full rounded-md border border-ink/15 bg-white px-3 py-2 text-xs text-ink"
             >
               {PRACTICE_AREAS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
         </div>
-        <p className="text-xs text-ink-400 mb-4">{area.detail}</p>
 
-        <label htmlFor="referral-message" className="block text-sm font-medium text-ink mb-2">
-          Referral message (review it before sending)
-        </label>
         <textarea
-          id="referral-message"
           readOnly
           rows={4}
           value={referralMessage}
-          className="w-full resize-y rounded-lg border border-ink-100 bg-paper/60 px-4 py-3 text-sm text-ink-400 leading-relaxed"
+          className="mt-3 w-full rounded-md border border-ink/15 bg-[#F8F7F4] px-3.5 py-2.5 text-xs leading-6 text-ink-400"
         />
-        <div className="mt-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => void copyReferralMessage()}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink-100 px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper"
           >
-            {copied ? <Check size={16} /> : <Clipboard size={16} />}
+            {copied ? <Check size={13} /> : <Clipboard size={13} />}
             {copied ? 'Copied' : 'Copy referral message'}
           </button>
           <a
             href={NBA_CONTACT_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-medium text-brass-600 underline underline-offset-2"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brass-600 underline underline-offset-2"
           >
-            Contact the NBA <ArrowUpRight size={15} />
+            Contact the NBA <ArrowUpRight size={13} />
           </a>
         </div>
         {copyError && <p role="alert" className="mt-2 text-xs text-seal">{copyError}</p>}
-      </section>
 
-      <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <BriefcaseBusiness size={21} className="text-brass-600" />
-          <h2 className="font-display text-2xl text-ink">Prepare for your first conversation</h2>
-        </div>
-        <p className="text-sm text-ink-400 mb-5">{area.detail}</p>
-        <div className="grid lg:grid-cols-2 gap-6">
+        <div className="mt-6 grid grid-cols-1 gap-5 border-t border-ink/10 pt-5 md:grid-cols-2">
           <div>
-            <h3 className="text-sm font-semibold text-ink mb-3">Bring or prepare</h3>
-            <ul className="space-y-2">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass-600">Bring or prepare</h3>
+            <ul className="space-y-1.5 text-xs text-ink-400">
               {area.checklist.map((item) => (
-                <li key={item} className="flex gap-2 text-sm text-ink-400 leading-relaxed">
-                  <Check size={16} className="mt-0.5 shrink-0 text-brass-600" />{item}
+                <li key={item} className="flex gap-2">
+                  <Check size={14} className="mt-0.5 shrink-0 text-brass-600" />
+                  <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-ink mb-3">Questions to ask</h3>
-            <ul className="space-y-2 list-disc list-inside">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass-600">Questions to ask</h3>
+            <ul className="list-inside list-disc space-y-1.5 text-xs text-ink-400">
               {area.questions.map((item) => (
-                <li key={item} className="text-sm text-ink-400 leading-relaxed">{item}</li>
+                <li key={item}>{item}</li>
               ))}
             </ul>
           </div>
@@ -681,53 +687,41 @@ export default function LawyersPage() {
       </section>
 
       {resources.length > 0 && (
-        <section className="rounded-2xl border border-ink-100 bg-white p-6 md:p-8 mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <HeartHandshake size={21} className="text-brass-600" />
-            <h2 className="font-display text-2xl text-ink">Other relevant official support</h2>
-          </div>
-          <div className="space-y-3">
+        <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+          <h2 className="font-display text-lg font-medium text-ink">Relevant official channels</h2>
+          <div className="mt-3 divide-y divide-ink/10">
             {resources.map((resource) => (
               <a
                 key={resource.title}
                 href={resource.url}
                 target="_blank"
                 rel="noreferrer"
-                className="group flex items-start justify-between gap-4 rounded-lg border border-ink-100 p-4 hover:border-brass/40 transition-colors"
+                className="flex items-start justify-between gap-4 py-3 hover:text-ink"
               >
                 <span>
-                  <span className="block text-sm font-semibold text-ink">{resource.title}</span>
-                  <span className="block mt-1 text-xs text-ink-400 leading-relaxed">{resource.detail}</span>
-                  <span className="block mt-2 text-[10px] uppercase tracking-wide font-mono text-brass-600">{resource.label}</span>
+                  <span className="block text-sm font-medium text-ink">{resource.title}</span>
+                  <span className="mt-0.5 block text-xs text-ink-400">{resource.detail}</span>
                 </span>
-                <ArrowUpRight size={16} className="shrink-0 text-brass-600" />
+                <ArrowUpRight size={15} className="shrink-0 text-brass-600" />
               </a>
             ))}
           </div>
         </section>
       )}
 
-      <section className="rounded-2xl border border-seal/20 bg-seal/5 p-5 md:p-6 mb-8">
+      <section className="rounded-lg border border-seal/20 bg-white p-5">
         <div className="flex items-start gap-3">
-          <TriangleAlert size={20} className="mt-0.5 shrink-0 text-seal" />
+          <TriangleAlert size={18} className="mt-0.5 shrink-0 text-seal" />
           <div>
-            <h2 className="font-semibold text-ink">Protect yourself from referral and payment scams</h2>
-            <ul className="mt-2 space-y-1.5 list-disc list-inside text-sm text-ink-400 leading-relaxed">
+            <h2 className="text-sm font-semibold text-ink">Protect yourself from referral and payment scams</h2>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-xs leading-5 text-ink-400">
               <li>Verify the lawyer&apos;s identity and current NBA digital practice licence independently.</li>
-              <li>Confirm the engagement and fees in writing; request receipts for every payment.</li>
-              <li>Do not send passwords, one-time codes or original documents to an unverified contact.</li>
-              <li>LegalLens has no lawyer profiles, does not endorse practitioners and cannot promise a referral.</li>
+              <li>Confirm engagement terms and fees in writing and request receipts for every payment.</li>
+              <li>Never send account passwords, OTP codes, or original documents to unverified contacts.</li>
             </ul>
           </div>
         </div>
       </section>
-
-      <p className="text-xs text-ink-400 leading-relaxed">
-        LegalLens provides legal information, not legal advice. The NBA website and
-        external organizations are responsible for their own directories, referrals
-        and services. If you face immediate danger or an imminent court deadline,
-        contact emergency services or a qualified local lawyer promptly.
-      </p>
     </div>
   )
 }

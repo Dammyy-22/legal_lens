@@ -80,6 +80,7 @@ export type AskResponse = {
   uncertain: boolean
   risk_level: 'standard' | 'high_risk'
   answer_mode?: 'generated' | 'source_extract'
+  pii_redacted_count?: number
 }
 
 export type UserDocumentAnswer = {
@@ -308,7 +309,7 @@ export async function getConstitution(): Promise<LegalSearchResult[]> {
 export async function askLegalQuestion(
   question: string,
   conversationId?: string,
-  options: { language?: SupportedLanguage; mode?: 'assistant' | 'issue_analysis' } = {},
+  options: { language?: SupportedLanguage; mode?: 'assistant' | 'issue_analysis'; plainLanguage?: boolean } = {},
 ): Promise<AskResponse> {
   const token = await getAccessToken()
   const response = await fetch(functionsUrl('ask'), {
@@ -322,6 +323,7 @@ export async function askLegalQuestion(
       conversation_id: conversationId,
       language: options.language ?? 'en',
       mode: options.mode ?? 'assistant',
+      plain_language: Boolean(options.plainLanguage),
     }),
     cache: 'no-store',
   })

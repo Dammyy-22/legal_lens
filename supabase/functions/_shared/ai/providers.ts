@@ -17,6 +17,7 @@ import {
   extractUsage,
   sliceForPromptGuard,
 } from './policy.mjs'
+import { redactMessagesPii, restorePiiText } from './pii-redaction.mjs'
 
 const GROQ_CHAT_URL = 'https://api.groq.com/openai/v1/chat/completions'
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models'
@@ -38,6 +39,7 @@ export type ProviderChatResult = {
   usage: OpenRouterUsage
   fallbackUsed: boolean
   latencyMs: number
+  piiRedactedCount?: number
 }
 
 export interface ModelProvider {
@@ -77,13 +79,15 @@ export function createGroqProvider(
 
       const model = request.model ?? defaultModel
       const startedAt = Date.now()
+      const redacted = redactMessagesPii(request.messages)
+      const sanitizedRequest = { ...request, messages: redacted.messages }
       const response = await fetch(GROQ_CHAT_URL, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(buildGroqChatBody(model, request)),
+        body: JSON.stringify(buildGroqChatBody(model, sanitizedRequest)),
         signal: AbortSignal.timeout(timeoutMs),
       })
 
@@ -98,12 +102,13 @@ export function createGroqProvider(
       }
 
       return {
-        content: content.trim(),
+        content: restorePiiText(content.trim(), redacted.replacements),
         model,
         provider: 'groq',
         usage: extractUsage(payload),
         fallbackUsed: false,
         latencyMs: Date.now() - startedAt,
+        piiRedactedCount: redacted.count,
       }
     },
   }
@@ -134,8 +139,9 @@ export function createGeminiProvider(
 
       const model = request.model ?? defaultModel
       const startedAt = Date.now()
-      const systemMessages = request.messages.filter((m) => m.role === 'system').map((m) => m.content)
-      const contents = request.messages
+      const redacted = redactMessagesPii(request.messages)
+      const systemMessages = redacted.messages.filter((m) => m.role === 'system').map((m) => m.content)
+      const contents = redacted.messages
         .filter((m) => m.role !== 'system')
         .map((m) => ({
           role: m.role === 'assistant' ? 'model' : 'user',
@@ -182,12 +188,13 @@ export function createGeminiProvider(
         : promptTokens + completionTokens
 
       return {
-        content,
+        content: restorePiiText(content, redacted.replacements),
         model,
         provider: 'gemini',
         usage: { promptTokens, completionTokens, totalTokens },
         fallbackUsed: false,
         latencyMs: Date.now() - startedAt,
+        piiRedactedCount: redacted.count,
       }
     },
   }
@@ -289,6 +296,50 @@ export async function rewriteQueryWithHistory(
   } catch (error) {
     console.warn('Groq query rewrite failed; using original question:', error)
     return { query: question, usage: emptyUsage, model, latencyMs: 0 }
+  }
+}
+
+export async function generateConversationTitleWithAi(
+  question: string,
+  dataClass: string = DATA_CLASSES.A_PUBLIC,
+): Promise<string | null> {
+  const groqKey = Deno.env.get('GROQ_API_KEY')?.trim()
+  const model = Deno.env.get('GROQ_FAST_MODEL')?.trim() || DEFAULT_GROQ_FAST_MODEL
+  const zdrConfirmed = isGroqZdrConfirmed()
+  if (!groqKey || !canUseGroq(dataClass, zdrConfirmed)) {
+    return null
+  }
+
+  try {
+    const provider = createGroqProvider(groqKey, {
+      zdrConfirmed,
+      model,
+      timeoutMs: 4_000,
+    })
+    const result = await provider.generateChat({
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Write a concise 4 to 7 word plain-text title summarizing this Nigerian legal question. Output only the title with no quotes, no Markdown, and no trailing punctuation.',
+        },
+        {
+          role: 'user',
+          content: question.slice(0, 500),
+        },
+      ],
+      maxTokens: 24,
+      temperature: 0,
+      dataClass,
+    })
+    const cleaned = result.content
+      .replace(/^["'`*#-]+|["'`?.!]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80)
+    return cleaned.length >= 3 ? cleaned : null
+  } catch {
+    return null
   }
 }
 

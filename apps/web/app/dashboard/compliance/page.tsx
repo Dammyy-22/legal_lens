@@ -323,7 +323,7 @@ export default function CompliancePage() {
         : []),
       `## Compliance Checklist (${checklist.length} items)`,
       ...checklist.map(
-        (c) => `- [${c.status.toUpperCase()}] **${c.title}** (${c.framework} · ${c.category}${c.due_date ? ` · Due ${c.due_date}` : ''})`,
+        (c) => `- [${c.status.toUpperCase()}] **${c.title}** (${c.framework}, ${c.category}${c.due_date ? `, Due ${c.due_date}` : ''})`,
       ),
     ]
     const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
@@ -336,56 +336,55 @@ export default function CompliancePage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8 md:py-12">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">
-            Legal compliance intelligence
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+            Business compliance
           </p>
-          <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">
-            Nigerian Business Compliance
+          <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+            Stay ahead of NDPA 2023 obligations.
           </h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-400">
+            Check your readiness score, track compliance tasks, and draft your privacy policy or DPA in one place.
+          </p>
         </div>
         <button
           type="button"
           onClick={handleExportAuditPrep}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 bg-white px-3.5 py-2 text-xs font-medium text-ink hover:border-brass/50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper"
         >
-          <Download size={14} /> Export audit prep (.md)
+          <Download size={13} /> Export audit prep (.md)
         </button>
-      </div>
-      <p className="mb-8 mt-3 max-w-3xl leading-7 text-ink-400">
-        Assess Nigeria Data Protection Act (NDPA 2023) readiness, track statutory compliance obligations,
-        generate Privacy Policies or Data Processing Agreements, and run guided compliance checks.
-      </p>
+      </header>
 
-      {error && <p role="alert" className="mb-5 rounded-lg border border-seal/25 bg-seal/5 p-4 text-sm text-seal">{error}</p>}
-      {notice && <p role="status" className="mb-5 rounded-lg border border-brass/30 bg-brass/5 p-3 text-sm text-ink">{notice}</p>}
+      {error && <p role="alert" className="mb-5 rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">{error}</p>}
+      {notice && <p role="status" className="mb-5 rounded-md border border-ink/15 bg-white p-3 text-sm text-ink">{notice}</p>}
 
-      {/* Policy Drafting Shortcuts */}
-      <div className="mb-8 grid gap-3 sm:grid-cols-2">
+      {/* Policy Drafting Links */}
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Link
           href="/dashboard/drafting?template=privacy_policy"
-          className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white p-4 hover:border-brass/50"
+          className="flex items-center justify-between gap-3 rounded-lg border border-ink/10 bg-white px-4 py-3.5 transition-colors hover:border-brass/50"
         >
           <span className="flex items-center gap-3">
-            <FilePenLine size={18} className="text-brass-600" />
+            <FilePenLine size={16} className="text-brass-600" />
             <span>
-              <span className="block text-sm font-semibold text-ink">Draft NDPA Privacy Policy</span>
-              <span className="block text-xs text-ink-400">Generate customized organization privacy notices</span>
+              <span className="block text-sm font-medium text-ink">Draft NDPA Privacy Policy</span>
+              <span className="block text-xs text-ink-400">Organization privacy disclosures</span>
             </span>
           </span>
           <span className="font-mono text-xs text-brass-600">Open →</span>
         </Link>
         <Link
           href="/dashboard/drafting?template=data_processing_agreement"
-          className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-white p-4 hover:border-brass/50"
+          className="flex items-center justify-between gap-3 rounded-lg border border-ink/10 bg-white px-4 py-3.5 transition-colors hover:border-brass/50"
         >
           <span className="flex items-center gap-3">
-            <ShieldCheck size={18} className="text-brass-600" />
+            <ShieldCheck size={16} className="text-brass-600" />
             <span>
-              <span className="block text-sm font-semibold text-ink">Draft Data Processing Agreement (DPA)</span>
-              <span className="block text-xs text-ink-400">Controller-Processor safeguard contract</span>
+              <span className="block text-sm font-medium text-ink">Draft Data Processing Agreement</span>
+              <span className="block text-xs text-ink-400">Controller-Processor vendor contract</span>
             </span>
           </span>
           <span className="font-mono text-xs text-brass-600">Open →</span>
@@ -393,16 +392,16 @@ export default function CompliancePage() {
       </div>
 
       {/* NDPA Readiness Assessment */}
-      <section className="mb-10 rounded-2xl border border-ink-100 bg-white p-5 sm:p-7">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <section className="mb-8 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">Self-assessment</p>
-            <h2 className="font-display text-2xl font-medium text-ink">NDPA 2023 Readiness Assessment</h2>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">Self-assessment</p>
+            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">NDPA 2023 Readiness Assessment</h2>
           </div>
-          <div className="rounded-xl border border-ink-100 bg-paper/60 px-4 py-2 text-right">
-            <p className="font-mono text-[10px] uppercase text-ink-400">Live posture score</p>
-            <p className="font-display text-2xl font-semibold text-ink">
-              {liveScorePreview.score}/100 ·{' '}
+          <div className="text-right">
+            <p className="font-mono text-[10px] uppercase text-ink-400">Posture score</p>
+            <p className="font-display text-xl font-semibold text-ink">
+              {liveScorePreview.score}/100,{' '}
               <span className={liveScorePreview.riskTier === 'high' ? 'text-seal' : 'text-brass-600'}>
                 {liveScorePreview.riskTier.toUpperCase()} RISK
               </span>
@@ -410,41 +409,41 @@ export default function CompliancePage() {
           </div>
         </div>
 
-        <form onSubmit={handleSaveAssessment} className="space-y-5">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-medium text-ink-400">
-              Organization / business name
+        <form onSubmit={handleSaveAssessment} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            <label className="text-xs font-medium text-ink">
+              Organization name
               <input
                 required
                 value={organizationName}
                 onChange={(event) => setOrganizationName(event.target.value)}
                 placeholder="e.g. PayBridge Nigeria Ltd"
-                className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm text-ink focus:border-brass focus:outline-none"
+                className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
               />
             </label>
-            <label className="text-xs font-medium text-ink-400">
+            <label className="text-xs font-medium text-ink">
               Sector
               <input
                 value={sector}
                 onChange={(event) => setSector(event.target.value)}
-                className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm text-ink focus:border-brass focus:outline-none"
+                className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
               />
             </label>
-            <label className="text-xs font-medium text-ink-400">
-              Nigerian data subjects volume
+            <label className="text-xs font-medium text-ink">
+              Nigerian data subjects
               <select
                 value={volume}
                 onChange={(event) => setVolume(event.target.value as DataVolume)}
-                className="mt-1 min-h-10 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm text-ink focus:border-brass focus:outline-none"
+                className="mt-1 min-h-9 w-full rounded-md border border-ink/15 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
               >
                 <option value="under_1000">Under 1,000</option>
-                <option value="1000_to_10000">1,000 – 10,000</option>
+                <option value="1000_to_10000">1,000 to 10,000</option>
                 <option value="over_10000">Over 10,000</option>
               </select>
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-6 rounded-xl border border-ink-100 bg-paper/40 p-4 text-xs text-ink">
+          <div className="flex flex-wrap gap-6 rounded-md border border-ink/10 bg-[#F8F7F4] p-3.5 text-xs text-ink">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
@@ -463,11 +462,11 @@ export default function CompliancePage() {
             </label>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {GOVERNANCE_CONTROLS.map((ctrl) => (
               <label
                 key={ctrl.key}
-                className="flex items-start gap-2.5 rounded-lg border border-ink-100 bg-paper/30 p-3 text-xs text-ink"
+                className="flex items-start gap-2.5 rounded-md border border-ink/10 bg-[#F8F7F4]/70 p-3 text-xs text-ink"
               >
                 <input
                   type="checkbox"
@@ -485,13 +484,13 @@ export default function CompliancePage() {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-ink-100 pt-4">
+          <div className="flex flex-wrap items-center gap-3 border-t border-ink/10 pt-4">
             <button
               type="submit"
               disabled={savingAssessment}
-              className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
             >
-              {savingAssessment ? <LoaderCircle size={14} className="animate-spin" /> : <ClipboardCheck size={14} />}
+              {savingAssessment ? <LoaderCircle size={13} className="animate-spin" /> : <ClipboardCheck size={13} />}
               Save NDPA assessment
             </button>
 
@@ -499,10 +498,10 @@ export default function CompliancePage() {
               type="button"
               disabled={runningAi || !providerConsent}
               onClick={() => void handleRunComplianceAgent()}
-              className="inline-flex items-center gap-2 rounded-lg border border-ink-100 bg-paper px-4 py-2.5 text-xs font-medium text-ink hover:border-brass/50 disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-md border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-ink hover:bg-paper disabled:opacity-40"
             >
-              {runningAi ? <LoaderCircle size={14} className="animate-spin" /> : <Bot size={14} />}
-              Run Legal Compliance Agent deep check
+              {runningAi ? <LoaderCircle size={13} className="animate-spin" /> : <Bot size={13} />}
+              Run Legal Compliance Agent
             </button>
           </div>
 
@@ -513,12 +512,12 @@ export default function CompliancePage() {
               onChange={(event) => setProviderConsent(event.target.checked)}
               className="mt-0.5"
             />
-            <span>Consent to sending organization compliance profile to zero-data-retention AI for Legal Compliance Agent guidance.</span>
+            <span>Consent to sending organization compliance profile to zero-data-retention AI for Legal Compliance Agent review.</span>
           </label>
         </form>
 
         {aiRun && (
-          <article className="mt-6 rounded-xl border border-brass/30 bg-paper/40 p-5">
+          <article className="mt-5 rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
             <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
               Legal Compliance Agent analysis
             </p>
@@ -527,19 +526,17 @@ export default function CompliancePage() {
         )}
 
         {assessments.length > 0 && (
-          <div className="mt-6 border-t border-ink-100 pt-5">
-            <h3 className="font-mono text-xs uppercase tracking-widest text-brass-600">Saved assessments</h3>
-            <ul className="mt-3 space-y-2.5">
+          <div className="mt-6 border-t border-ink/10 pt-4">
+            <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Saved assessments</h3>
+            <ul className="mt-2.5 divide-y divide-ink/10">
               {assessments.map((a) => (
-                <li key={a.id} className="rounded-lg border border-ink-100 bg-paper/40 p-3.5 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-ink">
-                      {a.organization_name} · {a.sector}
-                    </span>
-                    <span className="font-mono uppercase text-brass-600">
-                      {a.score}/100 · {a.risk_tier} risk · {new Date(a.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                  <span className="font-medium text-ink">
+                    {a.organization_name}, {a.sector}
+                  </span>
+                  <span className="font-mono uppercase text-brass-600">
+                    {a.score}/100, {a.risk_tier} risk, {new Date(a.created_at).toLocaleDateString()}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -548,35 +545,35 @@ export default function CompliancePage() {
       </section>
 
       {/* Compliance Checklist & Calendar */}
-      <section className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-7">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.15em] text-brass-600">Obligations tracker</p>
-            <h2 className="font-display text-2xl font-medium text-ink">Compliance Checklist &amp; Calendar</h2>
+            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">Obligations tracker</p>
+            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">Compliance Checklist &amp; Calendar</h2>
           </div>
           <button
             type="button"
             disabled={initializingStarter}
             onClick={() => void handleInitStarterChecklist()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:border-brass/50 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper disabled:opacity-50"
           >
             {initializingStarter ? <LoaderCircle size={13} className="animate-spin" /> : <Plus size={13} />}
             Initialize NDPA 2023 starter checklist
           </button>
         </div>
 
-        <form onSubmit={handleAddChecklistItem} className="mb-5 grid gap-2 sm:grid-cols-[1fr_10rem_11rem_auto]">
+        <form onSubmit={handleAddChecklistItem} className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_11rem_auto]">
           <input
             required
             value={newItemTitle}
             onChange={(event) => setNewItemTitle(event.target.value)}
-            placeholder="Add compliance task or filing obligation…"
-            className="min-h-10 rounded-lg border border-ink-100 px-3 text-xs text-ink focus:border-brass focus:outline-none"
+            placeholder="Add compliance task or filing obligation"
+            className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
           />
           <select
             value={newItemCategory}
             onChange={(event) => setNewItemCategory(event.target.value)}
-            className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink"
+            className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
           >
             <option>Governance</option>
             <option>Transparency</option>
@@ -588,33 +585,30 @@ export default function CompliancePage() {
             type="date"
             value={newItemDueDate}
             onChange={(event) => setNewItemDueDate(event.target.value)}
-            className="min-h-10 rounded-lg border border-ink-100 px-3 text-xs text-ink"
+            className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink"
           />
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center justify-center gap-1 rounded-lg bg-ink px-4 text-xs font-medium text-white hover:bg-ink-600"
+            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-ink px-3.5 text-xs font-medium text-white hover:bg-ink-600"
           >
-            <Plus size={14} /> Add
+            <Plus size={13} /> Add
           </button>
         </form>
 
         {loading ? (
-          <p className="text-sm text-ink-400">Loading compliance items…</p>
+          <p className="text-sm text-ink-400">Loading compliance items...</p>
         ) : checklist.length === 0 ? (
           <p className="text-sm text-ink-400">
             No checklist obligations yet. Click &ldquo;Initialize NDPA 2023 starter checklist&rdquo; or add a custom item.
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-ink/10">
             {checklist.map((item) => (
-              <li
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink-100 bg-paper/40 px-4 py-3 text-xs"
-              >
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-[10px] uppercase text-brass-600">
-                      {item.framework} · {item.category}
+                      {item.framework}, {item.category}
                     </span>
                     {item.due_date && (
                       <span className="inline-flex items-center gap-1 font-mono text-[10px] text-ink-400">
@@ -631,22 +625,22 @@ export default function CompliancePage() {
                   <button
                     type="button"
                     onClick={() => void handleCycleStatus(item)}
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-mono text-[10px] uppercase ${
+                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-[10px] uppercase ${
                       item.status === 'completed'
                         ? 'bg-ink text-white'
                         : item.status === 'in_progress'
-                          ? 'bg-brass/20 text-ink'
-                          : 'border border-ink-100 bg-white text-ink-400'
+                          ? 'bg-paper text-ink ring-1 ring-brass/40'
+                          : 'border border-ink/15 bg-white text-ink-400'
                     }`}
                   >
-                    {item.status === 'completed' ? <CheckCircle2 size={12} /> : <AlertTriangle size={11} />}
+                    {item.status === 'completed' ? <CheckCircle2 size={11} /> : <AlertTriangle size={11} />}
                     {item.status.replace(/_/g, ' ')}
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleDeleteChecklistItem(item.id)}
                     aria-label={`Delete ${item.title}`}
-                    className="rounded p-1 text-ink-300 hover:text-seal"
+                    className="rounded p-1 text-ink-400 hover:text-seal"
                   >
                     <Trash2 size={14} />
                   </button>

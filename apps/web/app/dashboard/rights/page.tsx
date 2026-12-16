@@ -1,15 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { Reveal } from '@/components/motion/Reveal'
 import {
   AlertCircle,
   ArrowUpRight,
   Briefcase,
   ChevronDown,
   FileCheck2,
-  FileSearch,
   GlobeLock,
   Home,
   Scale,
@@ -19,7 +16,6 @@ import {
   Stethoscope,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
 import { searchLegalSources, type LegalSearchResult } from '@/lib/api-client'
 
@@ -45,8 +41,8 @@ type Situation = {
 
 function constitutionSource(provisions: string): SourceLink {
   return {
-    title: `Constitution of the Federal Republic of Nigeria · ${provisions}`,
-    description: 'National Human Rights Commission copy · open the text and check the full provision.',
+    title: `Constitution of the Federal Republic of Nigeria (${provisions})`,
+    description: 'National Human Rights Commission copy. Open the text to read the full section.',
     url: 'https://nigeriarights.gov.ng/files/constitution.pdf',
     kind: 'Primary legislation',
   }
@@ -63,7 +59,7 @@ const SITUATIONS: Situation[] = [
     overview:
       'A stop, a search and an arrest are different actions. Stay calm, ask which station or officer is involved and why you are being stopped, and do not physically resist. The Constitution protects dignity and personal liberty; the Police Act sets out further police powers and duties.',
     steps: [
-      'Ask calmly for the reason for the stop and the officer’s name or identification, if it is safe to do so.',
+      'Ask calmly for the reason for the stop and the officer\'s name or identification, if it is safe to do so.',
       'Do not offer a bribe or physically obstruct an officer. Note the time, place, vehicle details and witnesses when safe.',
       'If property is taken or a search occurs, ask for a record or receipt and contact a lawyer or trusted person.',
     ],
@@ -74,7 +70,7 @@ const SITUATIONS: Situation[] = [
         url: 'https://placng.org/i/wp-content/uploads/2020/09/Police-Act-2020.pdf',
         kind: 'Primary legislation',
       },
-      constitutionSource('sections 34–35 · dignity and personal liberty'),
+      constitutionSource('sections 34 and 35: dignity and personal liberty'),
     ],
   },
   {
@@ -93,16 +89,16 @@ const SITUATIONS: Situation[] = [
     ],
     sources: [
       {
-        title: 'Lagos State Government · state-specific tenancy rules',
+        title: 'Lagos State Government: state-specific tenancy rules',
         description:
           'Official state portal. Tenancy legislation is state-specific; confirm the current law and applicable notice rules for your state.',
         url: 'https://lagosstate.gov.ng/',
         kind: 'Official agency',
       },
-      constitutionSource('sections 43–44 · property rights'),
+      constitutionSource('sections 43 and 44: property rights'),
     ],
     jurisdictionNote:
-      'The Constitution’s property provisions do not replace a state tenancy law. The linked state portal is for Lagos; other states have different laws and institutions.',
+      'The Constitution\'s property provisions do not replace a state tenancy law. The linked state portal is for Lagos; other states have different laws and institutions.',
   },
   {
     id: 'workplace',
@@ -121,7 +117,7 @@ const SITUATIONS: Situation[] = [
     sources: [
       {
         title: 'Labour Act',
-        description: 'Federal Act text in PLAC’s searchable Laws of Nigeria collection.',
+        description: 'Federal Act text in PLAC\'s searchable Laws of Nigeria collection.',
         url: 'https://placng.org/lawsofnigeria/laws/L1.pdf',
         kind: 'Primary legislation',
       },
@@ -177,7 +173,7 @@ const SITUATIONS: Situation[] = [
       'Do not sign a statement you cannot read or understand. Ask for an interpreter or legal advice.',
     ],
     sources: [
-      constitutionSource('section 35 · personal liberty'),
+      constitutionSource('section 35: personal liberty'),
       {
         title: 'Nigeria Police Act 2020',
         description: 'Act text hosted by the Policy and Legal Advocacy Centre (PLAC).',
@@ -207,7 +203,7 @@ const SITUATIONS: Situation[] = [
         url: 'https://lagosjudiciary.gov.ng/',
         kind: 'Official court',
       },
-      constitutionSource('section 36 · fair hearing'),
+      constitutionSource('section 36: fair hearing'),
     ],
     jurisdictionNote:
       'This court link is for Lagos State. Court rules and small-claims procedures differ across Nigeria; verify the rules for the court that will hear your case.',
@@ -222,7 +218,7 @@ const SITUATIONS: Situation[] = [
     overview:
       'Under the Nigeria Data Protection Act (NDPA 2023) and Constitutional privacy protections (Section 37), organizations collecting personal data must have a lawful basis, disclose processing clearly, secure the data, and respect requests for access, correction, objection, or deletion.',
     steps: [
-      'Check the organization’s Privacy Policy for its lawful basis, Data Protection Officer (DPO) contact, and retention period.',
+      'Check the organization\'s Privacy Policy for its lawful basis, Data Protection Officer (DPO) contact, and retention period.',
       'Submit a written Data Subject Request (access, correction, deletion, or consent withdrawal) and keep a timestamped copy.',
       'If unanswered or unresolved, escalate a formal complaint to the Nigeria Data Protection Commission (NDPC).',
     ],
@@ -233,7 +229,7 @@ const SITUATIONS: Situation[] = [
         url: 'https://ndpc.gov.ng/',
         kind: 'Official agency',
       },
-      constitutionSource('section 37 · right to privacy'),
+      constitutionSource('section 37: right to privacy'),
     ],
   },
   {
@@ -247,11 +243,11 @@ const SITUATIONS: Situation[] = [
       'Constitutional protections for privacy (Section 37) and freedom of expression (Section 39) operate alongside statutory cybercrime rules (Cybercrimes Act as amended in 2024). Keep evidence of online fraud, impersonation, or unlawful device demands before escalating.',
     steps: [
       'Preserve screenshots, URLs, transaction references, and dates without tampering with original headers or messages.',
-      'During physical police stops, device searches normally require lawful authority or warrant grounds — calmly clarify the legal basis.',
-      'Report financial cyber-fraud immediately to your bank’s fraud desk and the Nigeria Police Force Cybercrime Centre.',
+      'During a police stop, officers normally need lawful authority or a warrant to search your phone or device. Stay calm and ask for the legal basis.',
+      'Report financial cyber-fraud immediately to your bank\'s fraud desk and the Nigeria Police Force Cybercrime Centre.',
     ],
     sources: [
-      constitutionSource('sections 37 & 39 · privacy and freedom of expression'),
+      constitutionSource('sections 37 and 39: privacy and freedom of expression'),
       {
         title: 'Nigeria Police Force Cybercrime Reporting Portal',
         description: 'Official cybercrime reporting portal operated by the Nigeria Police Force.',
@@ -298,7 +294,6 @@ const SOURCE_KIND_STYLES: Record<SourceLink['kind'], string> = {
 }
 
 export default function RightsPage() {
-  const reduceMotion = useReducedMotion()
   const [openId, setOpenId] = useState<string | null>(null)
   const [resultsById, setResultsById] = useState<Record<string, LegalSearchResult[]>>({})
   const [loadingId, setLoadingId] = useState<string | null>(null)
@@ -337,99 +332,66 @@ export default function RightsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-6 py-10 md:py-14 animate-ink-in">
-      <p className="font-mono text-xs uppercase tracking-widest text-brass-600 mb-2">
-        Rights explorer
-      </p>
-      <h1 className="font-display text-4xl text-ink mb-3 sm:text-5xl">Common situations</h1>
-      <p className="text-ink-400 leading-relaxed mb-4 max-w-3xl">
-        Choose a situation to search the live, verified legal corpus, read practical
-        first steps and open relevant legislation or official services.
-      </p>
-      <p className="text-sm text-ink-400 leading-relaxed mb-10 max-w-3xl">
-        The in-app verified corpus currently includes the Constitution. Other laws below
-        link to their publishers or official institutions and are not represented as
-        indexed in LegalLens. Tenancy and court procedure vary by state.
-      </p>
-
-      <div className="image-card group relative mb-10 h-44 overflow-hidden rounded-2xl border border-ink-100 bg-ink shadow-sm md:h-52">
-        <Image
-          src="https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=2400&q=90"
-          alt="Courthouse columns in warm light"
-          fill
-          priority
-          quality={90}
-          sizes="(max-width: 768px) 100vw, 1100px"
-          className="motion-image object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-ink/75 via-ink/25 to-transparent" />
-        <p className="absolute bottom-5 left-6 max-w-xs font-display text-xl text-white">
-          A field guide for the moments when procedure matters.
+    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 border-b border-ink/10 pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          Rights centre
         </p>
-      </div>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Know where you stand in common Nigerian legal situations.
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-ink-400">
+          Pick a topic to see practical steps, check relevant laws, and open official complaint channels.
+        </p>
+      </header>
 
-      <div className="space-y-4">
+      <div className="divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
         {SITUATIONS.map((situation) => {
           const { Icon } = situation
           const isOpen = openId === situation.id
           const results = resultsById[situation.id]
 
           return (
-            <Reveal as="article" key={situation.id} className="bg-white border border-ink-100 rounded-2xl overflow-hidden transition-shadow hover:shadow-[0_10px_24px_rgba(20,38,30,0.06)]">
+            <article key={situation.id}>
               <button
                 type="button"
                 onClick={() => void toggleSituation(situation)}
                 aria-expanded={isOpen}
                 aria-controls={`${situation.id}-details`}
-                className="w-full group flex items-center gap-4 p-5 md:p-6 text-left hover:bg-paper/70 transition-colors"
+                className="flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-paper/40"
               >
-                <span className="w-11 h-11 shrink-0 rounded-lg bg-brass/10 flex items-center justify-center group-hover:bg-ink transition-colors">
-                  <Icon size={21} strokeWidth={1.75} className="text-brass-600 group-hover:text-brass-400 transition-colors" />
-                </span>
+                <Icon size={17} strokeWidth={1.75} className="shrink-0 text-brass-600" />
                 <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg text-ink">{situation.title}</span>
-                  <span className="block mt-1 text-sm text-ink-400">{situation.note}</span>
+                  <span className="block font-display text-base font-medium text-ink">{situation.title}</span>
+                  <span className="mt-0.5 block text-xs text-ink-400">{situation.note}</span>
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-ink-100 px-3 py-1 text-[10px] uppercase tracking-wide font-mono text-brass-600">
-                  <FileSearch size={13} />
-                  Explore
-                </span>
-                <ChevronDown size={20} className={`shrink-0 text-brass-600 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={18} className={`shrink-0 text-brass-600 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
               </button>
 
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    key="details"
-                    initial={reduceMotion ? false : { height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                    transition={{ duration: 0.35, ease: [0.2, 0.75, 0.25, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <div id={`${situation.id}-details`} className="border-t border-ink-100 px-5 py-6 md:px-6 space-y-7">
+              {isOpen && (
+                <div id={`${situation.id}-details`} className="space-y-6 border-t border-ink/10 bg-[#F8F7F4]/60 px-5 py-5">
                       <div>
-                        <h2 className="font-display text-xl text-ink mb-2">Start here</h2>
+                        <h2 className="font-display text-base font-medium text-ink mb-2">Overview &amp; first steps</h2>
                         <p className="text-sm text-ink-400 leading-relaxed">{situation.overview}</p>
-                        <ol className="mt-4 space-y-2.5 list-decimal list-inside text-sm text-ink-400 leading-relaxed">
+                        <ol className="mt-3 space-y-2 list-decimal list-inside text-sm text-ink-400 leading-relaxed">
                           {situation.steps.map((step) => <li key={step}>{step}</li>)}
                         </ol>
                       </div>
 
                       {situation.jurisdictionNote && (
-                        <div className="flex gap-2.5 rounded-lg border border-brass/20 bg-brass/5 p-4 text-sm text-ink-400 leading-relaxed">
-                          <AlertCircle size={18} className="shrink-0 mt-0.5 text-brass-600" />
+                        <div className="flex gap-2.5 rounded-md border border-brass/25 bg-white p-3.5 text-xs text-ink-400 leading-relaxed">
+                          <AlertCircle size={16} className="shrink-0 mt-0.5 text-brass-600" />
                           <p>{situation.jurisdictionNote}</p>
                         </div>
                       )}
 
                       <div>
-                        <h2 className="font-display text-xl text-ink mb-3">Search verified passages</h2>
+                        <h2 className="font-display text-base font-medium text-ink mb-2.5">Verified corpus passages</h2>
                         {loadingId === situation.id && (
-                          <p role="status" className="text-sm text-ink-400">Searching the verified corpus…</p>
+                          <p role="status" className="text-xs text-ink-400">Searching the verified corpus...</p>
                         )}
                         {errorsById[situation.id] && (
-                          <p role="alert" className="rounded-lg border border-seal/25 bg-seal/5 p-3 text-sm text-seal">
+                          <p role="alert" className="rounded-md border border-seal/25 bg-seal/5 p-3 text-xs text-seal">
                             {errorsById[situation.id]}
                           </p>
                         )}
@@ -443,10 +405,10 @@ export default function RightsPage() {
                             {results.slice(0, 3).map((result) => (
                               <article key={result.chunk_id} className="rounded-lg border border-ink-100 bg-paper/60 p-4">
                                 <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600 mb-2">
-                                  {result.source_title} · {result.section_label}
-                                  {result.section_heading ? ` · ${result.section_heading}` : ''}
+                                  {result.source_title}, {result.section_label}
+                                  {result.section_heading ? `: ${result.section_heading}` : ''}
                                 </p>
-                                <p className="text-sm text-ink-400 leading-relaxed whitespace-pre-line">
+                                <p className="text-sm text-ink-400 leading-relaxed whitespace-pre-line break-words">
                                   {getRelevantExcerpt(result.text, situation.matchPhrases)}
                                 </p>
                                 {/^https?:\/\//i.test(result.source_url) ? (
@@ -471,7 +433,7 @@ export default function RightsPage() {
 
                       <div>
                         <h2 className="font-display text-xl text-ink mb-3">Relevant laws & official services</h2>
-                        <div className="grid sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {situation.sources.map((source) => (
                             <a
                               key={source.title}
@@ -506,20 +468,24 @@ export default function RightsPage() {
                         >
                           Ask Legal Rights Agent <ArrowUpRight size={16} />
                         </Link>
+                        <Link
+                          href={`/dashboard/intake?area=${encodeURIComponent(situation.id)}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-ink-100 bg-white px-4 py-3 text-sm font-medium text-ink transition-colors hover:border-brass/50"
+                        >
+                          Start guided case intake <ArrowUpRight size={16} />
+                        </Link>
                       </div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </Reveal>
+                </div>
+              )}
+            </article>
           )
         })}
       </div>
 
       <p className="text-xs text-ink-400 mt-8 leading-relaxed">
-        LegalLens provides legal information, not legal advice. Check the linked source
-        for its full text and current status. For urgent detention or court deadlines,
-        contact a qualified lawyer or the relevant official service promptly.
+        LegalLens gives legal information, not legal advice. Open the linked source to check
+        the full text and current status. For urgent detention or court deadlines,
+        contact a qualified lawyer or the relevant agency right away.
       </p>
     </div>
   )
@@ -541,5 +507,5 @@ function getRelevantExcerpt(text: string, phrases: string[]): string {
   const nextWordEnd = text.indexOf(' ', contextEnd)
   const end = nextWordEnd >= 0 ? nextWordEnd : text.length
 
-  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
+  return `${start > 0 ? '...' : ''}${text.slice(start, end).trim()}${end < text.length ? '...' : ''}`
 }

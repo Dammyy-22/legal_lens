@@ -156,75 +156,77 @@ export default function AdminCorpusReview() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-10 md:py-14">
-      <div className="flex items-center gap-3 mb-2">
-        <ShieldCheck size={22} className="text-brass-600" />
-        <p className="font-mono text-xs uppercase tracking-widest text-brass-600">Admin</p>
-      </div>
-      <h1 className="font-display text-4xl text-ink mb-3">Corpus review</h1>
-      <p className="text-ink-400 leading-relaxed mb-10 max-w-2xl">
-        Ingested content stays hidden from users until you read and verify it. This is enforced by Row
-        Level Security in the database — not just this page&apos;s UI.
-      </p>
+    <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 border-b border-ink/10 pb-5">
+        <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          <ShieldCheck size={14} /> Administration
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Corpus verification queue
+        </h1>
+        <p className="mt-1 max-w-2xl text-sm text-ink-400">
+          Ingested legislation and judgments remain hidden by Postgres Row Level Security until reviewed and published here.
+        </p>
+      </header>
 
       {error && (
-        <div className="mb-6 p-4 bg-seal/5 border border-seal/25 text-seal rounded-lg text-sm">
+        <div role="alert" className="mb-5 rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">
           {error}
         </div>
       )}
 
-      {loading && <p className="text-ink-400">Loading...</p>}
+      {loading && <p className="text-sm text-ink-400">Loading pending corpus versions...</p>}
 
       {!loading && versions.length === 0 && (
-        <div className="p-8 text-center bg-white border border-ink-100 rounded-lg text-ink-400">
+        <div className="rounded-lg border border-ink/10 bg-white p-8 text-center text-sm text-ink-400">
           Nothing pending review right now.
         </div>
       )}
 
-      <div className="space-y-3">
+      <div className="divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
         {versions.map((v) => (
-          <div key={v.id} className="bg-white border border-ink-100 rounded-lg overflow-hidden">
+          <div key={v.id}>
             <button
               onClick={() => toggleExpand(v.id)}
-              className="w-full flex items-center justify-between px-5 py-4 text-left"
+              className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-paper/40"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
                 {expanded === v.id ? (
-                  <ChevronDown size={16} className="text-ink-400 shrink-0" />
+                  <ChevronDown size={16} className="shrink-0 text-ink-400" />
                 ) : (
-                  <ChevronRight size={16} className="text-ink-400 shrink-0" />
+                  <ChevronRight size={16} className="shrink-0 text-ink-400" />
                 )}
                 <div className="min-w-0">
-                  <p className="font-display text-ink truncate">{v.source_title}</p>
-                  <p className="text-xs text-ink-400 font-mono truncate">
-                    {v.version_label} · {v.processing_status}
-                    {v.source_url && !v.source_url.startsWith('http') ? ' · local corpus copy' : ''}
+                  <p className="truncate font-display text-base font-medium text-ink">{v.source_title}</p>
+                  <p className="truncate font-mono text-xs text-ink-400">
+                    {v.version_label}, {v.processing_status}
+                    {v.source_url && !v.source_url.startsWith('http') ? ', local corpus copy' : ''}
                   </p>
                 </div>
               </div>
-              <span className="text-[10px] uppercase tracking-wide font-mono text-seal border border-seal/30 rounded-full px-2 py-0.5 shrink-0 ml-3">
+              <span className="ml-3 shrink-0 rounded border border-seal/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-seal">
                 Unverified
               </span>
             </button>
 
             {expanded === v.id && (
-              <div className="border-t border-ink-100 px-5 py-4 space-y-4">
-                {!sections[v.id] && <p className="text-ink-400 text-sm">Loading sections...</p>}
+              <div className="space-y-4 border-t border-ink/10 bg-[#F8F7F4]/60 px-5 py-4">
+                {!sections[v.id] && <p className="text-sm text-ink-400">Loading sections...</p>}
                 {sections[v.id]?.map((s) => (
-                  <div key={s.id} className="bg-paper rounded-lg p-4">
-                    <p className="font-mono text-xs uppercase tracking-wide text-brass-600 mb-2">
+                  <div key={s.id} className="rounded-md border border-ink/10 bg-white p-4">
+                    <p className="mb-2 font-mono text-xs uppercase tracking-wide text-brass-600">
                       {s.label}
-                      {s.heading ? ` — ${s.heading}` : ''}
+                      {s.heading ? `: ${s.heading}` : ''}
                     </p>
-                    <p className="text-ink text-sm leading-relaxed whitespace-pre-line max-h-64 overflow-y-auto">
+                    <p className="max-h-64 overflow-y-auto whitespace-pre-line break-words text-sm leading-relaxed text-ink">
                       {s.text.slice(0, 2000)}
-                      {s.text.length > 2000 ? '…' : ''}
+                      {s.text.length > 2000 ? '...' : ''}
                     </p>
                   </div>
                 ))}
 
                 <div className="space-y-3">
-                  <label className="block text-xs uppercase tracking-wide font-mono text-ink-400">
+                  <label className="block font-mono text-xs uppercase tracking-wide text-ink-400">
                     Reviewer notes
                   </label>
                   <textarea
@@ -236,24 +238,24 @@ export default function AdminCorpusReview() {
                       }))
                     }
                     rows={3}
-                    placeholder="Add a short note about what you checked and any issue found."
-                    className="w-full rounded-lg border border-ink-100 bg-paper px-3 py-2 text-sm text-ink placeholder:text-ink-300 focus:outline-none focus:ring-2 focus:ring-brass-200"
+                    placeholder="Record what was checked and any discrepancy noted."
+                    className="w-full rounded-md border border-ink/15 bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
                   />
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={() => handleReview(v.id, 'verify')}
                       disabled={verifying === v.id}
-                      className="flex items-center gap-2 px-4 py-2 bg-ink text-paper rounded-lg text-sm font-medium hover:bg-ink-600 disabled:opacity-50 transition-colors"
+                      className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
                     >
-                      <CheckCircle2 size={16} />
-                      {verifying === v.id ? 'Verifying…' : 'Verify and publish'}
+                      <CheckCircle2 size={15} />
+                      {verifying === v.id ? 'Verifying...' : 'Verify and publish'}
                     </button>
                     <button
                       onClick={() => handleReview(v.id, 'reject')}
                       disabled={rejecting === v.id}
-                      className="px-4 py-2 border border-seal/30 text-seal rounded-lg text-sm font-medium hover:bg-seal/5 disabled:opacity-50 transition-colors"
+                      className="rounded-md border border-seal/30 px-4 py-2 text-xs font-medium text-seal transition-colors hover:bg-seal/5 disabled:opacity-50"
                     >
-                      {rejecting === v.id ? 'Rejecting…' : 'Reject and note'}
+                      {rejecting === v.id ? 'Rejecting...' : 'Reject and note'}
                     </button>
                   </div>
                 </div>
@@ -264,7 +266,7 @@ export default function AdminCorpusReview() {
       </div>
 
       {verifiedCount > 0 && (
-        <p className="text-xs text-ink-400 mt-6">Verified {verifiedCount} item(s) this session.</p>
+        <p className="mt-5 text-xs text-ink-400">Verified {verifiedCount} item(s) this session.</p>
       )}
     </div>
   )

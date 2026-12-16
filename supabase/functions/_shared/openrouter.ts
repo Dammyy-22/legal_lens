@@ -11,6 +11,11 @@ import {
   isFallbackEligibleStatus,
   isRetryableProviderStatus,
 } from './ai/policy.mjs'
+import {
+  redactMessagesPii,
+  redactTextPii,
+  restorePiiText,
+} from './ai/pii-redaction.mjs'
 
 export type OpenRouterMessage = {
   role: 'system' | 'user' | 'assistant'
@@ -38,6 +43,7 @@ export type OpenRouterChatResult = {
   usage: OpenRouterUsage
   fallbackUsed: boolean
   latencyMs: number
+  piiRedactedCount?: number
 }
 
 export type OpenRouterEmbeddingResult = {
@@ -147,16 +153,22 @@ export async function generateWithOpenRouterResult(
   const configuredFallback = request.fallbackModel?.trim() || Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim()
   const fallbackModel = configuredFallback || DEFAULT_OPENROUTER_FALLBACK_MODEL
   const startedAt = Date.now()
+  const redacted = redactMessagesPii(request.messages)
+  const sanitizedRequest: OpenRouterRequest = {
+    ...request,
+    messages: redacted.messages,
+  }
 
   try {
-    const result = await callChatModel(apiKey, primaryModel, request)
+    const result = await callChatModel(apiKey, primaryModel, sanitizedRequest)
     return {
-      content: result.content,
+      content: restorePiiText(result.content, redacted.replacements),
       model: primaryModel,
       provider: 'openrouter',
       usage: result.usage,
       fallbackUsed: false,
       latencyMs: Date.now() - startedAt,
+      piiRedactedCount: redacted.count,
     }
   } catch (error) {
     if (error instanceof OpenRouterError && !isFallbackEligibleStatus(error.status)) {
@@ -164,14 +176,15 @@ export async function generateWithOpenRouterResult(
     }
     if (fallbackModel && fallbackModel !== primaryModel) {
       console.warn(`Primary model "${primaryModel}" failed; retrying with ZDR fallback "${fallbackModel}".`)
-      const fallbackResult = await callChatModel(apiKey, fallbackModel, request)
+      const fallbackResult = await callChatModel(apiKey, fallbackModel, sanitizedRequest)
       return {
-        content: fallbackResult.content,
+        content: restorePiiText(fallbackResult.content, redacted.replacements),
         model: fallbackModel,
         provider: 'openrouter',
         usage: fallbackResult.usage,
         fallbackUsed: true,
         latencyMs: Date.now() - startedAt,
+        piiRedactedCount: redacted.count,
       }
     }
     throw error
@@ -192,6 +205,9 @@ export async function embedWithOpenRouterResult(
 ): Promise<OpenRouterEmbeddingResult> {
   const model = Deno.env.get('OPENROUTER_EMBEDDING_MODEL')?.trim()
     || DEFAULT_EMBEDDING_MODEL
+  const sanitizedInput = Array.isArray(input)
+    ? input.map((entry) => redactTextPii(entry).text)
+    : redactTextPii(input).text
   const startedAt = Date.now()
   const response = await fetchWithTransientRetry('https://openrouter.ai/api/v1/embeddings', {
     method: 'POST',
@@ -200,7 +216,7 @@ export async function embedWithOpenRouterResult(
       'Content-Type': 'application/json',
       'X-OpenRouter-Title': 'LegalLens',
     },
-    body: JSON.stringify(buildEmbeddingBody(model, input)),
+    body: JSON.stringify(buildEmbeddingBody(model, sanitizedInput)),
   })
 
   if (!response.ok) {

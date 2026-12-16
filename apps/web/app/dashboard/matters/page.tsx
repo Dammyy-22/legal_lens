@@ -495,7 +495,7 @@ export default function MattersPage() {
 
   async function handleRunCaseSummary(matterId: string) {
     if (!providerConsent) {
-      setError('Confirm AI consent under the AI Summary tab before generating a matter synthesis.')
+      setError('Confirm AI consent under the AI Case Summary tab before generating a synthesis.')
       return
     }
     setSummarizingMatterId(matterId)
@@ -517,26 +517,26 @@ export default function MattersPage() {
   )
 
   return (
-    <div className="workspace-enter mx-auto max-w-5xl px-5 py-8 sm:px-8 md:py-12">
-      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-brass-600">Case &amp; matter management</p>
-      <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink">Matters, chronology &amp; evidence</h1>
-      <p className="mb-7 mt-3 max-w-3xl leading-7 text-ink-400">
-        Organize private legal matters with structured tasks, case notes, chronological milestones, linked evidence files,
-        and owner-scoped AI case synthesis.
-      </p>
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
+      <header className="mb-6 border-b border-ink/10 pb-5">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+          Matters &amp; cases
+        </p>
+        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
+          Keep every deadline and record in one place.
+        </h1>
+        <p className="mt-1 max-w-3xl text-sm text-ink-400">
+          Organize tasks, case notes, timelines, and linked files so nothing slips through the cracks. Confirm court deadlines with your lawyer.
+        </p>
+      </header>
 
-      <aside className="mb-7 rounded-xl border border-brass/25 bg-white p-4 text-sm leading-6 text-ink-400">
-        Your matters are visible only to your account. Dates and milestones are entered by you and are not verified
-        statutory deadlines; confirm court or filing deadlines with a qualified Nigerian lawyer.
-      </aside>
+      {error && <p role="alert" className="mb-5 rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">{error}</p>}
+      {notice && <p role="status" className="mb-5 rounded-md border border-ink/15 bg-white p-3 text-sm text-ink">{notice}</p>}
 
-      {error && <p role="alert" className="mb-5 rounded-lg border border-seal/25 bg-seal/5 p-4 text-sm text-seal">{error}</p>}
-      {notice && <p role="status" className="mb-5 rounded-lg border border-ink-100 bg-white p-3 text-sm text-ink-400">{notice}</p>}
-
-      <form onSubmit={handleCreateMatter} className="mb-8 rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
-        <h2 className="font-display text-xl font-medium text-ink">Create a matter</h2>
-        <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_14rem_auto] lg:items-end">
-          <label className="text-sm font-medium text-ink">
+      <form onSubmit={handleCreateMatter} className="mb-7 rounded-lg border border-ink/10 bg-white p-4 sm:p-5">
+        <h2 className="font-display text-base font-medium text-ink">Create a matter</h2>
+        <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-end">
+          <label className="text-xs font-medium text-ink">
             Matter name
             <input
               value={title}
@@ -544,15 +544,15 @@ export default function MattersPage() {
               maxLength={120}
               required
               placeholder="For example: Lekki Tenancy Renewal & Deposit"
-              className="mt-1.5 min-h-11 w-full rounded-lg border border-ink-100 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/20"
+              className="mt-1 min-h-10 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
             />
           </label>
-          <label className="text-sm font-medium text-ink">
+          <label className="text-xs font-medium text-ink">
             Practice area
             <select
               value={practiceArea}
               onChange={(event) => setPracticeArea(event.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-lg border border-ink-100 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none focus:ring-2 focus:ring-brass/20"
+              className="mt-1 min-h-10 w-full rounded-md border border-ink/15 bg-white px-3 text-sm font-normal text-ink focus:border-brass focus:outline-none"
             >
               {PRACTICE_AREAS.map((area) => (
                 <option key={area}>{area}</option>
@@ -562,38 +562,40 @@ export default function MattersPage() {
           <button
             type="submit"
             disabled={savingMatter}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
           >
-            {savingMatter ? <LoaderCircle size={16} className="animate-spin" /> : <Plus size={16} />}
-            Create matter
+            {savingMatter ? <LoaderCircle size={15} className="animate-spin" /> : <Plus size={15} />}
+            Start New Matter
           </button>
         </div>
       </form>
 
       <section aria-labelledby="matters-heading">
-        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="matters-heading" className="font-display text-2xl font-medium text-ink">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 id="matters-heading" className="font-display text-lg font-medium text-ink">
             Your matters ({filteredMatters.length})
           </h2>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <label className="relative">
               <span className="sr-only">Filter matters</span>
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-300" />
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
               <input
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search matters…"
-                className="min-h-9 rounded-lg border border-ink-100 bg-white py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                placeholder="Search matters"
+                className="min-h-9 rounded-md border border-ink/15 bg-white py-1.5 pl-8 pr-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
               />
             </label>
-            <div className="flex rounded-lg border border-ink-100 bg-white p-0.5 text-xs">
+            <div className="flex gap-3 border-b border-ink/10 text-xs">
               {(['all', 'open', 'closed'] as const).map((status) => (
                 <button
                   key={status}
                   type="button"
                   onClick={() => setStatusFilter(status)}
-                  className={`rounded-md px-2.5 py-1 capitalize transition-colors ${
-                    statusFilter === status ? 'bg-ink text-white' : 'text-ink-400 hover:text-ink'
+                  className={`border-b-2 pb-1.5 capitalize transition-colors ${
+                    statusFilter === status
+                      ? 'border-ink font-semibold text-ink'
+                      : 'border-transparent text-ink-400 hover:text-ink'
                   }`}
                 >
                   {status}
@@ -603,12 +605,12 @@ export default function MattersPage() {
           </div>
         </div>
 
-        {loading && <p role="status" className="py-6 text-sm text-ink-400">Loading your private matters…</p>}
+        {loading && <p role="status" className="py-6 text-sm text-ink-400">Loading your private matters...</p>}
         {!loading && filteredMatters.length === 0 && !error && (
-          <div className="rounded-xl border border-dashed border-ink-100 bg-white p-8 text-center">
-            <BriefcaseBusiness size={24} className="mx-auto text-brass-600" />
-            <p className="mt-3 font-medium text-ink">No matching matters</p>
-            <p className="mt-1 text-sm text-ink-400">
+          <div className="rounded-lg border border-ink/10 bg-white p-8 text-center">
+            <BriefcaseBusiness size={20} className="mx-auto text-brass-600" />
+            <p className="mt-2 text-sm font-medium text-ink">No matching matters</p>
+            <p className="mt-1 text-xs text-ink-400">
               {matters.length === 0
                 ? 'Create a matter above to organize tasks, case notes, timeline entries, and linked files.'
                 : 'Adjust your search or status filter.'}
@@ -616,48 +618,47 @@ export default function MattersPage() {
           </div>
         )}
 
-        <ul className="space-y-5">
+        <ul className="space-y-4">
           {filteredMatters.map((matter) => {
             const tab = getTab(matter.id)
             const openTasks = matter.tasks.filter((task) => !task.completed_at).length
             return (
-              <li key={matter.id} className="rounded-xl border border-ink-100 bg-white p-5 sm:p-6">
+              <li key={matter.id} className="rounded-lg border border-ink/10 bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-xl font-medium text-ink">{matter.title}</h3>
+                      <h3 className="font-display text-lg font-medium text-ink">{matter.title}</h3>
                       <span
-                        className={`rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-wide ${
-                          matter.status === 'open' ? 'bg-ink/5 text-ink-400' : 'bg-paper text-brass-600'
+                        className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
+                          matter.status === 'open' ? 'bg-ink/5 text-ink-600' : 'bg-paper text-brass-600'
                         }`}
                       >
                         {matter.status}
                       </span>
                     </div>
-                    <p className="mt-1 text-sm text-ink-400">
-                      {matter.practice_area} · {openTasks} open {openTasks === 1 ? 'task' : 'tasks'} ·{' '}
-                      {matter.notes.length} notes · {matter.timeline.length} timeline events ·{' '}
-                      {matter.documents.length} linked files
+                    <p className="mt-1 text-xs text-ink-400">
+                      {matter.practice_area}, {openTasks} open {openTasks === 1 ? 'task' : 'tasks'},{' '}
+                      {matter.notes.length} notes, {matter.timeline.length} events, {matter.documents.length} files
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => void toggleMatter(matter)}
                     disabled={updatingId === matter.id}
-                    className="min-h-9 rounded-lg border border-ink-100 px-3 py-1.5 text-xs font-medium text-ink-400 transition-colors hover:border-brass/40 hover:text-ink disabled:opacity-50"
+                    className="rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink-400 transition-colors hover:bg-paper hover:text-ink disabled:opacity-50"
                   >
-                    {updatingId === matter.id ? 'Saving…' : matter.status === 'open' ? 'Close matter' : 'Reopen matter'}
+                    {updatingId === matter.id ? 'Saving...' : matter.status === 'open' ? 'Close matter' : 'Reopen matter'}
                   </button>
                 </div>
 
-                {/* Per-matter section tabs */}
-                <div className="mt-4 flex flex-wrap gap-1.5 border-b border-ink-100 pb-3">
+                {/* Hairline Matter Tabs */}
+                <div className="mt-4 flex flex-nowrap gap-4 overflow-x-auto border-b border-ink/10 text-xs">
                   {[
                     { id: 'tasks', label: `Tasks (${matter.tasks.length})`, Icon: CircleCheck },
-                    { id: 'notes', label: `Case notes (${matter.notes.length})`, Icon: NotebookPen },
+                    { id: 'notes', label: `Notes (${matter.notes.length})`, Icon: NotebookPen },
                     { id: 'timeline', label: `Timeline (${matter.timeline.length})`, Icon: Clock },
                     { id: 'documents', label: `Evidence (${matter.documents.length})`, Icon: FileText },
-                    { id: 'ai', label: 'AI Case Summary', Icon: Bot },
+                    { id: 'ai', label: 'AI Summary', Icon: Bot },
                   ].map(({ id, label, Icon }) => {
                     const active = tab === id
                     return (
@@ -665,8 +666,10 @@ export default function MattersPage() {
                         key={id}
                         type="button"
                         onClick={() => setTab(matter.id, id as MatterTab)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                          active ? 'bg-ink text-white' : 'bg-paper/60 text-ink-400 hover:text-ink'
+                        className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 pb-2 transition-colors ${
+                          active
+                            ? 'border-ink font-semibold text-ink'
+                            : 'border-transparent text-ink-400 hover:text-ink'
                         }`}
                       >
                         <Icon size={13} />
@@ -679,7 +682,7 @@ export default function MattersPage() {
                 {tab === 'tasks' && (
                   <div className="mt-4">
                     {matter.tasks.length > 0 && (
-                      <ul className="divide-y divide-ink-100 border-b border-ink-100">
+                      <ul className="divide-y divide-ink/10 border-b border-ink/10">
                         {matter.tasks.map((task) => {
                           const overdue = Boolean(
                             task.due_date && task.due_date < localDateString() && !task.completed_at,
@@ -691,14 +694,14 @@ export default function MattersPage() {
                                 onClick={() => void toggleTask(task)}
                                 disabled={updatingId === task.id}
                                 aria-label={task.completed_at ? `Reopen ${task.title}` : `Mark ${task.title} complete`}
-                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-brass-600 hover:bg-paper disabled:opacity-50"
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-brass-600 hover:bg-paper disabled:opacity-50"
                               >
                                 {updatingId === task.id ? (
-                                  <LoaderCircle size={16} className="animate-spin" />
+                                  <LoaderCircle size={15} className="animate-spin" />
                                 ) : task.completed_at ? (
-                                  <CircleCheck size={18} />
+                                  <CircleCheck size={17} />
                                 ) : (
-                                  <Circle size={18} />
+                                  <Circle size={17} />
                                 )}
                               </button>
                               <span
@@ -710,12 +713,12 @@ export default function MattersPage() {
                               </span>
                               {task.due_date && (
                                 <span
-                                  className={`inline-flex shrink-0 items-center gap-1.5 text-xs ${
+                                  className={`inline-flex shrink-0 items-center gap-1 font-mono text-[11px] ${
                                     overdue ? 'font-medium text-seal' : 'text-ink-400'
                                   }`}
                                 >
-                                  <CalendarDays size={14} />
-                                  {overdue ? 'Past date · ' : ''}
+                                  <CalendarDays size={13} />
+                                  {overdue ? 'Past: ' : ''}
                                   {formatDate(task.due_date)}
                                 </span>
                               )}
@@ -728,7 +731,7 @@ export default function MattersPage() {
                     {matter.status === 'open' && (
                       <form
                         onSubmit={(event) => void handleCreateTask(event, matter.id)}
-                        className="mt-4 grid gap-2 sm:grid-cols-[1fr_12rem_auto]"
+                        className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_auto]"
                       >
                         <input
                           value={taskTitles[matter.id] ?? ''}
@@ -736,20 +739,20 @@ export default function MattersPage() {
                           maxLength={160}
                           required
                           placeholder="Add a follow-up task"
-                          className="min-h-10 rounded-lg border border-ink-100 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                          className="min-h-9 rounded-md border border-ink/15 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
                         />
                         <input
                           type="date"
                           value={taskDates[matter.id] ?? ''}
                           onChange={(event) => setTaskDates((c) => ({ ...c, [matter.id]: event.target.value }))}
-                          className="min-h-10 rounded-lg border border-ink-100 px-3 text-sm text-ink focus:border-brass focus:outline-none"
+                          className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
                         />
                         <button
                           type="submit"
                           disabled={savingItemKey === `task:${matter.id}`}
-                          className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-ink-100 px-3 py-2 text-sm font-medium text-ink hover:border-brass/40 hover:bg-paper"
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-ink/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-paper"
                         >
-                          <Plus size={15} /> Add task
+                          <Plus size={14} /> Add task
                         </button>
                       </form>
                     )}
@@ -759,9 +762,9 @@ export default function MattersPage() {
                 {tab === 'notes' && (
                   <div className="mt-4 space-y-4">
                     {matter.notes.length > 0 && (
-                      <ul className="space-y-2.5">
+                      <ul className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-[#F8F7F4]">
                         {matter.notes.map((note) => (
-                          <li key={note.id} className="rounded-lg border border-ink-100 bg-paper/40 p-3.5 text-sm">
+                          <li key={note.id} className="p-3.5 text-sm">
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <p className="font-medium text-ink">{note.title}</p>
@@ -773,12 +776,12 @@ export default function MattersPage() {
                                 type="button"
                                 onClick={() => void handleDeleteNote(note.id)}
                                 aria-label={`Delete note ${note.title}`}
-                                className="rounded p-1 text-ink-300 hover:text-seal"
+                                className="rounded p-1 text-ink-400 hover:text-seal"
                               >
                                 <Trash2 size={14} />
                               </button>
                             </div>
-                            <p className="mt-2 whitespace-pre-line text-xs leading-6 text-ink-400">{note.content}</p>
+                            <p className="mt-2 whitespace-pre-line break-words text-xs leading-6 text-ink-400">{note.content}</p>
                           </li>
                         ))}
                       </ul>
@@ -791,7 +794,7 @@ export default function MattersPage() {
                         required
                         maxLength={160}
                         placeholder="Note heading (e.g. Call with landlord)"
-                        className="min-h-10 w-full rounded-lg border border-ink-100 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                        className="min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
                       />
                       <textarea
                         value={noteBodies[matter.id] ?? ''}
@@ -799,13 +802,13 @@ export default function MattersPage() {
                         required
                         rows={3}
                         maxLength={8000}
-                        placeholder="Record factual observations, dates, and reference numbers…"
-                        className="w-full rounded-lg border border-ink-100 p-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                        placeholder="Record factual observations, dates, and reference numbers"
+                        className="w-full rounded-md border border-ink/15 p-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
                       />
                       <button
                         type="submit"
                         disabled={savingItemKey === `note:${matter.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600"
+                        className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-white hover:bg-ink-600"
                       >
                         <Plus size={14} /> Save note
                       </button>
@@ -816,13 +819,13 @@ export default function MattersPage() {
                 {tab === 'timeline' && (
                   <div className="mt-4 space-y-4">
                     {matter.timeline.length > 0 && (
-                      <ol className="space-y-2.5 border-l-2 border-brass/30 pl-4">
+                      <ol className="space-y-2 border-l-2 border-brass/50 pl-4">
                         {matter.timeline.map((ev) => (
-                          <li key={ev.id} className="rounded-lg border border-ink-100 bg-paper/40 p-3 text-sm">
+                          <li key={ev.id} className="rounded-md border border-ink/10 bg-[#F8F7F4] p-3 text-sm">
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
-                                  {formatDate(ev.event_date)} · {ev.event_type}
+                                  {formatDate(ev.event_date)} ({ev.event_type})
                                 </p>
                                 <p className="font-medium text-ink">{ev.title}</p>
                               </div>
@@ -830,7 +833,7 @@ export default function MattersPage() {
                                 type="button"
                                 onClick={() => void handleDeleteTimeline(ev.id)}
                                 aria-label={`Delete timeline event ${ev.title}`}
-                                className="rounded p-1 text-ink-300 hover:text-seal"
+                                className="rounded p-1 text-ink-400 hover:text-seal"
                               >
                                 <Trash2 size={14} />
                               </button>
@@ -843,14 +846,14 @@ export default function MattersPage() {
 
                     <form
                       onSubmit={(event) => void handleAddTimeline(event, matter.id)}
-                      className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
+                      className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4"
                     >
                       <input
                         type="date"
                         required
                         value={eventDates[matter.id] ?? ''}
                         onChange={(event) => setEventDates((p) => ({ ...p, [matter.id]: event.target.value }))}
-                        className="min-h-10 rounded-lg border border-ink-100 px-3 text-xs text-ink focus:border-brass focus:outline-none"
+                        className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
                       />
                       <select
                         value={eventTypes[matter.id] ?? 'milestone'}
@@ -860,7 +863,7 @@ export default function MattersPage() {
                             [matter.id]: event.target.value as MatterTimelineEvent['event_type'],
                           }))
                         }
-                        className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs capitalize text-ink focus:border-brass focus:outline-none"
+                        className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs capitalize text-ink focus:border-brass focus:outline-none"
                       >
                         {TIMELINE_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -874,20 +877,20 @@ export default function MattersPage() {
                         value={eventTitles[matter.id] ?? ''}
                         onChange={(event) => setEventTitles((p) => ({ ...p, [matter.id]: event.target.value }))}
                         placeholder="Event title"
-                        className="min-h-10 rounded-lg border border-ink-100 px-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none sm:col-span-2"
+                        className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none sm:col-span-2"
                       />
                       <input
                         value={eventDescriptions[matter.id] ?? ''}
                         onChange={(event) =>
                           setEventDescriptions((p) => ({ ...p, [matter.id]: event.target.value }))
                         }
-                        placeholder="Optional details…"
-                        className="min-h-10 rounded-lg border border-ink-100 px-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none sm:col-span-3"
+                        placeholder="Optional details"
+                        className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none sm:col-span-2 xl:col-span-3"
                       />
                       <button
                         type="submit"
                         disabled={savingItemKey === `timeline:${matter.id}`}
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-ink px-3 py-2 text-xs font-medium text-white hover:bg-ink-600"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-ink-600"
                       >
                         <Plus size={14} /> Add event
                       </button>
@@ -898,11 +901,11 @@ export default function MattersPage() {
                 {tab === 'documents' && (
                   <div className="mt-4 space-y-4">
                     {matter.documents.length > 0 && (
-                      <ul className="space-y-2">
+                      <ul className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-[#F8F7F4]">
                         {matter.documents.map((doc) => (
                           <li
                             key={doc.document_id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 bg-paper/40 px-3.5 py-2.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
                           >
                             <div>
                               <p className="font-medium text-ink">
@@ -910,13 +913,13 @@ export default function MattersPage() {
                               </p>
                               <p className="font-mono text-[10px] uppercase text-brass-600">
                                 {doc.role}
-                                {doc.notes ? ` · ${doc.notes}` : ''}
+                                {doc.notes ? `: ${doc.notes}` : ''}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => void handleUnlinkDocument(matter.id, doc.document_id)}
-                              className="rounded p-1 text-ink-300 hover:text-seal"
+                              className="rounded p-1 text-ink-400 hover:text-seal"
                               aria-label="Unlink document"
                             >
                               <Trash2 size={14} />
@@ -928,15 +931,15 @@ export default function MattersPage() {
 
                     <form
                       onSubmit={(event) => void handleLinkDocument(event, matter.id)}
-                      className="grid gap-2 sm:grid-cols-[1fr_9rem_auto]"
+                      className="grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_9rem_auto]"
                     >
                       <select
                         required
                         value={linkDocIds[matter.id] ?? ''}
                         onChange={(event) => setLinkDocIds((p) => ({ ...p, [matter.id]: event.target.value }))}
-                        className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs text-ink focus:border-brass focus:outline-none"
+                        className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink focus:border-brass focus:outline-none"
                       >
-                        <option value="">Select uploaded document…</option>
+                        <option value="">Select uploaded document</option>
                         {userDocs.map((d) => (
                           <option key={d.id} value={d.id}>
                             {d.original_filename} ({d.processing_status})
@@ -951,7 +954,7 @@ export default function MattersPage() {
                             [matter.id]: event.target.value as MatterDocumentLink['role'],
                           }))
                         }
-                        className="min-h-10 rounded-lg border border-ink-100 bg-white px-3 text-xs capitalize text-ink focus:border-brass focus:outline-none"
+                        className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs capitalize text-ink focus:border-brass focus:outline-none"
                       >
                         {DOC_ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -962,7 +965,7 @@ export default function MattersPage() {
                       <button
                         type="submit"
                         disabled={savingItemKey === `doc:${matter.id}` || userDocs.length === 0}
-                        className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-medium text-white disabled:opacity-40"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-40"
                       >
                         <Plus size={14} /> Link file
                       </button>
@@ -977,36 +980,35 @@ export default function MattersPage() {
                         type="checkbox"
                         checked={providerConsent}
                         onChange={(event) => setProviderConsent(event.target.checked)}
-                        className="mt-0.5 rounded border-ink-200 text-ink focus:ring-brass"
+                        className="mt-0.5 rounded border-ink/25 text-ink focus:ring-brass"
                       />
                       <span>
-                        I consent to sending this matter&apos;s notes, tasks, timeline, and linked document excerpts through
-                        zero-data-retention AI providers for case organization and gap analysis.
+                        I consent to sending this matter&apos;s notes, tasks, timeline, and linked document excerpts through zero-data-retention AI providers for case organization and gap analysis.
                       </span>
                     </label>
                     <button
                       type="button"
                       disabled={summarizingMatterId === matter.id || !providerConsent}
                       onClick={() => void handleRunCaseSummary(matter.id)}
-                      className="inline-flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
+                      className="inline-flex items-center gap-2 rounded-md bg-ink px-3.5 py-2 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-40"
                     >
                       {summarizingMatterId === matter.id ? (
-                        <LoaderCircle size={14} className="animate-spin" />
+                        <LoaderCircle size={13} className="animate-spin" />
                       ) : (
-                        <Bot size={14} />
+                        <Bot size={13} />
                       )}
-                      {summarizingMatterId === matter.id ? 'Synthesizing matter…' : 'Generate AI case summary'}
+                      {summarizingMatterId === matter.id ? 'Summarizing matter...' : 'Generate AI case summary'}
                     </button>
 
                     {aiSummaries[matter.id] && (
-                      <article className="rounded-xl border border-brass/30 bg-paper/40 p-4">
-                        <div className="mb-3 flex flex-wrap gap-1.5">
+                      <article className="rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
+                        <div className="mb-2.5 flex flex-wrap gap-1.5">
                           {aiSummaries[matter.id].steps.map((s) => (
                             <span
                               key={s.step}
-                              className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[10px] text-ink-400 ring-1 ring-ink-100"
+                              className="rounded border border-ink/10 bg-white px-2 py-0.5 font-mono text-[10px] text-ink-400"
                             >
-                              {s.step}. {s.tool}: {s.status}
+                              {s.step}. {s.status}
                             </span>
                           ))}
                         </div>
@@ -1023,9 +1025,9 @@ export default function MattersPage() {
         </ul>
       </section>
 
-      <p className="mt-8 flex items-start gap-2 text-xs leading-5 text-ink-400">
+      <p className="mt-7 flex items-start gap-2 text-xs leading-5 text-ink-400">
         <Check size={14} className="mt-0.5 shrink-0 text-brass-600" />
-        Your matter records are separate from the verified legal corpus unless you explicitly run AI Case Summary.
+        Your private matter records are separate from the authoritative legal corpus unless you explicitly run AI Case Summary.
       </p>
     </div>
   )
