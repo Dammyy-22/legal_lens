@@ -1,12 +1,15 @@
+import { Buffer } from 'node:buffer'
 import {
   buildChatBody,
   buildEmbeddingBody,
+  buildVisionOcrBody,
   describePolicyFailure,
 } from './openrouter-policy.mjs'
 import {
   DEFAULT_EMBEDDING_MODEL,
   DEFAULT_OPENROUTER_FALLBACK_MODEL,
   DEFAULT_OPENROUTER_MODEL,
+  DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL,
   extractUsage,
   isFallbackEligibleStatus,
   isRetryableProviderStatus,
@@ -54,6 +57,15 @@ export type OpenRouterEmbeddingResult = {
   latencyMs: number
 }
 
+export type OpenRouterVisionResult = {
+  text: string
+  model: string
+  provider: 'openrouter'
+  usage: OpenRouterUsage
+  fallbackUsed: boolean
+  latencyMs: number
+}
+
 export class OpenRouterError extends Error {
   constructor(
     message: string,
@@ -94,6 +106,45 @@ async function fetchWithTransientRetry(
   }
 }
 
+function buildCandidateModels(
+  primaryModel: string,
+  configuredFallback?: string,
+): string[] {
+  const candidates = [
+    primaryModel,
+    configuredFallback?.trim(),
+    DEFAULT_OPENROUTER_FALLBACK_MODEL,
+    DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL,
+  ]
+  const unique: string[] = []
+  for (const candidate of candidates) {
+    if (candidate && !unique.includes(candidate)) {
+      unique.push(candidate)
+    }
+    if (unique.length >= 3) break
+  }
+  return unique
+}
+
+async function readOpenRouterErrorDetail(response: Response): Promise<string> {
+  try {
+    const raw = await response.text()
+    if (!raw) return ''
+    try {
+      const parsed = JSON.parse(raw) as { error?: { message?: unknown } }
+      const msg = parsed?.error?.message
+      if (typeof msg === 'string' && msg.trim()) {
+        return msg.trim().slice(0, 240)
+      }
+    } catch {
+      // Fall back to bounded plain text if body is non-JSON.
+    }
+    return raw.trim().slice(0, 240)
+  } catch {
+    return ''
+  }
+}
+
 async function callChatModel(
   apiKey: string,
   model: string,
@@ -110,9 +161,14 @@ async function callChatModel(
   })
 
   if (!response.ok) {
+    const detail = await readOpenRouterErrorDetail(response)
     const policyHint = describePolicyFailure(response.status, model)
-    if (policyHint) console.error(policyHint)
-    throw new OpenRouterError(`OpenRouter returned HTTP ${response.status}`, response.status)
+    if (policyHint) console.error(policyHint, detail ? `Detail: ${detail}` : '')
+    else if (detail) console.error(`OpenRouter error (${response.status}, ${model}): ${detail}`)
+    throw new OpenRouterError(
+      `OpenRouter returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
+      response.status,
+    )
   }
 
   let payload: unknown
@@ -151,7 +207,7 @@ export async function generateWithOpenRouterResult(
 ): Promise<OpenRouterChatResult> {
   const primaryModel = request.model?.trim() || Deno.env.get('OPENROUTER_MODEL')?.trim() || DEFAULT_OPENROUTER_MODEL
   const configuredFallback = request.fallbackModel?.trim() || Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim()
-  const fallbackModel = configuredFallback || DEFAULT_OPENROUTER_FALLBACK_MODEL
+  const candidates = buildCandidateModels(primaryModel, configuredFallback)
   const startedAt = Date.now()
   const redacted = redactMessagesPii(request.messages)
   const sanitizedRequest: OpenRouterRequest = {
@@ -159,36 +215,31 @@ export async function generateWithOpenRouterResult(
     messages: redacted.messages,
   }
 
-  try {
-    const result = await callChatModel(apiKey, primaryModel, sanitizedRequest)
-    return {
-      content: restorePiiText(result.content, redacted.replacements),
-      model: primaryModel,
-      provider: 'openrouter',
-      usage: result.usage,
-      fallbackUsed: false,
-      latencyMs: Date.now() - startedAt,
-      piiRedactedCount: redacted.count,
-    }
-  } catch (error) {
-    if (error instanceof OpenRouterError && !isFallbackEligibleStatus(error.status)) {
-      throw error
-    }
-    if (fallbackModel && fallbackModel !== primaryModel) {
-      console.warn(`Primary model "${primaryModel}" failed; retrying with ZDR fallback "${fallbackModel}".`)
-      const fallbackResult = await callChatModel(apiKey, fallbackModel, sanitizedRequest)
+  let lastError: unknown
+  for (let idx = 0; idx < candidates.length; idx += 1) {
+    const candidate = candidates[idx]
+    try {
+      const result = await callChatModel(apiKey, candidate, sanitizedRequest)
       return {
-        content: restorePiiText(fallbackResult.content, redacted.replacements),
-        model: fallbackModel,
+        content: restorePiiText(result.content, redacted.replacements),
+        model: candidate,
         provider: 'openrouter',
-        usage: fallbackResult.usage,
-        fallbackUsed: true,
+        usage: result.usage,
+        fallbackUsed: idx > 0,
         latencyMs: Date.now() - startedAt,
         piiRedactedCount: redacted.count,
       }
+    } catch (error) {
+      lastError = error
+      if (error instanceof OpenRouterError && !isFallbackEligibleStatus(error.status)) {
+        throw error
+      }
+      if (idx + 1 < candidates.length) {
+        console.warn(`OpenRouter model "${candidate}" failed; trying ZDR fallback "${candidates[idx + 1]}".`)
+      }
     }
-    throw error
   }
+  throw lastError
 }
 
 export async function generateWithOpenRouter(
@@ -283,4 +334,98 @@ export async function embedWithOpenRouter(
 ): Promise<number[][]> {
   const result = await embedWithOpenRouterResult(apiKey, input)
   return result.vectors
+}
+
+const VISION_OCR_PROMPT =
+  'Transcribe all readable text from this document image verbatim in reading order. Preserve headings, numbering, dates, and clauses. Output only the extracted text with no commentary or Markdown code fences.'
+
+async function callVisionModel(
+  apiKey: string,
+  model: string,
+  dataUrl: string,
+): Promise<{ text: string; usage: OpenRouterUsage }> {
+  const response = await fetchWithTransientRetry(OPENROUTER_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+      'X-OpenRouter-Title': 'LegalLens',
+    },
+    body: JSON.stringify(buildVisionOcrBody(model, dataUrl, VISION_OCR_PROMPT, 4096)),
+  })
+
+  if (!response.ok) {
+    const detail = await readOpenRouterErrorDetail(response)
+    const policyHint = describePolicyFailure(response.status, model)
+    if (policyHint) console.error(policyHint, detail ? `Detail: ${detail}` : '')
+    else if (detail) console.error(`OpenRouter vision error (${response.status}, ${model}): ${detail}`)
+    throw new OpenRouterError(
+      `OpenRouter vision returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
+      response.status,
+    )
+  }
+
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch {
+    throw new OpenRouterError('OpenRouter vision returned invalid JSON', response.status)
+  }
+
+  const choices = payload && typeof payload === 'object' && 'choices' in payload ? payload.choices : undefined
+  if (!Array.isArray(choices) || choices.length === 0) {
+    throw new OpenRouterError('OpenRouter vision returned no completion choices', response.status)
+  }
+
+  const message = choices[0]?.message
+  const content = message && typeof message === 'object' && 'content' in message ? message.content : undefined
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new OpenRouterError('OpenRouter vision returned an empty response', response.status)
+  }
+
+  return {
+    text: content.trim(),
+    usage: extractUsage(payload),
+  }
+}
+
+export async function extractImageTextWithOpenRouter(
+  apiKey: string,
+  bytes: Uint8Array,
+  mimeType: 'image/png' | 'image/jpeg',
+  options: { model?: string; fallbackModel?: string } = {},
+): Promise<OpenRouterVisionResult> {
+  const primaryModel = options.model?.trim()
+    || Deno.env.get('OPENROUTER_VISION_MODEL')?.trim()
+    || Deno.env.get('OPENROUTER_MODEL')?.trim()
+    || DEFAULT_OPENROUTER_MODEL
+  const configuredFallback = options.fallbackModel?.trim() || Deno.env.get('OPENROUTER_FALLBACK_MODEL')?.trim()
+  const candidates = buildCandidateModels(primaryModel, configuredFallback)
+  const dataUrl = `data:${mimeType};base64,${Buffer.from(bytes).toString('base64')}`
+  const startedAt = Date.now()
+
+  let lastError: unknown
+  for (let idx = 0; idx < candidates.length; idx += 1) {
+    const candidate = candidates[idx]
+    try {
+      const result = await callVisionModel(apiKey, candidate, dataUrl)
+      return {
+        text: result.text,
+        model: candidate,
+        provider: 'openrouter',
+        usage: result.usage,
+        fallbackUsed: idx > 0,
+        latencyMs: Date.now() - startedAt,
+      }
+    } catch (error) {
+      lastError = error
+      if (error instanceof OpenRouterError && !isFallbackEligibleStatus(error.status)) {
+        throw error
+      }
+      if (idx + 1 < candidates.length) {
+        console.warn(`OpenRouter vision model "${candidate}" failed; trying ZDR fallback "${candidates[idx + 1]}".`)
+      }
+    }
+  }
+  throw lastError
 }

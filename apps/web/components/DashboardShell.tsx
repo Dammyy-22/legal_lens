@@ -40,28 +40,28 @@ const NAV_GROUPS = [
     section: 'Research & AI',
     items: [
       { href: '/dashboard', label: 'Overview', Icon: LayoutDashboard },
-      { href: '/dashboard/ask', label: 'AI Assistant', Icon: MessageCircleQuestion },
-      { href: '/dashboard/agents', label: 'AI Agents', Icon: Bot },
-      { href: '/dashboard/search', label: 'Legal Research', Icon: Search },
-      { href: '/dashboard/cases', label: 'Case Law', Icon: BookOpenText },
+      { href: '/dashboard/ask', label: 'AI assistant', Icon: MessageCircleQuestion },
+      { href: '/dashboard/agents', label: 'AI agents', Icon: Bot },
+      { href: '/dashboard/search', label: 'Legal research', Icon: Search },
+      { href: '/dashboard/cases', label: 'Case law', Icon: BookOpenText },
       { href: '/dashboard/constitution', label: 'Constitution', Icon: Landmark },
     ],
   },
   {
-    section: 'Documents & Matters',
+    section: 'Documents & matters',
     items: [
-      { href: '/dashboard/intake', label: 'Case Intake', Icon: ClipboardList },
-      { href: '/dashboard/documents', label: 'Document Workspace', Icon: FileText },
-      { href: '/dashboard/drafting', label: 'Document Generator', Icon: FilePenLine },
-      { href: '/dashboard/matters', label: 'Matters & Cases', Icon: BriefcaseBusiness },
+      { href: '/dashboard/intake', label: 'Case intake', Icon: ClipboardList },
+      { href: '/dashboard/documents', label: 'Document workspace', Icon: FileText },
+      { href: '/dashboard/drafting', label: 'Document generator', Icon: FilePenLine },
+      { href: '/dashboard/matters', label: 'Matters & cases', Icon: BriefcaseBusiness },
     ],
   },
   {
-    section: 'Rights & Governance',
+    section: 'Rights & governance',
     items: [
-      { href: '/dashboard/rights', label: 'Rights Centre', Icon: Scale },
-      { href: '/dashboard/compliance', label: 'Business Compliance', Icon: ClipboardCheck },
-      { href: '/dashboard/lawyers', label: 'Lawyer Directory', Icon: UserSearch },
+      { href: '/dashboard/rights', label: 'Rights centre', Icon: Scale },
+      { href: '/dashboard/compliance', label: 'Business compliance', Icon: ClipboardCheck },
+      { href: '/dashboard/lawyers', label: 'Lawyer directory', Icon: UserSearch },
       { href: '/dashboard/notifications', label: 'Notifications', Icon: Bell },
     ],
   },
@@ -73,6 +73,8 @@ export interface DashboardUser {
   isAdmin?: boolean
 }
 
+const SIDEBAR_COLLAPSED_KEY = 'legallens:sidebar-collapsed'
+
 export function DashboardShell({
   user,
   children,
@@ -81,6 +83,7 @@ export function DashboardShell({
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -89,6 +92,35 @@ export function DashboardShell({
   const pathname = usePathname()
   const router = useRouter()
   const activePendingHref = pendingNav && pendingNav.from === pathname ? pendingNav.href : null
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (!active) return
+      try {
+        if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true') {
+          setCollapsed(true)
+        }
+      } catch {
+        // Ignore storage read errors in restricted browsers.
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  function toggleCollapsed() {
+    setCollapsed((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(next))
+      } catch {
+        // Ignore storage write errors in restricted browsers.
+      }
+      return next
+    })
+  }
 
   const refreshUnreadNotifications = useCallback(async () => {
     try {
@@ -314,12 +346,30 @@ export function DashboardShell({
 
       {/* Fixed left sidebar on desktop (lg+); slide-over drawer on mobile & tablet */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-ink/10 bg-[#F2EFE8] transition-transform duration-150 ease-out lg:w-64 lg:translate-x-0 lg:pointer-events-auto ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-ink/10 bg-[#F2EFE8] transition-[transform,width] duration-150 ease-out lg:translate-x-0 lg:pointer-events-auto ${
+          collapsed ? 'lg:w-[72px]' : 'lg:w-64'
+        } ${
           open ? 'translate-x-0 shadow-xl' : '-translate-x-full pointer-events-none'
         }`}
       >
-        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3">
-          <BrandLogo href="/dashboard" compact />
+        <div
+          className={`flex items-center justify-between border-b border-ink/10 px-5 py-3 ${
+            collapsed ? 'lg:justify-center lg:px-2' : ''
+          }`}
+        >
+          <div className={collapsed ? 'lg:hidden' : ''}>
+            <BrandLogo href="/dashboard" compact />
+          </div>
+          <button
+            type="button"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={toggleCollapsed}
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-white/70 hover:text-ink lg:flex"
+          >
+            <Menu size={17} />
+          </button>
           <button
             type="button"
             aria-label="Close navigation menu"
@@ -331,9 +381,19 @@ export function DashboardShell({
         </div>
 
         <nav aria-label="Workspace" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          {NAV_GROUPS.map((group) => (
+          {NAV_GROUPS.map((group, groupIndex) => (
             <div key={group.section} className="space-y-0.5">
-              <p className="mb-1.5 px-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+              {groupIndex > 0 && (
+                <div
+                  aria-hidden="true"
+                  className={collapsed ? 'hidden lg:block my-2 border-t border-ink/10' : 'hidden'}
+                />
+              )}
+              <p
+ className={`mb-1.5 px-2.5 font-mono text-[10px] text-ink-400 ${
+                  collapsed ? 'lg:hidden' : ''
+                }`}
+              >
                 {group.section}
               </p>
               {group.items.map(({ href, label, Icon }) => {
@@ -346,12 +406,16 @@ export function DashboardShell({
                   <Link
                     key={href}
                     href={href}
+                    title={collapsed ? label : undefined}
+                    aria-label={collapsed ? label : undefined}
                     onClick={() => {
                       setOpen(false)
                       if (href !== pathname) setPendingNav({ href, from: pathname })
                     }}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+                    className={`relative flex items-center justify-between gap-2 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+                      collapsed ? 'lg:justify-center lg:px-0 lg:py-2' : ''
+                    } ${
                       active
                         ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
                         : 'border-l-transparent text-ink-400 hover:bg-white/60 hover:text-ink'
@@ -363,12 +427,22 @@ export function DashboardShell({
                         strokeWidth={active ? 2 : 1.7}
                         className={`shrink-0 ${active ? 'text-brass-600' : 'text-ink-400'} ${isNavigatingHere ? 'animate-pulse' : ''}`}
                       />
-                      <span>{label}</span>
+                      <span className={collapsed ? 'lg:hidden' : ''}>{label}</span>
                     </span>
                     {showBadge && (
-                      <span className="rounded-full bg-seal px-1.5 py-0.5 font-mono text-[10px] font-medium text-white">
+                      <span
+                        className={`rounded-full bg-seal px-1.5 py-0.5 font-mono text-[10px] font-medium text-white ${
+                          collapsed ? 'lg:hidden' : ''
+                        }`}
+                      >
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </span>
+                    )}
+                    {collapsed && showBadge && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2 top-1.5 hidden h-2 w-2 rounded-full bg-seal lg:block"
+                      />
                     )}
                   </Link>
                 )
@@ -381,11 +455,15 @@ export function DashboardShell({
           {user.isAdmin && (
             <Link
               href="/dashboard/admin"
+              title={collapsed ? 'Admin' : undefined}
+              aria-label={collapsed ? 'Admin' : undefined}
               onClick={() => {
                 setOpen(false)
                 if (pathname !== '/dashboard/admin') setPendingNav({ href: '/dashboard/admin', from: pathname })
               }}
               className={`mb-0.5 flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+                collapsed ? 'lg:justify-center lg:px-0 lg:py-2' : ''
+              } ${
                 (activePendingHref ? activePendingHref === '/dashboard/admin' : pathname === '/dashboard/admin')
                   ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
                   : 'border-l-transparent text-brass-600 hover:bg-white/60'
@@ -396,16 +474,20 @@ export function DashboardShell({
                 strokeWidth={1.75}
                 className={`shrink-0 ${activePendingHref === '/dashboard/admin' ? 'animate-pulse' : ''}`}
               />
-              Admin
+              <span className={collapsed ? 'lg:hidden' : ''}>Admin</span>
             </Link>
           )}
           <Link
             href="/dashboard/settings"
+            title={collapsed ? 'Settings' : undefined}
+            aria-label={collapsed ? 'Settings' : undefined}
             onClick={() => {
               setOpen(false)
               if (pathname !== '/dashboard/settings') setPendingNav({ href: '/dashboard/settings', from: pathname })
             }}
             className={`flex items-center gap-2.5 rounded-md border-l-2 px-2.5 py-1.5 text-[13px] leading-tight transition-colors ${
+              collapsed ? 'lg:justify-center lg:px-0 lg:py-2' : ''
+            } ${
               (activePendingHref ? activePendingHref === '/dashboard/settings' : pathname === '/dashboard/settings')
                 ? 'border-l-brass bg-white font-medium text-ink ring-1 ring-ink/10'
                 : 'border-l-transparent text-ink-400 hover:bg-white/60 hover:text-ink'
@@ -416,20 +498,26 @@ export function DashboardShell({
               strokeWidth={1.75}
               className={`shrink-0 ${activePendingHref === '/dashboard/settings' ? 'animate-pulse' : ''}`}
             />
-            Settings
+            <span className={collapsed ? 'lg:hidden' : ''}>Settings</span>
           </Link>
 
-          <div className="mt-2 flex items-center justify-between rounded-md border border-ink/10 bg-white/75 px-2.5 py-1.5">
-            <div className="flex min-w-0 items-center gap-2">
+          <div
+            className={`mt-2 flex items-center justify-between rounded-md border border-ink/10 bg-white/75 px-2.5 py-1.5 ${
+              collapsed ? 'lg:justify-center lg:px-1.5' : ''
+            }`}
+          >
+            <div className={`flex min-w-0 items-center gap-2 ${collapsed ? 'lg:hidden' : ''}`}>
               <UserCircle size={20} strokeWidth={1.6} className="shrink-0 text-ink-400" />
               <span className="truncate text-[13px] font-medium text-ink">{displayName}</span>
             </div>
             <button
               onClick={handleLogout}
               aria-label="Sign out"
-              title="Sign out"
+              title={`Sign out (${displayName})`}
               disabled={loggingOut}
-              className="ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-paper hover:text-seal disabled:opacity-50"
+              className={`ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-paper hover:text-seal disabled:opacity-50 ${
+                collapsed ? 'lg:ml-0' : ''
+              }`}
             >
               <LogOut size={14} strokeWidth={1.75} />
             </button>
@@ -442,7 +530,14 @@ export function DashboardShell({
         </div>
       </aside>
 
-      <main id="main-content" className="min-w-0 flex-1 pt-16 lg:pt-0 lg:pl-64"><PageTransition>{children}</PageTransition></main>
+      <main
+        id="main-content"
+        className={`min-w-0 flex-1 pt-16 lg:pt-0 lg:transition-[padding-left] lg:duration-150 ${
+          collapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
+        }`}
+      >
+        <PageTransition>{children}</PageTransition>
+      </main>
     </div>
   )
 }

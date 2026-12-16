@@ -241,7 +241,7 @@ export default function NotificationsPage() {
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
             Alerts &amp; deadlines
           </p>
           <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -300,7 +300,7 @@ export default function NotificationsPage() {
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <span className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <span className="font-mono text-[10px] text-brass-600">
                     {n.category.replace(/_/g, ' ')}, {new Date(n.created_at).toLocaleDateString()}
                   </span>
                   <p className="mt-0.5 text-sm font-medium text-ink">{n.title}</p>

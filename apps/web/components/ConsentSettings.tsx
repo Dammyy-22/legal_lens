@@ -95,7 +95,7 @@ export default function ConsentSettings() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-medium text-ink">{row.title}</p>
                   <span
-                    className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+ className={`rounded px-2 py-0.5 font-mono text-[10px] ${
                       isLoading
                         ? 'bg-paper text-ink-400'
                         : isGranted

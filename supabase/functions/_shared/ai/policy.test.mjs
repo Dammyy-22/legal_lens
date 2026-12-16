@@ -9,6 +9,7 @@ import {
   DATA_CLASSES,
   DEFAULT_GEMINI_MODEL,
   DEFAULT_OPENROUTER_FALLBACK_MODEL,
+  DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL,
   estimateAiCostUsd,
   extractUsage,
   isComplexLegalQuestion,
@@ -33,8 +34,11 @@ test('canUseGroq enforces data class and ZDR confirmation boundaries', () => {
   assert.equal(canUseGroq('unknown_class', true), false)
 })
 
-test('default OpenRouter fallback points to non-Azure multi-host ZDR model', () => {
-  assert.equal(DEFAULT_OPENROUTER_FALLBACK_MODEL, 'anthropic/claude-haiku-5.5')
+test('default OpenRouter fallback points to valid cross-vendor ZDR models', () => {
+  assert.equal(DEFAULT_OPENROUTER_FALLBACK_MODEL, 'anthropic/claude-haiku-4.5')
+  assert.equal(DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL, 'google/gemini-2.5-flash')
+  assert.ok(estimateAiCostUsd(DEFAULT_OPENROUTER_FALLBACK_MODEL, { promptTokens: 1_000_000, completionTokens: 1_000_000 }) > 0)
+  assert.ok(estimateAiCostUsd(DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL, { promptTokens: 1_000_000, completionTokens: 1_000_000 }) > 0)
 })
 
 test('status helpers distinguish retryable and fallback-eligible codes', () => {
@@ -111,13 +115,30 @@ test('classifyQuestionDataClass separates public legal queries from PII-bearing 
   assert.equal(classifyQuestionDataClass('My NIN is 12345678901'), DATA_CLASSES.C_USER_PII)
 })
 
-test('resolveModelRoute enforces ZDR boundaries and task routing', () => {
-  const cGuardBlocked = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'false' })
-  assert.equal(cGuardBlocked.provider, null)
-  assert.equal(cGuardBlocked.model, null)
+test('resolveModelRoute routes core AI tasks through OpenRouter first and blocks secrets', () => {
+  const guardRoute = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'false' })
+  assert.equal(guardRoute.provider, 'openrouter')
+  assert.equal(guardRoute.model, 'openai/gpt-4.1-nano')
+  assert.equal(guardRoute.emergencyGroqModel, null)
 
-  const cGuardAllowed = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'true' })
-  assert.equal(cGuardAllowed.provider, 'groq')
+  const guardGroqFallback = resolveModelRoute('prompt_guard', DATA_CLASSES.C_USER_PII, { GROQ_ZDR_CONFIRMED: 'true' })
+  assert.equal(guardGroqFallback.provider, 'openrouter')
+  assert.equal(guardGroqFallback.emergencyGroqModel, 'meta-llama/llama-prompt-guard-2-86m')
+
+  const rewriteRoute = resolveModelRoute('query_rewrite', DATA_CLASSES.A_PUBLIC, {})
+  assert.equal(rewriteRoute.provider, 'openrouter')
+  assert.equal(rewriteRoute.model, 'openai/gpt-4.1-nano')
+
+  const titleRoute = resolveModelRoute('conversation_title', DATA_CLASSES.A_PUBLIC, {})
+  assert.equal(titleRoute.provider, 'openrouter')
+  assert.equal(titleRoute.model, 'openai/gpt-4.1-nano')
+
+  const visionRoute = resolveModelRoute('vision_ocr', DATA_CLASSES.B_PRIVATE_DOC, {
+    OPENROUTER_VISION_MODEL: 'openai/gpt-4.1-mini',
+  })
+  assert.equal(visionRoute.provider, 'openrouter')
+  assert.equal(visionRoute.model, 'openai/gpt-4.1-mini')
+  assert.equal(visionRoute.emergencyGroqModel, null)
 
   const docRoute = resolveModelRoute('private_doc_qa', DATA_CLASSES.B_PRIVATE_DOC, { GROQ_ZDR_CONFIRMED: 'true' })
   assert.equal(docRoute.provider, 'openrouter')
@@ -127,8 +148,13 @@ test('resolveModelRoute enforces ZDR boundaries and task routing', () => {
     OPENROUTER_COMPLEX_MODEL: 'anthropic/claude-4.6-sonnet',
     GROQ_ZDR_CONFIRMED: 'false',
   })
+  assert.equal(complexRoute.provider, 'openrouter')
   assert.equal(complexRoute.model, 'anthropic/claude-4.6-sonnet')
   assert.equal(complexRoute.fallbackModel, DEFAULT_OPENROUTER_FALLBACK_MODEL)
+
+  const secretRoute = resolveModelRoute('legal_qa_standard', DATA_CLASSES.D_SECRET, {})
+  assert.equal(secretRoute.provider, null)
+  assert.equal(secretRoute.model, null)
 })
 
 test('isComplexLegalQuestion and estimateAiCostUsd behave deterministically', () => {

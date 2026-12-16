@@ -11,23 +11,39 @@ export default function DashboardLoading() {
         <div className="skeleton-card mt-2 h-4 w-96 max-w-full rounded bg-ink/5" />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)]">
-        <div className="min-w-0 space-y-5">
-          <div className="rounded-lg border border-ink/10 bg-white p-5">
-            <div className="skeleton-card h-5 w-44 rounded bg-ink/10" />
-            <div className="skeleton-card mt-4 h-12 rounded bg-ink/5" />
-            <div className="skeleton-card mt-2.5 h-12 rounded bg-ink/5" />
-          </div>
-          <div className="rounded-lg border border-ink/10 bg-white p-5">
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
             <div className="skeleton-card h-5 w-40 rounded bg-ink/10" />
-            <div className="skeleton-card mt-4 h-20 rounded bg-ink/5" />
+            <div className="skeleton-card mt-4 h-11 rounded bg-ink/5" />
+            <div className="skeleton-card mt-2.5 h-11 rounded bg-ink/5" />
+            <div className="skeleton-card mt-2.5 h-11 rounded bg-ink/5" />
+          </div>
+          <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
+            <div className="skeleton-card h-5 w-44 rounded bg-ink/10" />
+            <div className="skeleton-card mt-4 h-11 rounded bg-ink/5" />
+            <div className="skeleton-card mt-2.5 h-11 rounded bg-ink/5" />
           </div>
         </div>
-        <div className="min-w-0 space-y-5">
-          <div className="rounded-lg border border-ink/10 bg-white p-5">
-            <div className="skeleton-card h-5 w-32 rounded bg-ink/10" />
-            <div className="skeleton-card mt-4 h-28 rounded bg-ink/5" />
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
+            <div className="skeleton-card h-5 w-28 rounded bg-ink/10" />
+            <div className="skeleton-card mt-4 h-16 rounded bg-ink/5" />
           </div>
+          <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
+            <div className="skeleton-card h-5 w-32 rounded bg-ink/10" />
+            <div className="skeleton-card mt-4 h-16 rounded bg-ink/5" />
+          </div>
+          <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
+            <div className="skeleton-card h-5 w-28 rounded bg-ink/10" />
+            <div className="skeleton-card mt-4 h-16 rounded bg-ink/5" />
+          </div>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-ink/10 bg-white p-5">
+          <div className="skeleton-card h-5 w-44 rounded bg-ink/10" />
+          <div className="skeleton-card mt-4 h-24 rounded bg-ink/5" />
         </div>
       </div>
     </div>

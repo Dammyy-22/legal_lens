@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowUpRight, Bot, ExternalLink, LoaderCircle, Search } from 'lucide-react'
+import { EditorialBanner } from '@/components/EditorialBanner'
 import {
   runLegalAgent,
   searchCaseLaw,
@@ -90,17 +91,13 @@ export default function CasesPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
-      <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-          Case-law research
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-          Check verified Nigerian court judgments.
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-400">
-          Search indexed case law, read key passages side by side, and pull out a quick summary.
-        </p>
-      </header>
+      <EditorialBanner
+        imageKey="justiceScales"
+        eyebrow="Case-law research"
+        title="Check verified Nigerian court judgments."
+        subtitle="Search indexed case law, read key passages side by side, and pull out a quick summary."
+        priority
+      />
 
       <form onSubmit={handleSearch} className="mb-6 flex flex-col gap-2.5 rounded-lg border border-ink/10 bg-white p-4 sm:flex-row">
         <label htmlFor="case-search" className="relative flex-1">
@@ -120,7 +117,7 @@ export default function CasesPage() {
           disabled={loading}
           className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-40"
         >
-          <Search size={15} /> {loading ? 'Searching...' : 'Search Judgments'}
+          <Search size={15} /> {loading ? 'Searching...' : 'Search judgments'}
         </button>
       </form>
 
@@ -157,14 +154,14 @@ export default function CasesPage() {
               href={`/dashboard/agents?agent=legal_research&topic=${encodeURIComponent(submittedQuery || 'Nigerian precedent research')}`}
               className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3.5 py-2 text-xs font-medium text-ink hover:bg-paper"
             >
-              <Bot size={13} /> Run Legal Research Agent
+              <Bot size={13} /> Run legal research agent
             </Link>
           </div>
         </section>
       ) : (
         <div className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <section className="min-w-0 divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
-            <div className="px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <div className="px-4 py-2.5 font-mono text-[10px] text-brass-600">
               {results.length} verified case-law {results.length === 1 ? 'passage' : 'passages'}
             </div>
             {results.map((item) => {
@@ -181,7 +178,7 @@ export default function CasesPage() {
                     active ? 'border-l-brass bg-paper/50' : 'border-l-transparent hover:bg-paper/30'
                   }`}
                 >
-                  <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                     {item.section_label}
                   </p>
                   <p className="mt-0.5 font-display text-sm font-medium text-ink">{item.source_title}</p>
@@ -193,10 +190,10 @@ export default function CasesPage() {
 
           {selectedCase && (
             <section className="min-w-0 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
                 {selectedCase.source_title}, {selectedCase.section_label}
               </p>
-              <p className="mt-1 font-mono text-[10px] uppercase text-ink-400">
+ <p className="mt-1 font-mono text-[10px] text-ink-400">
                 {selectedCase.jurisdiction}, {selectedCase.status}
               </p>
               <p className="mt-4 whitespace-pre-line break-words text-sm leading-7 text-ink">{selectedCase.text}</p>
@@ -236,7 +233,7 @@ export default function CasesPage() {
 
               {summaryRun && (
                 <div className="mt-5 rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                     Case summary
                   </p>
                   <p className="mt-2 whitespace-pre-line break-words text-sm leading-6 text-ink">{summaryRun.output_text}</p>

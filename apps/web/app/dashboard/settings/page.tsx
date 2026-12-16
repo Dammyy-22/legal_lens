@@ -59,7 +59,7 @@ const NOTIFICATION_ROWS: Array<{ key: keyof NotificationPrefs; label: string; de
   {
     key: 'deadline_reminders',
     label: 'Matter deadline reminders',
-    description: 'Alerts for upcoming open tasks and court dates in Matters & Cases.',
+    description: 'Alerts for upcoming open tasks and court dates in Matters & cases.',
   },
   {
     key: 'compliance_reminders',
@@ -90,9 +90,9 @@ const NOTIFICATION_ROWS: Array<{ key: keyof NotificationPrefs; label: string; de
 
 const NAV_TABS: Array<{ id: SettingsTab; label: string; Icon: typeof User }> = [
   { id: 'profile', label: 'Profile', Icon: User },
-  { id: 'preferences', label: 'Preferences & Alerts', Icon: SlidersHorizontal },
+  { id: 'preferences', label: 'Preferences & alerts', Icon: SlidersHorizontal },
   { id: 'security', label: 'Security', Icon: Lock },
-  { id: 'privacy', label: 'Privacy & AI Consent', Icon: ShieldCheck },
+  { id: 'privacy', label: 'Privacy & AI consent', Icon: ShieldCheck },
 ]
 
 function formatAccountDate(value: string | null | undefined): string {
@@ -379,7 +379,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           Settings
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -447,7 +447,7 @@ export default function SettingsPage() {
                       <p className="text-xs text-ink-400">{email || '-'}</p>
                     </div>
                   </div>
-                  <span className="rounded border border-ink/15 bg-[#F8F7F4] px-2.5 py-1 font-mono text-[10px] uppercase text-ink-600">
+ <span className="rounded border border-ink/15 bg-[#F8F7F4] px-2.5 py-1 font-mono text-[10px] text-ink-600">
                     {authProvider}
                   </span>
                 </div>
@@ -733,15 +733,15 @@ export default function SettingsPage() {
 
                 <dl className="mt-4 grid grid-cols-1 gap-3 rounded-md border border-ink/10 bg-[#F8F7F4] p-4 text-xs sm:grid-cols-3">
                   <div className="min-w-0">
-                    <dt className="font-mono text-[10px] uppercase text-ink-400">Sign-in method</dt>
+ <dt className="font-mono text-[10px] text-ink-400">Sign-in method</dt>
                     <dd className="mt-0.5 font-medium text-ink">{authProvider}</dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="font-mono text-[10px] uppercase text-ink-400">Last sign-in</dt>
+ <dt className="font-mono text-[10px] text-ink-400">Last sign-in</dt>
                     <dd className="mt-0.5 font-medium text-ink">{formatAccountDate(lastSignInAt)}</dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="font-mono text-[10px] uppercase text-ink-400">Account created</dt>
+ <dt className="font-mono text-[10px] text-ink-400">Account created</dt>
                     <dd className="mt-0.5 font-medium text-ink">{formatAccountDate(createdAt)}</dd>
                   </div>
                 </dl>

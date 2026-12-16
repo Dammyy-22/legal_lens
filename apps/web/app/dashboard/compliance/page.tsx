@@ -50,22 +50,22 @@ interface ComplianceChecklistItem {
 }
 
 const GOVERNANCE_CONTROLS: { key: string; label: string; weight: number; guidance: string }[] = [
-  { key: 'privacy_notice', label: 'Published NDPA-aligned Privacy Notice', weight: 15, guidance: 'Publish transparent lawful bases, retention periods, and DPO contact.' },
-  { key: 'lawful_basis_register', label: 'Record of Processing & Lawful Bases maintained', weight: 15, guidance: 'Document lawful basis (consent, contract, legal obligation, legitimate interest).' },
-  { key: 'dpo_designated', label: 'Data Protection Officer (DPO) or Privacy Lead appointed', weight: 15, guidance: 'Mandatory for data controllers of major importance under NDPA 2023.' },
-  { key: 'vendor_dpa', label: 'Data Processing Agreements executed with third-party processors', weight: 15, guidance: 'Execute written DPAs with cloud, payroll, and SaaS vendors.' },
-  { key: 'breach_response_plan', label: '72-hour Data Breach Incident Response Plan tested', weight: 10, guidance: 'Establish escalation flow for NDPC notification and subject notice.' },
-  { key: 'dsr_workflow', label: 'Data Subject Rights request workflow operational', weight: 10, guidance: 'Handle access, correction, erasure, and withdrawal requests within statutory window.' },
-  { key: 'cross_border_safeguards', label: 'Cross-border transfer adequacy or contractual safeguards verified', weight: 10, guidance: 'Confirm destination adequacy or Standard Contractual Clauses before exporting Nigerian data.' },
-  { key: 'technical_security', label: 'Encryption at rest/in transit & MFA enforced on customer data', weight: 10, guidance: 'Protect stored personal records with role-based access and encryption.' },
+  { key: 'privacy_notice', label: 'Published NDPA-aligned privacy notice', weight: 15, guidance: 'Publish transparent lawful bases, retention periods, and DPO contact.' },
+  { key: 'lawful_basis_register', label: 'Record of processing and lawful bases maintained', weight: 15, guidance: 'Document lawful basis (consent, contract, legal obligation, legitimate interest).' },
+  { key: 'dpo_designated', label: 'Data protection officer (DPO) or privacy lead appointed', weight: 15, guidance: 'Mandatory for data controllers of major importance under NDPA 2023.' },
+  { key: 'vendor_dpa', label: 'Data processing agreements executed with third-party processors', weight: 15, guidance: 'Execute written DPAs with cloud, payroll, and SaaS vendors.' },
+  { key: 'breach_response_plan', label: '72-hour data breach incident response plan tested', weight: 10, guidance: 'Establish escalation flow for NDPC notification and subject notice.' },
+  { key: 'dsr_workflow', label: 'Data subject rights request workflow operational', weight: 10, guidance: 'Handle access, correction, erasure, and withdrawal requests within statutory window.' },
+  { key: 'cross_border_safeguards', label: 'Cross-border transfer adequacy or contractual safeguards verified', weight: 10, guidance: 'Confirm destination adequacy or standard contractual clauses before exporting Nigerian data.' },
+  { key: 'technical_security', label: 'Encryption at rest and in transit, plus MFA enforced on customer data', weight: 10, guidance: 'Protect stored personal records with role-based access and encryption.' },
 ]
 
 const STARTER_CHECKLIST = [
-  { framework: 'NDPA 2023', category: 'Transparency', title: 'Update public Privacy Policy for NDPA 2023 disclosures', description: 'Include lawful bases, data subject rights, retention schedules, and DPO contact.' },
-  { framework: 'NDPA 2023', category: 'Vendors', title: 'Execute Data Processing Agreements with hosting & SaaS vendors', description: 'Verify breach reporting timelines and sub-processor controls.' },
-  { framework: 'NDPA 2023', category: 'Governance', title: 'Register or assess Data Controller of Major Importance (NDPC) status', description: 'Check current NDPC thresholds based on processed Nigerian data subjects.' },
-  { framework: 'NDPA 2023', category: 'Security', title: 'Conduct annual Technical & Organizational Security Audit (CAR filing prep)', description: 'Review access logs, encryption, and breach drill readiness.' },
-  { framework: 'NDPA 2023', category: 'Data Subject Rights', title: 'Document intake SOP for access, correction, and deletion requests', description: 'Ensure clear tracking mailbox and verification protocol.' },
+  { framework: 'NDPA 2023', category: 'Transparency', title: 'Update public privacy policy for NDPA 2023 disclosures', description: 'Include lawful bases, data subject rights, retention schedules, and DPO contact.' },
+  { framework: 'NDPA 2023', category: 'Vendors', title: 'Execute data processing agreements with hosting and SaaS vendors', description: 'Verify breach reporting timelines and sub-processor controls.' },
+  { framework: 'NDPA 2023', category: 'Governance', title: 'Register or assess data controller of major importance (NDPC) status', description: 'Check current NDPC thresholds based on processed Nigerian data subjects.' },
+  { framework: 'NDPA 2023', category: 'Security', title: 'Conduct annual technical and organizational security audit (CAR filing prep)', description: 'Review access logs, encryption, and breach drill readiness.' },
+  { framework: 'NDPA 2023', category: 'Data subject rights', title: 'Document intake SOP for access, correction, and deletion requests', description: 'Ensure clear tracking mailbox and verification protocol.' },
 ]
 
 export default function CompliancePage() {
@@ -339,7 +339,7 @@ export default function CompliancePage() {
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
             Business compliance
           </p>
           <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -370,7 +370,7 @@ export default function CompliancePage() {
           <span className="flex items-center gap-3">
             <FilePenLine size={16} className="text-brass-600" />
             <span>
-              <span className="block text-sm font-medium text-ink">Draft NDPA Privacy Policy</span>
+              <span className="block text-sm font-medium text-ink">Draft NDPA privacy policy</span>
               <span className="block text-xs text-ink-400">Organization privacy disclosures</span>
             </span>
           </span>
@@ -383,8 +383,8 @@ export default function CompliancePage() {
           <span className="flex items-center gap-3">
             <ShieldCheck size={16} className="text-brass-600" />
             <span>
-              <span className="block text-sm font-medium text-ink">Draft Data Processing Agreement</span>
-              <span className="block text-xs text-ink-400">Controller-Processor vendor contract</span>
+              <span className="block text-sm font-medium text-ink">Draft data processing agreement</span>
+              <span className="block text-xs text-ink-400">Controller-processor vendor contract</span>
             </span>
           </span>
           <span className="font-mono text-xs text-brass-600">Open →</span>
@@ -395,15 +395,15 @@ export default function CompliancePage() {
       <section className="mb-8 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-4">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">Self-assessment</p>
-            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">NDPA 2023 Readiness Assessment</h2>
+            <p className="font-mono text-[10px] text-brass-600">Self-assessment</p>
+            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">NDPA 2023 readiness assessment</h2>
           </div>
           <div className="text-right">
-            <p className="font-mono text-[10px] uppercase text-ink-400">Posture score</p>
+            <p className="font-mono text-[10px] text-ink-400">Posture score</p>
             <p className="font-display text-xl font-semibold text-ink">
               {liveScorePreview.score}/100,{' '}
               <span className={liveScorePreview.riskTier === 'high' ? 'text-seal' : 'text-brass-600'}>
-                {liveScorePreview.riskTier.toUpperCase()} RISK
+                {liveScorePreview.riskTier} risk
               </span>
             </p>
           </div>
@@ -501,7 +501,7 @@ export default function CompliancePage() {
               className="inline-flex items-center gap-2 rounded-md border border-ink/15 bg-white px-4 py-2 text-xs font-medium text-ink hover:bg-paper disabled:opacity-40"
             >
               {runningAi ? <LoaderCircle size={13} className="animate-spin" /> : <Bot size={13} />}
-              Run Legal Compliance Agent
+              Run legal compliance agent
             </button>
           </div>
 
@@ -512,14 +512,14 @@ export default function CompliancePage() {
               onChange={(event) => setProviderConsent(event.target.checked)}
               className="mt-0.5"
             />
-            <span>Consent to sending organization compliance profile to zero-data-retention AI for Legal Compliance Agent review.</span>
+            <span>Consent to sending organization compliance profile to zero-data-retention AI for Legal compliance agent review.</span>
           </label>
         </form>
 
         {aiRun && (
           <article className="mt-5 rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
-              Legal Compliance Agent analysis
+            <p className="font-mono text-[10px] text-brass-600">
+              Legal compliance agent analysis
             </p>
             <p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink">{aiRun.output_text}</p>
           </article>
@@ -527,14 +527,14 @@ export default function CompliancePage() {
 
         {assessments.length > 0 && (
           <div className="mt-6 border-t border-ink/10 pt-4">
-            <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Saved assessments</h3>
+ <h3 className="font-mono text-[11px] text-brass-600">Saved assessments</h3>
             <ul className="mt-2.5 divide-y divide-ink/10">
               {assessments.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                   <span className="font-medium text-ink">
                     {a.organization_name}, {a.sector}
                   </span>
-                  <span className="font-mono uppercase text-brass-600">
+ <span className="font-mono text-brass-600">
                     {a.score}/100, {a.risk_tier} risk, {new Date(a.created_at).toLocaleDateString()}
                   </span>
                 </li>
@@ -548,8 +548,8 @@ export default function CompliancePage() {
       <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">Obligations tracker</p>
-            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">Compliance Checklist &amp; Calendar</h2>
+ <p className="font-mono text-[10px] text-brass-600">Obligations tracker</p>
+            <h2 className="mt-0.5 font-display text-lg font-medium text-ink">Compliance checklist &amp; calendar</h2>
           </div>
           <button
             type="button"
@@ -607,7 +607,7 @@ export default function CompliancePage() {
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[10px] uppercase text-brass-600">
+ <span className="font-mono text-[10px] text-brass-600">
                       {item.framework}, {item.category}
                     </span>
                     {item.due_date && (
@@ -625,7 +625,7 @@ export default function CompliancePage() {
                   <button
                     type="button"
                     onClick={() => void handleCycleStatus(item)}
-                    className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-[10px] uppercase ${
+ className={`inline-flex items-center gap-1 rounded px-2.5 py-1 font-mono text-[10px] ${
                       item.status === 'completed'
                         ? 'bg-ink text-white'
                         : item.status === 'in_progress'

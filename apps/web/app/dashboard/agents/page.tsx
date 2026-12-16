@@ -67,7 +67,7 @@ function humanToolLabel(tool: string): string {
 const AGENTS: AgentMeta[] = [
   {
     id: 'legal_research',
-    name: 'Legal Research Agent',
+    name: 'Legal research agent',
     category: 'research',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -78,7 +78,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'legal_assistant',
-    name: 'Legal Assistant Agent',
+    name: 'Legal assistant agent',
     category: 'assistance',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -89,7 +89,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'document_intelligence',
-    name: 'Document Intelligence Agent',
+    name: 'Document intelligence agent',
     category: 'documents',
     consentPurpose: CONSENT_PURPOSES.privateDocuments,
     consentLabel: 'Private documents zero-data-retention AI consent',
@@ -101,7 +101,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'contract_review',
-    name: 'Contract Review Agent',
+    name: 'Contract review agent',
     category: 'documents',
     consentPurpose: CONSENT_PURPOSES.privateDocuments,
     consentLabel: 'Private documents zero-data-retention AI consent',
@@ -113,7 +113,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'legal_rights',
-    name: 'Legal Rights Agent',
+    name: 'Legal rights agent',
     category: 'rights',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -124,7 +124,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'scenario_analysis',
-    name: 'Scenario Analysis Agent',
+    name: 'Scenario analysis agent',
     category: 'analysis',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -135,7 +135,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'case_analysis',
-    name: 'Case Analysis Agent',
+    name: 'Case analysis agent',
     category: 'matters',
     consentPurpose: CONSENT_PURPOSES.privateDocuments,
     consentLabel: 'Private documents zero-data-retention AI consent',
@@ -147,7 +147,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'legal_drafting',
-    name: 'Legal Drafting Agent',
+    name: 'Legal drafting agent',
     category: 'drafting',
     consentPurpose: CONSENT_PURPOSES.drafting,
     consentLabel: 'Drafting zero-data-retention AI consent',
@@ -159,7 +159,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'citation_verification',
-    name: 'Citation Verification Agent',
+    name: 'Citation verification agent',
     category: 'verification',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -170,7 +170,7 @@ const AGENTS: AgentMeta[] = [
   },
   {
     id: 'legal_compliance',
-    name: 'Legal Compliance Agent',
+    name: 'Legal compliance agent',
     category: 'compliance',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
@@ -195,15 +195,15 @@ const CATEGORIES = [
 ] as const
 
 const DRAFT_OPTIONS: { value: DraftType; label: string }[] = [
-  { value: 'demand_letter', label: 'Formal Demand Letter' },
-  { value: 'complaint_letter', label: 'Formal Complaint Letter' },
-  { value: 'employment_agreement', label: 'Employment Agreement' },
-  { value: 'tenancy_agreement', label: 'Residential Tenancy Agreement' },
-  { value: 'service_agreement', label: 'Service Agreement' },
-  { value: 'nda', label: 'Non-Disclosure Agreement (NDA)' },
-  { value: 'privacy_policy', label: 'NDPA Privacy Policy' },
-  { value: 'data_processing_agreement', label: 'Data Processing Agreement (DPA)' },
-  { value: 'mou', label: 'Memorandum of Understanding (MoU)' },
+  { value: 'demand_letter', label: 'Formal demand letter' },
+  { value: 'complaint_letter', label: 'Formal complaint letter' },
+  { value: 'employment_agreement', label: 'Employment agreement' },
+  { value: 'tenancy_agreement', label: 'Residential tenancy agreement' },
+  { value: 'service_agreement', label: 'Service agreement' },
+  { value: 'nda', label: 'Non-disclosure agreement (NDA)' },
+  { value: 'privacy_policy', label: 'NDPA privacy policy' },
+  { value: 'data_processing_agreement', label: 'Data processing agreement (DPA)' },
+  { value: 'mou', label: 'Memorandum of understanding (MoU)' },
 ]
 
 type StoredAgentRun = {
@@ -403,7 +403,7 @@ function AgentsPageContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           AI agents studio
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -452,7 +452,7 @@ function AgentsPageContent() {
                         : 'border-l-transparent hover:bg-paper/30'
                     }`}
                   >
-                    <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                       {agent.category}
                     </p>
                     <p className={`mt-0.5 text-sm ${active ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
@@ -473,7 +473,7 @@ function AgentsPageContent() {
           <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                   Selected agent, max {selectedAgent.maxSteps} steps
                 </p>
                 <h2 className="mt-0.5 font-display text-xl font-medium text-ink">{selectedAgent.name}</h2>
@@ -627,7 +627,7 @@ function AgentsPageContent() {
               <div className="mt-6 space-y-4 border-t border-ink/10 pt-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                       {activeRun.status}, {activeRun.latency_ms} ms
                     </p>
                     <h3 className="font-display text-lg font-medium text-ink">{activeRun.title}</h3>
@@ -645,7 +645,7 @@ function AgentsPageContent() {
                   {activeRun.steps.map((step) => (
                     <li key={step.step} className="rounded-md border border-ink/10 bg-[#F8F7F4] p-3 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] uppercase text-brass-600">
+ <span className="font-mono text-[10px] text-brass-600">
                           {step.step}. {humanToolLabel(step.tool)}
                         </span>
                         <CheckCircle2 size={13} className="text-ink-600" />
@@ -661,7 +661,7 @@ function AgentsPageContent() {
 
                 {activeRun.citations.length > 0 && (
                   <div>
-                    <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="mb-2 font-mono text-[10px] text-brass-600">
                       Citations &amp; references
                     </p>
                     <ul className="space-y-1.5 text-xs text-ink-400">
@@ -694,7 +694,7 @@ function AgentsPageContent() {
                   <li key={run.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-ink">{run.title}</p>
-                      <p className="mt-0.5 font-mono text-[10px] uppercase text-ink-400">
+ <p className="mt-0.5 font-mono text-[10px] text-ink-400">
                         {run.agent_type.replace(/_/g, ' ')}, {run.status},{' '}
                         {new Date(run.created_at).toLocaleString()}
                       </p>

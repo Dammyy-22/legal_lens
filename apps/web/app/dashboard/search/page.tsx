@@ -3,6 +3,7 @@
 import { FormEvent, Suspense, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { EditorialBanner } from '@/components/EditorialBanner'
 import {
   Bookmark,
   Download,
@@ -303,17 +304,13 @@ function SearchPageContent() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
-      <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-          Legal research
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-          Find the exact Nigerian law you need.
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-400">
-          Search verified statutes, compare sections side by side, and save queries you check often.
-        </p>
-      </header>
+      <EditorialBanner
+        imageKey="lawLibrary"
+        eyebrow="Legal research"
+        title="Find the exact Nigerian law you need."
+        subtitle="Search verified statutes, compare sections side by side, and save queries you check often."
+        priority
+      />
 
       {/* Hairline Tabs */}
       <div role="tablist" aria-label="Research workspace views" className="mb-6 flex flex-nowrap gap-4 overflow-x-auto border-b border-ink/10 text-xs">
@@ -460,7 +457,7 @@ function SearchPageContent() {
                 <Globe size={13} className="text-brass-600" />
                 <span>
                   Laws.Africa API{' '}
-                  {lawsAfricaStatus ? (lawsAfricaStatus.configured ? '(Configured)' : '(Not configured)') : ''}
+                  {lawsAfricaStatus ? (lawsAfricaStatus.configured ? '(configured)' : '(not configured)') : ''}
                 </span>
               </label>
             </div>
@@ -514,7 +511,7 @@ function SearchPageContent() {
                   className="rounded-lg border border-ink/10 border-l-2 border-l-brass bg-white p-5"
                 >
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-wide text-brass-600">
+ <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-brass-600">
                       <span>{result.source_title}</span>
                       <span className="text-ink/20">/</span>
                       <span>{result.section_label}</span>
@@ -532,7 +529,7 @@ function SearchPageContent() {
                       {selectedForCompare ? 'Selected' : 'Compare'}
                     </button>
                   </div>
-                  <div className="mb-3 flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-wide text-ink-400">
+ <div className="mb-3 flex flex-wrap gap-2 font-mono text-[10px] text-ink-400">
                     <span>{result.jurisdiction}</span>
                     <span>/</span>
                     <span>{sourceTypeLabel(result.document_type)}</span>
@@ -553,7 +550,7 @@ function SearchPageContent() {
                         Open source document
                       </a>
                     ) : (
-                      <span className="font-mono text-[11px] uppercase tracking-wide text-ink-400">
+ <span className="font-mono text-[11px] text-ink-400">
                         Local verified corpus copy
                       </span>
                     )}
@@ -561,7 +558,7 @@ function SearchPageContent() {
                       href={`/dashboard/agents?agent=citation_verification&topic=${encodeURIComponent(`${result.source_title} ${result.section_label}`)}`}
                       className="text-xs font-medium text-brass-600 hover:text-ink"
                     >
-                      Verify citation with Agent →
+                      Verify citation with agent →
                     </Link>
                   </div>
                 </article>
@@ -712,10 +709,10 @@ function SearchPageContent() {
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               {compareSelection.map((item) => (
                 <article key={item.chunk_id} className="rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
-                  <p className="font-mono text-[11px] uppercase tracking-wide text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
                     {item.source_title}, {item.section_label}
                   </p>
-                  <p className="mt-1 font-mono text-[10px] uppercase text-ink-400">
+ <p className="mt-1 font-mono text-[10px] text-ink-400">
                     {item.jurisdiction}, {sourceTypeLabel(item.document_type)}, {item.status}
                   </p>
                   <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-ink">{item.text}</p>
@@ -751,7 +748,7 @@ function SearchPageContent() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span
-                      className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase ${
+ className={`rounded px-2 py-0.5 font-mono text-[10px] ${
                         entry.status === 'current'
                           ? 'bg-ink text-white'
                           : 'bg-seal/15 text-seal'

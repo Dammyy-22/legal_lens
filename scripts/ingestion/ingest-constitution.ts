@@ -9,7 +9,7 @@
  *
  *   cd scripts/ingestion
  *   npm install
- *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... OPENAI_API_KEY=... npm run ingest:constitution
+ *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... OPENROUTER_API_KEY=... npm run ingest:constitution
  *
  * Everything this script writes is marked `verified = false`. A human must review
  * the ingested chapters and flip that flag (via the Supabase dashboard or a future
@@ -23,12 +23,11 @@
  */
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
-import OpenAI from 'openai'
 import { createHash } from 'node:crypto'
 import pdfParse from 'pdf-parse'
 import { splitConstitutionSections } from './constitution-structure.mjs'
+import { createCorpusEmbedder, DEFAULT_OPENROUTER_EMBEDDING_MODEL } from './openrouter-embeddings.js'
 const SOURCE_URL = 'https://nigeriarights.gov.ng/files/constitution.pdf'
-const EMBEDDING_MODEL = 'text-embedding-3-small' // 1536 dimensions — must match database/schema.sql
 const MAX_CHUNK_CHARS = 6000 // keeps each embedding call comfortably under the model's token limit
 
 function requireEnv(name: string): string {
@@ -58,11 +57,14 @@ async function main() {
   const supabaseUrl = requireSupabaseUrl()
   const serviceRoleKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY')
   const skipEmbeddings = process.env.SKIP_EMBEDDINGS === 'true'
-  const openaiKey = skipEmbeddings ? undefined : requireEnv('OPENAI_API_KEY')
+  const embedder = skipEmbeddings ? null : createCorpusEmbedder(process.env)
 
   const supabase = createClient(supabaseUrl, serviceRoleKey)
-  const openai = openaiKey ? new OpenAI({ apiKey: openaiKey }) : null
-  if (skipEmbeddings) console.log('SKIP_EMBEDDINGS=true: storing text chunks without vector embeddings.')
+  if (skipEmbeddings) {
+    console.log('SKIP_EMBEDDINGS=true: storing text chunks without vector embeddings.')
+  } else if (embedder) {
+    console.log(`Using ${embedder.provider} embeddings (${embedder.model}).`)
+  }
 
   console.log(`Fetching ${SOURCE_URL} ...`)
   const res = await fetch(SOURCE_URL)
@@ -133,16 +135,13 @@ async function main() {
       .is('embedding', null)
     if (unembeddedError) throw unembeddedError
 
-    if (unembeddedChunks.length > 0 && openai) {
+    if (unembeddedChunks.length > 0 && embedder) {
       console.log(`Generating embeddings for ${unembeddedChunks.length} existing chunks...`)
       for (const chunk of unembeddedChunks) {
-        const embedding = (await openai.embeddings.create({
-          model: EMBEDDING_MODEL,
-          input: chunk.text,
-        })).data[0].embedding
+        const [embedding] = await embedder.embedBatch([chunk.text])
         const { error } = await supabase
           .from('document_chunks')
-          .update({ embedding })
+          .update({ embedding, embedding_model: embedder.model })
           .eq('id', chunk.id)
         if (error) throw error
       }
@@ -155,10 +154,10 @@ async function main() {
     if (countError) throw countError
 
     if ((count ?? 0) > 0) {
-      if (unembeddedChunks.length > 0 && !openai) {
+      if (unembeddedChunks.length > 0 && !embedder) {
         console.log(
           `An indexed version exists (${existingVersion.id}) with ${unembeddedChunks.length} chunks still missing embeddings. ` +
-          'Set SKIP_EMBEDDINGS=false and retry when OpenAI credits are available.',
+          'Set SKIP_EMBEDDINGS=false with OPENROUTER_API_KEY configured and retry.',
         )
       } else {
         console.log(`A complete chapters-v3 version already exists (${existingVersion.id}). Nothing to do.`)
@@ -227,9 +226,7 @@ async function main() {
 
     for (let j = 0; j < subChunks.length; j++) {
       const chunkText = subChunks[j]
-      const embedding = openai
-        ? (await openai.embeddings.create({ model: EMBEDDING_MODEL, input: chunkText })).data[0].embedding
-        : null
+      const embedding = embedder ? (await embedder.embedBatch([chunkText]))[0] : null
 
       const { error: chunkError } = await supabase.from('document_chunks').insert({
         section_id: section.id,
@@ -237,6 +234,7 @@ async function main() {
         chunk_index: j,
         text: chunkText,
         embedding,
+        embedding_model: embedder?.model ?? DEFAULT_OPENROUTER_EMBEDDING_MODEL,
       })
       if (chunkError) throw chunkError
     }

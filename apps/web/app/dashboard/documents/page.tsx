@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { EditorialBanner } from '@/components/EditorialBanner'
 import {
   CalendarDays,
   Download,
@@ -517,17 +518,13 @@ export default function DocumentsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
-      <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-          Document workspace
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-          Review your documents before you sign or respond.
-        </h1>
-        <p className="mt-1 max-w-3xl text-sm text-ink-400">
-          Upload a PDF, DOCX, TXT, PNG, or JPEG file (up to 15 MB) to extract text, spot risks, compare versions, and ask direct questions.
-        </p>
-      </header>
+      <EditorialBanner
+        imageKey="contractSigning"
+        eyebrow="Document workspace"
+        title="Review your documents before you sign or respond."
+        subtitle="Upload a PDF, DOCX, TXT, PNG, or JPEG file (up to 15 MB) to extract text, spot risks, compare versions, and ask direct questions."
+        priority
+      />
 
       {error && (
         <div role="alert" className="mb-5 rounded-md border border-seal/25 bg-seal/5 p-3.5 text-sm text-seal">
@@ -556,7 +553,7 @@ export default function DocumentsPage() {
         className={`mb-7 space-y-4 rounded-lg border border-dashed border-ink/20 bg-white p-5 transition-colors ${dragging ? 'dropzone-active' : ''}`}
       >
         {dragging && (
-          <p role="status" className="font-mono text-xs uppercase tracking-widest text-brass-600">
+ <p role="status" className="font-mono text-xs text-brass-600">
             Drop file to attach
           </p>
         )}
@@ -686,7 +683,7 @@ export default function DocumentsPage() {
       {selectedDocument && selectedDocument.processing_status === 'ready' && (
         <section aria-labelledby="document-question-heading" className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
           <div className="mb-4 border-b border-ink/10 pb-3">
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">Inspecting file</p>
+ <p className="font-mono text-[10px] text-brass-600">Inspecting file</p>
             <h2 id="document-question-heading" className="mt-0.5 font-display text-xl font-medium text-ink">
               {selectedDocument.original_filename}
             </h2>
@@ -764,7 +761,7 @@ export default function DocumentsPage() {
                     className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-40"
                   >
                     {asking ? <LoaderCircle size={13} className="animate-spin" /> : <MessageCircleQuestion size={13} />}
-                    {asking ? 'Checking...' : 'Ask This Document'}
+                    {asking ? 'Checking...' : 'Ask this document'}
                   </button>
                 </div>
               </form>
@@ -774,7 +771,7 @@ export default function DocumentsPage() {
                   <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{answer.answer}</p>
                   {answer.citations.length > 0 && (
                     <div className="mt-3 border-t border-ink/10 pt-2.5">
-                      <p className="mb-1 font-mono text-[10px] uppercase tracking-widest text-brass-600">
+ <p className="mb-1 font-mono text-[10px] text-brass-600">
                         Passages cited
                       </p>
                       <ul className="space-y-1 text-xs text-ink-400">
@@ -789,7 +786,7 @@ export default function DocumentsPage() {
 
               {questionHistory.length > 0 && (
                 <div className="mt-6 border-t border-ink/10 pt-4">
-                  <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Previous Q&amp;A</h3>
+ <h3 className="font-mono text-[11px] text-brass-600">Previous Q&amp;A</h3>
                   <ul className="mt-3 divide-y divide-ink/10">
                     {questionHistory.slice(0, 5).map((item) => (
                       <li key={item.id} className="py-3 text-sm">
@@ -836,7 +833,7 @@ export default function DocumentsPage() {
               {analysisResult && (
                 <article className="rounded-md border border-ink/10 bg-[#F8F7F4] p-4 sm:p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wide text-brass-600">
+ <span className="inline-flex items-center gap-1.5 font-mono text-xs text-brass-600">
                       <ShieldAlert size={13} /> {analysisResult.analysis_type.replace(/_/g, ' ')}
                     </span>
                     <button
@@ -853,12 +850,12 @@ export default function DocumentsPage() {
 
               {analysisHistory.length > 0 && (
                 <div className="border-t border-ink/10 pt-4">
-                  <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Saved analyses</h3>
+ <h3 className="font-mono text-[11px] text-brass-600">Saved analyses</h3>
                   <ul className="mt-3 divide-y divide-ink/10">
                     {analysisHistory.map((item) => (
                       <li key={item.id} className="py-3 text-sm">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] uppercase text-brass-600">
+ <span className="font-mono text-[11px] text-brass-600">
                             {item.analysis_type.replace(/_/g, ' ')}, {new Date(item.created_at).toLocaleDateString()}
                           </span>
                           <button
@@ -936,7 +933,7 @@ export default function DocumentsPage() {
               ) : (
                 previewChunks.map((chunk) => (
                   <div key={chunk.id} className="py-3.5">
-                    <p className="mb-1 font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <p className="mb-1 font-mono text-[10px] text-brass-600">
                       Passage {chunk.chunk_index + 1}
                       {chunk.page_number ? `, Page ${chunk.page_number}` : ''}
                     </p>

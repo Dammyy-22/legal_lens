@@ -112,7 +112,7 @@ test('AI security: data-class isolation prevents unverified Groq routing & locks
   assert.equal(canUseGroq(DATA_CLASSES.D_SECRET, true), false)
   assert.equal(canUseGroq(DATA_CLASSES.B_PRIVATE_DOC, true), true)
 
-  const chat = buildChatBody('anthropic/claude-haiku-5.5', {
+  const chat = buildChatBody('anthropic/claude-haiku-4.5', {
     messages: [{ role: 'user', content: 'test' }],
     maxTokens: 100,
   })

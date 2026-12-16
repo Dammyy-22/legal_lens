@@ -1,11 +1,7 @@
 import type { Metadata } from 'next'
 
-// Self-hosted fonts via @fontsource — no runtime dependency on any external font CDN.
-// Space Grotesk (display) + Plus Jakarta Sans (body) replace the earlier
-// Newsreader/Public Sans pairing — same "professional, modern grotesk" spirit as
-// Clash Display/Grotesk, which aren't available here (Fontshare's CDN isn't reachable
-// from this build environment, and bundling their font files without being able to
-// fetch/verify them isn't something to fake). See DECISIONS.md.
+// Display: Clash Display via Fontshare with local Space Grotesk fallback.
+// Body & mono: Plus Jakarta Sans and IBM Plex Mono self-hosted via @fontsource.
 import '@fontsource/space-grotesk/400.css'
 import '@fontsource/space-grotesk/500.css'
 import '@fontsource/space-grotesk/600.css'
@@ -21,7 +17,7 @@ import './globals.css'
 
 export const metadata: Metadata = {
   title: {
-    default: 'LegalLens AI | Nigerian Legal Information',
+    default: 'LegalLens AI | Nigerian legal information',
     template: '%s | LegalLens AI',
   },
   description:
@@ -35,6 +31,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" data-scroll-behavior="smooth">
+      <head>
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
+        />
+      </head>
       <body className="font-body bg-[#F8F7F4] text-ink">
         {children}
       </body>

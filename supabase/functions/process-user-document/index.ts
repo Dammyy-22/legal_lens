@@ -10,7 +10,11 @@ import {
   MAX_EXTRACTED_CHARACTERS,
   validateDocxArchiveSize,
 } from './logic.mjs'
-import { embedWithOpenRouterResult } from '../_shared/openrouter.ts'
+import {
+  embedWithOpenRouterResult,
+  extractImageTextWithOpenRouter,
+  type OpenRouterVisionResult,
+} from '../_shared/openrouter.ts'
 import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
 import { checkDailyTokenBudget, recordAiUsage } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
@@ -199,10 +203,26 @@ Deno.serve(async (request: Request) => {
     }
 
     let extracted = await extractDocumentText(bytes, document.mime_type)
+    let ocrUsage: Omit<OpenRouterVisionResult, 'text' | 'provider'> | null = null
     if (document.mime_type === 'application/pdf') {
       extracted = await recognizeScannedPdfPages(bytes, extracted)
     } else if (document.mime_type === 'image/png' || document.mime_type === 'image/jpeg') {
-      extracted = await recognizeImageDocument(bytes, document.mime_type)
+      const recognized = await recognizeImageDocument(bytes, document.mime_type, openRouterKey)
+      extracted = recognized.extracted
+      ocrUsage = recognized.ocrUsage ?? null
+    }
+    if (ocrUsage) {
+      await recordAiUsage(caller, {
+        feature: 'process_user_document',
+        provider: 'openrouter',
+        model: ocrUsage.model,
+        promptTokens: ocrUsage.usage.promptTokens,
+        completionTokens: ocrUsage.usage.completionTokens,
+        totalTokens: ocrUsage.usage.totalTokens,
+        status: 'ok',
+        fallbackUsed: ocrUsage.fallbackUsed,
+        latencyMs: ocrUsage.latencyMs,
+      })
     }
     let chunks: ReturnType<typeof chunkDocumentPages>
     try {
@@ -404,11 +424,37 @@ async function extractDocumentText(
 async function recognizeImageDocument(
   bytes: Uint8Array,
   mimeType: 'image/png' | 'image/jpeg',
-): Promise<ExtractedDocumentText> {
+  openRouterKey: string,
+): Promise<{
+  extracted: ExtractedDocumentText
+  ocrUsage?: Omit<OpenRouterVisionResult, 'text' | 'provider'>
+}> {
   const gatewayUrl = Deno.env.get('UNLIMITED_OCR_GATEWAY_URL')
   const gatewayKey = Deno.env.get('UNLIMITED_OCR_GATEWAY_KEY')
   if (!gatewayUrl || !gatewayKey) {
-    throw new DocumentProcessingError('Image OCR is not configured for this project.', 503)
+    try {
+      const vision = await extractImageTextWithOpenRouter(openRouterKey, bytes, mimeType)
+      const text = vision.text.trim()
+      if (!text) {
+        throw new DocumentProcessingError('No readable text could be extracted from this image.', 422)
+      }
+      if (text.length > MAX_EXTRACTED_CHARACTERS) {
+        throw new DocumentProcessingError('This image contains too much text to process safely.')
+      }
+      return {
+        extracted: { pages: [{ page_number: 1, text }], page_count: 1, character_count: text.length },
+        ocrUsage: {
+          model: vision.model,
+          usage: vision.usage,
+          fallbackUsed: vision.fallbackUsed,
+          latencyMs: vision.latencyMs,
+        },
+      }
+    } catch (error) {
+      if (error instanceof DocumentProcessingError) throw error
+      console.error('OpenRouter Vision OCR failed:', error)
+      throw new DocumentProcessingError('Image text extraction via OpenRouter is temporarily unavailable.', 502)
+    }
   }
 
   let gatewayBase: URL
@@ -462,7 +508,9 @@ async function recognizeImageDocument(
   if (text.length > MAX_EXTRACTED_CHARACTERS) {
     throw new DocumentProcessingError('This image contains too much text to process safely.')
   }
-  return { pages: [{ page_number: 1, text }], page_count: 1, character_count: text.length }
+  return {
+    extracted: { pages: [{ page_number: 1, text }], page_count: 1, character_count: text.length },
+  }
 }
 
 async function recognizeScannedPdfPages(
@@ -488,7 +536,10 @@ async function recognizeScannedPdfPages(
   const gatewayUrl = Deno.env.get('UNLIMITED_OCR_GATEWAY_URL')
   const gatewayKey = Deno.env.get('UNLIMITED_OCR_GATEWAY_KEY')
   if (!gatewayUrl || !gatewayKey) {
-    throw new DocumentProcessingError('Scanned PDF OCR is not configured for this project.', 503)
+    throw new DocumentProcessingError(
+      'This PDF appears to be a scanned image with no selectable text. Configure a scanned-PDF OCR gateway or upload pages as PNG or JPEG images to extract text with OpenRouter.',
+      503,
+    )
   }
 
   let gatewayBase: URL

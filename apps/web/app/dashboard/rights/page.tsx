@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { EditorialBanner } from '@/components/EditorialBanner'
 import {
   AlertCircle,
   ArrowUpRight,
@@ -333,17 +334,13 @@ export default function RightsPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
-      <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-          Rights centre
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-          Know where you stand in common Nigerian legal situations.
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-400">
-          Pick a topic to see practical steps, check relevant laws, and open official complaint channels.
-        </p>
-      </header>
+      <EditorialBanner
+        imageKey="legalChambers"
+        eyebrow="Rights centre"
+        title="Know where you stand in common Nigerian legal situations."
+        subtitle="Pick a topic to see practical steps, check relevant laws, and open official complaint channels."
+        priority
+      />
 
       <div className="divide-y divide-ink/10 rounded-lg border border-ink/10 bg-white">
         {SITUATIONS.map((situation) => {
@@ -404,7 +401,7 @@ export default function RightsPage() {
                           <div className="space-y-3">
                             {results.slice(0, 3).map((result) => (
                               <article key={result.chunk_id} className="rounded-lg border border-ink-100 bg-paper/60 p-4">
-                                <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600 mb-2">
+ <p className="font-mono text-[10px] text-brass-600 mb-2">
                                   {result.source_title}, {result.section_label}
                                   {result.section_heading ? `: ${result.section_heading}` : ''}
                                 </p>
@@ -421,7 +418,7 @@ export default function RightsPage() {
                                     Open source document <ArrowUpRight size={13} />
                                   </a>
                                 ) : (
-                                  <span className="inline-block mt-3 font-mono text-[11px] uppercase tracking-wide text-ink-400">
+ <span className="inline-block mt-3 font-mono text-[11px] text-ink-400">
                                     Local verified corpus copy
                                   </span>
                                 )}
@@ -442,7 +439,7 @@ export default function RightsPage() {
                               rel="noreferrer"
                               className="group rounded-lg border border-ink-100 p-4 hover:border-brass/50 hover:bg-paper/50 transition-colors"
                             >
-                              <span className={`inline-block rounded-full px-2 py-1 text-[9px] uppercase tracking-wide font-mono ${SOURCE_KIND_STYLES[source.kind]}`}>
+ <span className={`inline-block rounded-full px-2 py-1 text-[9px] font-mono ${SOURCE_KIND_STYLES[source.kind]}`}>
                                 {source.kind}
                               </span>
                               <span className="mt-2 flex items-start justify-between gap-2 font-medium text-sm text-ink">

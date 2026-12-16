@@ -519,7 +519,7 @@ export default function MattersPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           Matters &amp; cases
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -565,7 +565,7 @@ export default function MattersPage() {
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
           >
             {savingMatter ? <LoaderCircle size={15} className="animate-spin" /> : <Plus size={15} />}
-            Start New Matter
+            Start new matter
           </button>
         </div>
       </form>
@@ -629,7 +629,7 @@ export default function MattersPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-display text-lg font-medium text-ink">{matter.title}</h3>
                       <span
-                        className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide ${
+ className={`rounded px-2 py-0.5 font-mono text-[10px] ${
                           matter.status === 'open' ? 'bg-ink/5 text-ink-600' : 'bg-paper text-brass-600'
                         }`}
                       >
@@ -658,7 +658,7 @@ export default function MattersPage() {
                     { id: 'notes', label: `Notes (${matter.notes.length})`, Icon: NotebookPen },
                     { id: 'timeline', label: `Timeline (${matter.timeline.length})`, Icon: Clock },
                     { id: 'documents', label: `Evidence (${matter.documents.length})`, Icon: FileText },
-                    { id: 'ai', label: 'AI Summary', Icon: Bot },
+                    { id: 'ai', label: 'AI summary', Icon: Bot },
                   ].map(({ id, label, Icon }) => {
                     const active = tab === id
                     return (
@@ -824,7 +824,7 @@ export default function MattersPage() {
                           <li key={ev.id} className="rounded-md border border-ink/10 bg-[#F8F7F4] p-3 text-sm">
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <p className="font-mono text-[10px] uppercase tracking-wide text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                                   {formatDate(ev.event_date)} ({ev.event_type})
                                 </p>
                                 <p className="font-medium text-ink">{ev.title}</p>
@@ -911,7 +911,7 @@ export default function MattersPage() {
                               <p className="font-medium text-ink">
                                 {docNameById.get(doc.document_id) ?? 'Private uploaded document'}
                               </p>
-                              <p className="font-mono text-[10px] uppercase text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                                 {doc.role}
                                 {doc.notes ? `: ${doc.notes}` : ''}
                               </p>

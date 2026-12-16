@@ -30,7 +30,7 @@ import {
 } from '@/lib/legal-triage'
 import { createClient } from '@/lib/supabase/client'
 
-type TemplateCategory = 'Correspondence' | 'Formal Letters' | 'Commercial Agreements' | 'Privacy & Policies'
+type TemplateCategory = 'Correspondence' | 'Formal letters' | 'Commercial agreements' | 'Privacy & policies'
 
 type TemplateDefinition = {
   value: DraftType
@@ -118,7 +118,7 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   {
     value: 'demand_letter',
     label: 'Formal demand letter (preliminary)',
-    category: 'Formal Letters',
+    category: 'Formal letters',
     description: 'Calm, factual demand setting out unpaid sums or obligations and a response deadline.',
     requiredFields: [
       { key: 'sender_name', label: 'Sender full name / entity', placeholder: 'e.g. Chidi Okonkwo / Alpha Logistics' },
@@ -135,7 +135,7 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   {
     value: 'complaint_letter',
     label: 'Formal regulatory or service complaint letter',
-    category: 'Formal Letters',
+    category: 'Formal letters',
     description: 'Chronological formal complaint for regulators, ombudsmen, or corporate escalation.',
     requiredFields: [
       { key: 'sender_name', label: 'Complainant name', placeholder: 'e.g. Amina Bello' },
@@ -150,8 +150,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'employment_agreement',
-    label: 'Employment Agreement (Nigeria)',
-    category: 'Commercial Agreements',
+    label: 'Employment agreement (Nigeria)',
+    category: 'Commercial agreements',
     description: 'Preliminary Nigerian employment agreement with placeholders for missing statutory terms.',
     requiredFields: [
       { key: 'employer_name', label: 'Employer legal name & address', placeholder: 'e.g. Horizon Tech Nigeria Ltd, Lagos' },
@@ -170,8 +170,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'tenancy_agreement',
-    label: 'Residential / Commercial Tenancy Agreement',
-    category: 'Commercial Agreements',
+    label: 'Residential / commercial tenancy agreement',
+    category: 'Commercial agreements',
     description: 'Preliminary Nigerian tenancy agreement qualified for state-specific tenancy law.',
     requiredFields: [
       { key: 'landlord_name', label: 'Landlord name', placeholder: 'e.g. Alhaji Musa Enterprises' },
@@ -190,8 +190,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'service_agreement',
-    label: 'Service Agreement',
-    category: 'Commercial Agreements',
+    label: 'Service agreement',
+    category: 'Commercial agreements',
     description: 'Preliminary client-provider service contract with deliverables, fees, and IP terms.',
     requiredFields: [
       { key: 'client_name', label: 'Client legal name', placeholder: 'e.g. Zenith Logistics Ltd' },
@@ -207,8 +207,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'consultancy_agreement',
-    label: 'Independent Consultancy Agreement',
-    category: 'Commercial Agreements',
+    label: 'Independent consultancy agreement',
+    category: 'Commercial agreements',
     description: 'Independent-contractor advisory agreement clarifying tax, deliverables, and non-employment.',
     requiredFields: [
       { key: 'client_name', label: 'Client organization', placeholder: 'e.g. Delta Energy Co.' },
@@ -224,8 +224,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'nda',
-    label: 'Non-Disclosure Agreement (NDA)',
-    category: 'Commercial Agreements',
+    label: 'Non-disclosure agreement (NDA)',
+    category: 'Commercial agreements',
     description: 'Mutual or one-way Nigerian confidentiality contract for commercial discussions.',
     requiredFields: [
       { key: 'disclosing_party', label: 'Disclosing party (or Party A)', placeholder: 'e.g. Nova Fintech Ltd' },
@@ -241,8 +241,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'mou',
-    label: 'Memorandum of Understanding (MoU)',
-    category: 'Commercial Agreements',
+    label: 'Memorandum of understanding (MoU)',
+    category: 'Commercial agreements',
     description: 'Collaboration framework clearly separating non-binding goals from binding confidentiality/IP.',
     requiredFields: [
       { key: 'party_a', label: 'First party name', placeholder: 'e.g. Civic Innovation Hub' },
@@ -257,8 +257,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'privacy_policy',
-    label: 'NDPA-Aligned Privacy Policy Draft',
-    category: 'Privacy & Policies',
+    label: 'NDPA-aligned privacy policy draft',
+    category: 'Privacy & policies',
     description: 'Structured draft aligned with the Nigeria Data Protection Act (NDPA 2023).',
     requiredFields: [
       { key: 'organization_name', label: 'Organization legal name', placeholder: 'e.g. PayBridge Nigeria Ltd' },
@@ -274,8 +274,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'terms_and_conditions',
-    label: 'Website / Platform Terms & Conditions',
-    category: 'Privacy & Policies',
+    label: 'Website / platform terms & conditions',
+    category: 'Privacy & policies',
     description: 'Digital service Terms covering acceptable use, consumer disclosures, IP, and dispute resolution.',
     requiredFields: [
       { key: 'business_name', label: 'Business / platform name', placeholder: 'e.g. MarketSquare NG' },
@@ -290,8 +290,8 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
   },
   {
     value: 'data_processing_agreement',
-    label: 'Data Processing Agreement (DPA)',
-    category: 'Privacy & Policies',
+    label: 'Data processing agreement (DPA)',
+    category: 'Privacy & policies',
     description: 'Controller-Processor contract covering instructions, breach notice, sub-processors, and transfers.',
     requiredFields: [
       { key: 'controller_name', label: 'Data Controller name', placeholder: 'e.g. Anchor Health Ltd' },
@@ -309,9 +309,9 @@ const TEMPLATE_CATALOG: TemplateDefinition[] = [
 
 const CATEGORIES: TemplateCategory[] = [
   'Correspondence',
-  'Formal Letters',
-  'Commercial Agreements',
-  'Privacy & Policies',
+  'Formal letters',
+  'Commercial agreements',
+  'Privacy & policies',
 ]
 
 type SavedGeneratedDoc = {
@@ -503,7 +503,7 @@ function DraftingPageContent() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           Document generator
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -519,14 +519,14 @@ function DraftingPageContent() {
         <aside className="min-w-0 space-y-4">
           <div className="rounded-lg border border-ink/10 bg-white">
             <div className="border-b border-ink/10 px-4 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+ <p className="font-mono text-[10px] text-ink-400">
                 Templates (16)
               </p>
             </div>
             <div className="max-h-64 divide-y divide-ink/10 overflow-y-auto xl:max-h-[34rem]">
               {CATEGORIES.map((category) => (
                 <div key={category} className="py-2">
-                  <p className="px-4 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-brass-600">
+ <p className="px-4 py-1 font-mono text-[10px] text-brass-600">
                     {category}
                   </p>
                   {TEMPLATE_CATALOG.filter((t) => t.category === category).map((option) => {
@@ -570,7 +570,7 @@ function DraftingPageContent() {
           <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                   {activeTemplate.category}
                 </p>
                 <h2 className="mt-0.5 font-display text-xl font-medium text-ink">{activeTemplate.label}</h2>
@@ -630,7 +630,7 @@ function DraftingPageContent() {
             </label>
 
             <div className="rounded-md border border-ink/10 bg-[#F8F7F4] p-3.5">
-              <p className="mb-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="mb-1.5 font-mono text-[10px] text-brass-600">
                 Clause structure notes
               </p>
               <ul className="space-y-1 text-xs leading-5 text-ink-400">
@@ -649,7 +649,7 @@ function DraftingPageContent() {
                   className="rounded border-ink/25 text-ink focus:ring-brass"
                 />
                 <Bookmark size={13} className="text-brass-600" />
-                <span>Save generated document to Drafts Library</span>
+                <span>Save generated document to drafts library</span>
               </label>
 
               <label className="flex items-start gap-2 text-xs leading-5 text-ink-400">
@@ -684,7 +684,7 @@ function DraftingPageContent() {
                   </h2>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${getDraftReviewBadge(activeReviewStatus).badgeClass}`}
+ className={`rounded border px-2 py-0.5 font-mono text-[10px] ${getDraftReviewBadge(activeReviewStatus).badgeClass}`}
                     >
                       {getDraftReviewBadge(activeReviewStatus).label}
                     </span>
@@ -774,11 +774,11 @@ function DraftingPageContent() {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium text-ink">{item.title}</p>
-                        <span className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${badge.badgeClass}`}>
+ <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${badge.badgeClass}`}>
                           {badge.label}
                         </span>
                       </div>
-                      <p className="mt-0.5 font-mono text-[10px] uppercase text-ink-400">
+ <p className="mt-0.5 font-mono text-[10px] text-ink-400">
                         {item.template_type.replace(/_/g, ' ')}, {new Date(item.created_at).toLocaleDateString()}
                       </p>
                     </div>

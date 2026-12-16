@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
+import { EditorialBanner } from '@/components/EditorialBanner'
 import { getConstitution, type LegalSearchResult } from '@/lib/api-client'
 import { formatLegalText } from '@/lib/legal-text-formatting'
 
@@ -61,17 +62,13 @@ export default function ConstitutionPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
-      <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-          Primary constitutional text
-        </p>
-        <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-          Read the 1999 Constitution directly.
-        </h1>
-        <p className="mt-1 max-w-2xl text-sm text-ink-400">
-          Browse verified chapters and check the exact wording without guesswork.
-        </p>
-      </header>
+      <EditorialBanner
+        imageKey="courthouseStone"
+        eyebrow="Primary constitutional text"
+        title="Read the 1999 Constitution directly."
+        subtitle="Browse verified chapters and check the exact wording without guesswork."
+        priority
+      />
 
       <div className="relative mb-6">
         <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
@@ -119,7 +116,7 @@ export default function ConstitutionPage() {
                 <div className="space-y-5 border-t border-ink/10 bg-[#F8F7F4]/60 px-5 py-5">
                   {chapterPassages.map((passage) => (
                     <article key={passage.chunk_id} className="space-y-3">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-ink-400">
+ <p className="font-mono text-[10px] text-ink-400">
                         Verified transcription, wording preserved
                       </p>
                       <div className="space-y-3 text-sm">

@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -18,6 +19,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { LegalFactOfTheDay } from '@/components/LegalFactOfTheDay'
+import { LEGAL_IMAGES } from '@/lib/legal-images'
 
 export interface DashboardActivitySnapshot {
   conversations: { id: string; title: string | null; updated_at: string }[]
@@ -95,131 +97,118 @@ export default function DashboardOverview({
   return (
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       {/* Header + Quick Ask */}
-      <header className="mb-7 border-b border-ink/10 pb-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
-              Overview
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
-              {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
-            </h1>
-            <p className="mt-1 text-sm text-ink-400">
-              Ask a question, review a document, or pick up right where you left off.
-            </p>
-          </div>
-          <Link
-            href="/dashboard/rights"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-seal hover:underline"
-          >
-            <AlertTriangle size={13} />
-            Arrest or urgent detention rights
-          </Link>
-        </div>
-
-        <form onSubmit={handleQuickAsk} className="mt-5 flex flex-col gap-2.5 sm:flex-row">
-          <label htmlFor="overview-quick-ask" className="sr-only">
-            Ask a legal question
-          </label>
-          <input
-            id="overview-quick-ask"
-            value={quickPrompt}
-            onChange={(e) => setQuickPrompt(e.target.value)}
-            maxLength={500}
-            placeholder="Ask a question about Nigerian law"
-            className="min-h-10 flex-1 rounded-md border border-ink/15 bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-600"
-          >
-            Get Cited Answer <ArrowRight size={14} />
-          </button>
-        </form>
-
-        <div className="mt-3 flex flex-wrap gap-2">
-          {STARTING_QUESTIONS.map((q) => (
+      <header className="relative mb-7 overflow-hidden rounded-lg border border-ink/15 bg-ink p-5 text-white sm:p-6">
+        <Image
+          src={LEGAL_IMAGES.courthouseColumns.src}
+          alt={LEGAL_IMAGES.courthouseColumns.alt}
+          fill
+          priority
+          quality={75}
+          sizes="(max-width: 1280px) 100vw, 1152px"
+          className="object-cover object-center opacity-30"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-ink/95 via-ink/85 to-ink/60"
+        />
+        <div className="relative z-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+ <p className="font-mono text-[11px] text-brass-400">
+                Overview
+              </p>
+              <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-white sm:text-3xl">
+                {firstName ? `Welcome back, ${firstName}` : 'Welcome back'}
+              </h1>
+              <p className="mt-1 text-sm text-paper/80">
+                Ask a question, review a document, or pick up right where you left off.
+              </p>
+            </div>
             <Link
-              key={q}
-              href={`/dashboard/ask?prompt=${encodeURIComponent(q)}`}
-              className="rounded border border-ink/10 bg-white px-2.5 py-1 text-xs text-ink-400 transition-colors hover:border-brass/50 hover:text-ink"
+              href="/dashboard/rights"
+              className="inline-flex items-center gap-1.5 rounded-md border border-paper/20 bg-white/10 px-2.5 py-1 text-xs font-medium text-paper transition-colors hover:bg-white/20"
             >
-              {q}
+              <AlertTriangle size={13} className="shrink-0 text-brass-400" />
+              Arrest or urgent detention rights
             </Link>
-          ))}
+          </div>
+
+          <form onSubmit={handleQuickAsk} className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+            <label htmlFor="overview-quick-ask" className="sr-only">
+              Ask a legal question
+            </label>
+            <input
+              id="overview-quick-ask"
+              value={quickPrompt}
+              onChange={(e) => setQuickPrompt(e.target.value)}
+              maxLength={500}
+              placeholder="Ask a question about Nigerian law"
+              className="min-h-10 flex-1 rounded-md border border-white/20 bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-brass px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-brass-400"
+            >
+              Get cited answer <ArrowRight size={14} />
+            </button>
+          </form>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            {STARTING_QUESTIONS.map((q) => (
+              <Link
+                key={q}
+                href={`/dashboard/ask?prompt=${encodeURIComponent(q)}`}
+                className="rounded border border-paper/20 bg-white/10 px-2.5 py-1 text-xs text-paper/90 transition-colors hover:border-brass-400 hover:bg-white/15 hover:text-white"
+              >
+                {q}
+              </Link>
+            ))}
+          </div>
         </div>
       </header>
 
-      {/* Main 2-column executive workspace */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)]">
-        {/* Left Ledger */}
-        <div className="min-w-0 space-y-6">
-          {/* Active Matters & Upcoming Deadlines */}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-ink/10 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink/10 px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-medium text-ink">
-                <BriefcaseBusiness size={16} className="shrink-0 text-brass-600" />
-                <span>Active matters &amp; upcoming deadlines</span>
-              </h2>
-              <Link href="/dashboard/matters" className="shrink-0 font-mono text-[11px] text-brass-600 hover:text-ink">
-                View all
-              </Link>
-            </div>
-            {visibleMatters.length === 0 && visibleTasks.length === 0 ? (
-              <p className="px-4 py-5 text-sm text-ink-400 sm:px-5">
-                Keep tasks and court dates out of scattered notes.{' '}
-                <Link href="/dashboard/matters" className="font-medium text-brass-600 hover:underline">
-                  Start your first matter
-                </Link>
-              </p>
-            ) : (
-              <div className="divide-y divide-ink/10">
-                {visibleMatters.map((matter) => (
-                  <Link
-                    key={matter.id}
-                    href="/dashboard/matters"
-                    className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5"
-                  >
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{matter.title}</span>
-                    <span className="shrink-0 font-mono text-[11px] text-ink-400">
-                      {matter.practice_area || 'General'}
-                    </span>
-                  </Link>
-                ))}
-                {visibleTasks.map((task) => (
-                  <Link
-                    key={task.id}
-                    href="/dashboard/matters"
-                    className="flex items-center justify-between gap-3 bg-paper/30 px-4 py-2.5 text-xs text-ink transition-colors hover:bg-paper/60 sm:px-5"
-                  >
-                    <span className="flex min-w-0 flex-1 items-center gap-2">
-                      <CalendarClock size={13} className="shrink-0 text-brass-600" />
-                      <span className="min-w-0 truncate">{task.title}</span>
-                    </span>
-                    <span className="shrink-0 font-mono text-[11px] text-seal">
-                      Due {formatShortDate(task.due_date)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
+      {/* Balanced 3-band workspace */}
+      <div className="space-y-6">
+        {/* Band 1: Primary Work (Conversations + Matters & Deadlines) */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Conversations */}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-ink/10 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink/10 px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-medium text-ink">
-                <MessageSquareText size={16} className="shrink-0 text-brass-600" />
-                <span>Conversations</span>
-              </h2>
-              <Link href="/dashboard/ask" className="shrink-0 font-mono text-[11px] text-brass-600 hover:text-ink">
-                Open assistant
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-ink/10 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink/10 px-4 py-3.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-paper text-brass-600">
+                  <MessageSquareText size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-base font-medium leading-tight text-ink">
+                    Conversations
+                  </h2>
+                  <p className="text-xs text-ink-400">
+                    Resume a thread or rename it for later
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/ask"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-brass-600 transition-colors hover:text-ink"
+              >
+                Open assistant <ArrowRight size={12} />
               </Link>
             </div>
+
             {conversations.length === 0 ? (
-              <p className="px-4 py-5 text-sm text-ink-400 sm:px-5">
-                No conversations yet. Ask a question above to begin.
-              </p>
+              <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                <p className="text-sm leading-6 text-ink-400">
+                  No conversations yet. Ask a legal question above or start a fresh thread in the assistant.
+                </p>
+                <div>
+                  <Link
+                    href="/dashboard/ask"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    Start a conversation <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
             ) : (
               <ul className="divide-y divide-ink/10">
                 {conversations.map((conv) => {
@@ -229,7 +218,10 @@ export default function DashboardOverview({
                       : 'Legal inquiry'
                   const isEditing = editingConvId === conv.id
                   return (
-                    <li key={conv.id} className="flex items-center justify-between gap-2 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5">
+                    <li
+                      key={conv.id}
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5"
+                    >
                       {isEditing ? (
                         <form
                           onSubmit={(e) => {
@@ -267,12 +259,12 @@ export default function DashboardOverview({
                         <>
                           <Link
                             href={`/dashboard/ask?conversation=${encodeURIComponent(conv.id)}`}
-                            className="min-w-0 flex-1 truncate font-medium text-ink"
+                            className="min-w-0 flex-1 truncate font-medium text-ink hover:text-brass-600"
                           >
                             {displayTitle}
                           </Link>
                           <div className="flex shrink-0 items-center gap-2">
-                            <span className="font-mono text-[11px] text-ink-400">
+                            <span className="rounded bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-400">
                               {formatShortDate(conv.updated_at)}
                             </span>
                             <button
@@ -296,34 +288,139 @@ export default function DashboardOverview({
             )}
           </section>
 
+          {/* Matters & Deadlines */}
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-ink/10 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink/10 px-4 py-3.5 sm:px-5">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-paper text-brass-600">
+                  <BriefcaseBusiness size={16} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="font-display text-base font-medium leading-tight text-ink">
+                    Matters &amp; deadlines
+                  </h2>
+                  <p className="text-xs text-ink-400">
+                    Active cases and upcoming due dates
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/dashboard/matters"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-brass-600 transition-colors hover:text-ink"
+              >
+                View all <ArrowRight size={12} />
+              </Link>
+            </div>
+
+            {visibleMatters.length === 0 && visibleTasks.length === 0 ? (
+              <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                <p className="text-sm leading-6 text-ink-400">
+                  Keep tasks, notes, and court dates organized in one private place instead of scattered notes.
+                </p>
+                <div>
+                  <Link
+                    href="/dashboard/matters"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    Start a matter <ArrowRight size={13} />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-ink/10">
+                {visibleMatters.length > 0 && (
+                  <>
+ <p className="bg-paper/45 px-4 py-1.5 font-mono text-[10px] text-ink-400 sm:px-5">
+                      Active matters
+                    </p>
+                    {visibleMatters.map((matter) => (
+                      <Link
+                        key={matter.id}
+                        href="/dashboard/matters"
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5"
+                      >
+                        <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                          {matter.title}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-paper px-2.5 py-0.5 font-mono text-[10px] text-ink-600">
+                          {matter.practice_area || 'General'}
+                        </span>
+                      </Link>
+                    ))}
+                  </>
+                )}
+
+                {visibleTasks.length > 0 && (
+                  <>
+ <p className="bg-paper/45 px-4 py-1.5 font-mono text-[10px] text-ink-400 sm:px-5">
+                      Upcoming deadlines
+                    </p>
+                    {visibleTasks.map((task) => (
+                      <Link
+                        key={task.id}
+                        href="/dashboard/matters"
+                        className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5"
+                      >
+                        <span className="flex min-w-0 flex-1 items-center gap-2">
+                          <CalendarClock size={14} className="shrink-0 text-brass-600" />
+                          <span className="min-w-0 truncate font-medium text-ink">{task.title}</span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-seal/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-seal">
+                          Due {formatShortDate(task.due_date)}
+                        </span>
+                      </Link>
+                    ))}
+                  </>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Band 2: Workspace Utilities (Documents + Saved Research + Notifications) */}
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           {/* Documents */}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-ink/10 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink/10 px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-medium text-ink">
-                <FileText size={16} className="shrink-0 text-brass-600" />
-                <span>Documents</span>
-              </h2>
-              <Link href="/dashboard/documents" className="shrink-0 font-mono text-[11px] text-brass-600 hover:text-ink">
-                Document workspace
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-ink/10 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink/10 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-paper text-brass-600">
+                  <FileText size={15} />
+                </span>
+                <h2 className="font-display text-base font-medium text-ink">Documents</h2>
+              </div>
+              <Link
+                href="/dashboard/documents"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-brass-600 transition-colors hover:text-ink"
+              >
+                Workspace <ArrowRight size={12} />
               </Link>
             </div>
             {visibleDocuments.length === 0 ? (
-              <p className="px-4 py-5 text-sm text-ink-400 sm:px-5">
-                Have a contract or letter to review?{' '}
-                <Link href="/dashboard/documents" className="font-medium text-brass-600 hover:underline">
-                  Upload a PDF, DOCX, TXT, or scan
-                </Link>
-              </p>
+              <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                <p className="text-xs leading-5 text-ink-400">
+                  Review contracts, notices, or scans for hidden clauses and risks.
+                </p>
+                <div>
+                  <Link
+                    href="/dashboard/documents"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    Upload document <ArrowRight size={12} />
+                  </Link>
+                </div>
+              </div>
             ) : (
               <ul className="divide-y divide-ink/10">
                 {visibleDocuments.map((doc) => (
                   <li key={doc.id}>
                     <Link
                       href="/dashboard/documents"
-                      className="flex items-center justify-between gap-3 px-4 py-3 text-sm transition-colors hover:bg-paper/40 sm:px-5"
+                      className="flex items-center justify-between gap-3 px-4 py-3 text-xs transition-colors hover:bg-paper/40 sm:px-5"
                     >
-                      <span className="min-w-0 flex-1 truncate font-medium text-ink">{doc.original_filename}</span>
-                      <span className="shrink-0 rounded bg-paper px-2 py-0.5 font-mono text-[10px] uppercase text-ink-400">
+                      <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                        {doc.original_filename}
+                      </span>
+ <span className="shrink-0 rounded bg-paper px-2 py-0.5 font-mono text-[10px] text-ink-400">
                         {doc.processing_status}
                       </span>
                     </Link>
@@ -332,57 +429,37 @@ export default function DashboardOverview({
               </ul>
             )}
           </section>
-        </div>
 
-        {/* Right Rail */}
-        <div className="min-w-0 space-y-6">
-          {/* Unread Notifications */}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-ink/10 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink/10 px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-medium text-ink">
-                <Bell size={16} className="shrink-0 text-brass-600" />
-                <span>Notifications</span>
-              </h2>
-              <Link href="/dashboard/notifications" className="shrink-0 font-mono text-[11px] text-brass-600 hover:text-ink">
-                Inbox
-              </Link>
-            </div>
-            {visibleNotifications.length === 0 ? (
-              <p className="px-4 py-4 text-xs text-ink-400 sm:px-5">
-                No unread alerts. Synchronize task and compliance reminders from Notifications.
-              </p>
-            ) : (
-              <ul className="divide-y divide-ink/10">
-                {visibleNotifications.map((notif) => (
-                  <li key={notif.id}>
-                    <Link
-                      href={notif.link_href || '/dashboard/notifications'}
-                      className="block px-4 py-3 text-xs transition-colors hover:bg-paper/40 sm:px-5"
-                    >
-                      <p className="min-w-0 font-medium text-ink">{notif.title}</p>
-                      {notif.body && <p className="mt-0.5 min-w-0 truncate text-ink-400">{notif.body}</p>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          {/* Saved Searches */}
-          <section className="min-w-0 overflow-hidden rounded-lg border border-ink/10 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-ink/10 px-4 py-3 sm:px-5 sm:py-3.5">
-              <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-medium text-ink">
-                <Bookmark size={16} className="shrink-0 text-brass-600" />
-                <span>Saved research</span>
-              </h2>
-              <Link href="/dashboard/search" className="shrink-0 font-mono text-[11px] text-brass-600 hover:text-ink">
-                Search
+          {/* Saved Research */}
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-ink/10 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink/10 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-paper text-brass-600">
+                  <Bookmark size={15} />
+                </span>
+                <h2 className="font-display text-base font-medium text-ink">Saved research</h2>
+              </div>
+              <Link
+                href="/dashboard/search"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-brass-600 transition-colors hover:text-ink"
+              >
+                Search <ArrowRight size={12} />
               </Link>
             </div>
             {visibleSavedSearches.length === 0 ? (
-              <p className="px-4 py-4 text-xs text-ink-400 sm:px-5">
-                No saved statutory queries yet.
-              </p>
+              <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                <p className="text-xs leading-5 text-ink-400">
+                  Bookmark Nigerian statutes and sections you reference often.
+                </p>
+                <div>
+                  <Link
+                    href="/dashboard/search"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    Search Nigerian law <ArrowRight size={12} />
+                  </Link>
+                </div>
+              </div>
             ) : (
               <ul className="divide-y divide-ink/10">
                 {visibleSavedSearches.map((saved) => (
@@ -391,7 +468,9 @@ export default function DashboardOverview({
                       href={`/dashboard/search?q=${encodeURIComponent(saved.query)}`}
                       className="flex items-center justify-between gap-2 px-4 py-3 text-xs transition-colors hover:bg-paper/40 sm:px-5"
                     >
-                      <span className="min-w-0 flex-1 truncate font-medium text-ink">{saved.title || saved.query}</span>
+                      <span className="min-w-0 flex-1 truncate font-medium text-ink">
+                        {saved.title || saved.query}
+                      </span>
                       <span className="shrink-0 font-mono text-[10px] text-ink-400">
                         {formatShortDate(saved.created_at)}
                       </span>
@@ -402,9 +481,58 @@ export default function DashboardOverview({
             )}
           </section>
 
-          {/* Statutory Note */}
-          <LegalFactOfTheDay />
+          {/* Unread Notifications */}
+          <section className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-ink/10 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-ink/10 px-4 py-3 sm:px-5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-paper text-brass-600">
+                  <Bell size={15} />
+                </span>
+                <h2 className="font-display text-base font-medium text-ink">Notifications</h2>
+              </div>
+              <Link
+                href="/dashboard/notifications"
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-brass-600 transition-colors hover:text-ink"
+              >
+                Inbox <ArrowRight size={12} />
+              </Link>
+            </div>
+            {visibleNotifications.length === 0 ? (
+              <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-5">
+                <p className="text-xs leading-5 text-ink-400">
+                  You are caught up. Sync task and compliance reminders anytime.
+                </p>
+                <div>
+                  <Link
+                    href="/dashboard/notifications"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                  >
+                    Open inbox <ArrowRight size={12} />
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <ul className="divide-y divide-ink/10">
+                {visibleNotifications.map((notif) => (
+                  <li key={notif.id}>
+                    <Link
+                      href={notif.link_href || '/dashboard/notifications'}
+                      className="block px-4 py-3 text-xs transition-colors hover:bg-paper/40 sm:px-5"
+                    >
+                      <p className="min-w-0 font-medium text-ink">{notif.title}</p>
+                      {notif.body && (
+                        <p className="mt-0.5 min-w-0 truncate text-ink-400">{notif.body}</p>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
+
+        {/* Band 3: Full-Width Constitutional Reference */}
+        <LegalFactOfTheDay />
       </div>
 
       <footer className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink-400">

@@ -5,15 +5,14 @@
  */
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
-import OpenAI from 'openai'
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import pdfParse from 'pdf-parse'
 import { splitConstitutionSections } from './constitution-structure.mjs'
 import { EMBEDDING_BATCH_SIZE, splitTextWithOverlap } from './chunking.mjs'
+import { createCorpusEmbedder, DEFAULT_OPENROUTER_EMBEDDING_MODEL } from './openrouter-embeddings.js'
 
-const EMBEDDING_MODEL = 'text-embedding-3-small'
 const DEFAULT_CORPUS_DIR = join(process.cwd(), '..', '..', 'legal corpus')
 
 // Common structural heading patterns in Nigerian legislation. Real structural
@@ -146,36 +145,16 @@ function splitIntoChunks(text: string): string[] {
   return splitTextWithOverlap(text)
 }
 
-async function embedBatchWithRetry(
-  openai: OpenAI,
-  inputs: string[],
-  maxRetries = 2,
-): Promise<number[][]> {
-  let attempt = 0
-  while (true) {
-    try {
-      const response = await openai.embeddings.create({
-        model: EMBEDDING_MODEL,
-        input: inputs,
-      })
-      return response.data.map((item) => item.embedding)
-    } catch (error) {
-      attempt += 1
-      if (attempt > maxRetries) throw error
-      const delayMs = 500 * (2 ** (attempt - 1))
-      console.warn(`  Embedding batch failed (attempt ${attempt}/${maxRetries}); retrying in ${delayMs}ms...`)
-      await new Promise((resolve) => setTimeout(resolve, delayMs))
-    }
-  }
-}
-
 async function main() {
   const corpusDir = process.env.CORPUS_DIR ?? DEFAULT_CORPUS_DIR
   const supabase = createClient(requireSupabaseUrl(), requireEnv('SUPABASE_SERVICE_ROLE_KEY'))
   const skipEmbeddings = process.env.SKIP_EMBEDDINGS === 'true'
-  const openaiKey = skipEmbeddings ? undefined : requireEnv('OPENAI_API_KEY')
-  const openai = openaiKey ? new OpenAI({ apiKey: openaiKey }) : null
-  if (skipEmbeddings) console.log('SKIP_EMBEDDINGS=true: storing text chunks without vector embeddings.')
+  const embedder = skipEmbeddings ? null : createCorpusEmbedder(process.env)
+  if (skipEmbeddings) {
+    console.log('SKIP_EMBEDDINGS=true: storing text chunks without vector embeddings.')
+  } else if (embedder) {
+    console.log(`Using ${embedder.provider} embeddings (${embedder.model}).`)
+  }
   const files = (await readdir(corpusDir)).filter((file) => file.toLowerCase().endsWith('.pdf'))
   const skippedFiles: string[] = []
 
@@ -297,10 +276,10 @@ async function main() {
 
       const chunks = splitIntoChunks(structSection.text)
       const chunkEmbeddings: Array<number[] | null> = new Array(chunks.length).fill(null)
-      if (openai) {
+      if (embedder) {
         for (let start = 0; start < chunks.length; start += EMBEDDING_BATCH_SIZE) {
           const batch = chunks.slice(start, start + EMBEDDING_BATCH_SIZE)
-          const vectors = await embedBatchWithRetry(openai, batch)
+          const vectors = await embedder.embedBatch(batch)
           for (let offset = 0; offset < vectors.length; offset += 1) {
             chunkEmbeddings[start + offset] = vectors[offset]
           }
@@ -313,7 +292,7 @@ async function main() {
           chunk_index: index,
           text: chunks[index],
           embedding: chunkEmbeddings[index],
-          embedding_model: EMBEDDING_MODEL,
+          embedding_model: embedder?.model ?? DEFAULT_OPENROUTER_EMBEDDING_MODEL,
         })
         if (chunkError) throw chunkError
         totalChunks++

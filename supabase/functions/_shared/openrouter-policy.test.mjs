@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildChatBody,
   buildEmbeddingBody,
+  buildVisionOcrBody,
   describePolicyFailure,
   PROVIDER_DATA_POLICY,
 } from './openrouter-policy.mjs'
@@ -37,6 +38,21 @@ test('embedding body always carries the strict provider policy', () => {
   const body = buildEmbeddingBody('openai/text-embedding-3-small', ['a', 'b'])
   assert.deepEqual(body.provider, { zdr: true, data_collection: 'deny' })
   assert.deepEqual(body.input, ['a', 'b'])
+})
+
+test('vision OCR body locks strict ZDR provider policy and multimodal image URL', () => {
+  const body = buildVisionOcrBody('openai/gpt-4.1-mini', 'data:image/png;base64,abc', 'Extract text', 2048)
+  assert.equal(body.model, 'openai/gpt-4.1-mini')
+  assert.equal(body.max_tokens, 2048)
+  assert.equal(body.temperature, 0)
+  assert.deepEqual(body.provider, { zdr: true, data_collection: 'deny' })
+  assert.deepEqual(body.messages[0].content[1], {
+    type: 'image_url',
+    image_url: { url: 'data:image/png;base64,abc' },
+  })
+  body.provider.zdr = false
+  const next = buildVisionOcrBody('openai/gpt-4.1-mini', 'data:image/png;base64,abc', 'Extract text')
+  assert.equal(next.provider.zdr, true)
 })
 
 test('callers cannot weaken the policy by mutating a returned body', () => {

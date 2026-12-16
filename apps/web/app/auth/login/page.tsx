@@ -118,7 +118,7 @@ function LoginForm() {
 
       <div className="my-5 flex items-center gap-3">
         <div className="h-px flex-1 bg-ink/10" />
-        <span className="font-mono text-[11px] uppercase text-ink-400">or</span>
+ <span className="font-mono text-[11px] text-ink-400">or</span>
         <div className="h-px flex-1 bg-ink/10" />
       </div>
 

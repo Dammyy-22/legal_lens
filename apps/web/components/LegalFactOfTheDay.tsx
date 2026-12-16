@@ -44,7 +44,7 @@ export function LegalFactOfTheDay() {
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
             Nigerian law
           </p>
           <h2 id="legal-fact-heading" className="mt-0.5 font-display text-lg font-medium text-ink">

@@ -9,7 +9,10 @@ export const DATA_CLASSES = Object.freeze({
 })
 
 export const DEFAULT_OPENROUTER_MODEL = 'openai/gpt-4.1-mini'
-export const DEFAULT_OPENROUTER_FALLBACK_MODEL = 'anthropic/claude-haiku-5.5'
+export const DEFAULT_OPENROUTER_FAST_MODEL = 'openai/gpt-4.1-nano'
+export const DEFAULT_OPENROUTER_VISION_MODEL = DEFAULT_OPENROUTER_MODEL
+export const DEFAULT_OPENROUTER_FALLBACK_MODEL = 'anthropic/claude-haiku-4.5'
+export const DEFAULT_OPENROUTER_SECONDARY_FALLBACK_MODEL = 'google/gemini-2.5-flash'
 export const DEFAULT_EMBEDDING_MODEL = 'openai/text-embedding-3-small'
 
 export const DEFAULT_GROQ_GUARD_MODEL = 'meta-llama/llama-prompt-guard-2-86m'
@@ -105,9 +108,10 @@ const MODEL_PRICING_PER_MILLION = Object.freeze({
   'openai/gpt-4.1': { input: 2.0, output: 8.0 },
   'openai/gpt-4.1-nano': { input: 0.1, output: 0.4 },
   'openai/gpt-4o-mini': { input: 0.15, output: 0.6 },
-  'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5 },
+  'anthropic/claude-haiku-4.5': { input: 1.0, output: 5.0 },
   'anthropic/claude-4.6-sonnet': { input: 3.0, output: 15.0 },
   'anthropic/claude-4.5-sonnet': { input: 3.0, output: 15.0 },
+  'google/gemini-2.5-flash': { input: 0.15, output: 0.6 },
   'google/gemini-2.5-pro-preview-06-05': { input: 1.25, output: 10.0 },
   'openai/text-embedding-3-small': { input: 0.02, output: 0 },
   'text-embedding-3-small': { input: 0.02, output: 0 },
@@ -147,24 +151,49 @@ export function isComplexLegalQuestion(question) {
 }
 
 export function resolveModelRoute(task, dataClass, env = {}) {
+  if (dataClass === DATA_CLASSES.D_SECRET) {
+    return {
+      provider: null,
+      model: null,
+      fallbackModel: null,
+      emergencyGroqModel: null,
+    }
+  }
+
   const groqZdrConfirmed = String(env?.GROQ_ZDR_CONFIRMED ?? '').trim().toLowerCase() === 'true'
   const groqAllowed = canUseGroq(dataClass, groqZdrConfirmed)
   const primaryOr = env?.OPENROUTER_MODEL?.trim() || DEFAULT_OPENROUTER_MODEL
+  const fastOr = env?.OPENROUTER_FAST_MODEL?.trim() || DEFAULT_OPENROUTER_FAST_MODEL
+  const visionOr = env?.OPENROUTER_VISION_MODEL?.trim() || primaryOr
   const fallbackOr = env?.OPENROUTER_FALLBACK_MODEL?.trim() || DEFAULT_OPENROUTER_FALLBACK_MODEL
 
   switch (task) {
     case 'prompt_guard':
       return {
-        provider: groqAllowed ? 'groq' : null,
-        model: groqAllowed ? (env?.GROQ_GUARD_MODEL?.trim() || DEFAULT_GROQ_GUARD_MODEL) : null,
-        fallbackModel: null,
-        emergencyGroqModel: null,
+        provider: 'openrouter',
+        model: env?.OPENROUTER_GUARD_MODEL?.trim() || fastOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: groqAllowed ? (env?.GROQ_GUARD_MODEL?.trim() || DEFAULT_GROQ_GUARD_MODEL) : null,
       }
     case 'query_rewrite':
       return {
-        provider: groqAllowed ? 'groq' : null,
-        model: groqAllowed ? (env?.GROQ_FAST_MODEL?.trim() || DEFAULT_GROQ_FAST_MODEL) : null,
-        fallbackModel: null,
+        provider: 'openrouter',
+        model: fastOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: groqAllowed ? (env?.GROQ_FAST_MODEL?.trim() || DEFAULT_GROQ_FAST_MODEL) : null,
+      }
+    case 'conversation_title':
+      return {
+        provider: 'openrouter',
+        model: fastOr,
+        fallbackModel: fallbackOr,
+        emergencyGroqModel: groqAllowed ? (env?.GROQ_FAST_MODEL?.trim() || DEFAULT_GROQ_FAST_MODEL) : null,
+      }
+    case 'vision_ocr':
+      return {
+        provider: 'openrouter',
+        model: visionOr,
+        fallbackModel: fallbackOr,
         emergencyGroqModel: null,
       }
     case 'legal_qa_complex':

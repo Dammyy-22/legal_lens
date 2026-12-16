@@ -337,7 +337,7 @@ export default function LawyersPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-7 px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           Lawyer directory
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -374,7 +374,7 @@ export default function LawyersPage() {
 
       <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
         <div className="mb-4 border-b border-ink/10 pb-3">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
             Onboarded directory
           </p>
           <h2 className="mt-0.5 font-display text-lg font-medium text-ink">Verified Nigerian practitioners</h2>
@@ -396,7 +396,7 @@ export default function LawyersPage() {
             onChange={(event) => setDirectoryState(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
           >
-            <option value="">All States / FCT</option>
+            <option value="">All states / FCT</option>
             {STATES.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
@@ -406,7 +406,7 @@ export default function LawyersPage() {
             onChange={(event) => setDirectoryArea(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
           >
-            <option value="">All Practice Areas</option>
+            <option value="">All practice areas</option>
             {PRACTICE_AREAS.map((p) => (
               <option key={p.id} value={p.label}>{p.label}</option>
             ))}
@@ -432,7 +432,7 @@ export default function LawyersPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-base font-medium text-ink">{prof.full_name}</span>
-                    <span className="rounded bg-ink px-2 py-0.5 font-mono text-[9px] uppercase text-brass-400">
+ <span className="rounded bg-ink px-2 py-0.5 font-mono text-[9px] text-brass-400">
                       Verified
                     </span>
                   </div>
@@ -523,13 +523,13 @@ export default function LawyersPage() {
 
         {requests.length > 0 && (
           <div className="mt-5 border-t border-ink/10 pt-4">
-            <h3 className="font-mono text-[11px] uppercase tracking-widest text-brass-600">Your consultation requests</h3>
+ <h3 className="font-mono text-[11px] text-brass-600">Your consultation requests</h3>
             <ul className="mt-2 divide-y divide-ink/10">
               {requests.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                   <div>
                     <p className="font-medium text-ink">
-                      {r.preferred_date}, {r.preferred_mode}, <span className="uppercase">{r.status}</span>
+ {r.preferred_date}, {r.preferred_mode}, <span className="">{r.status}</span>
                     </p>
                     <p className="line-clamp-1 text-ink-400">{r.summary}</p>
                   </div>
@@ -665,7 +665,7 @@ export default function LawyersPage() {
 
         <div className="mt-6 grid grid-cols-1 gap-5 border-t border-ink/10 pt-5 md:grid-cols-2">
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass-600">Bring or prepare</h3>
+ <h3 className="mb-2 text-xs font-semibold text-brass-600">Bring or prepare</h3>
             <ul className="space-y-1.5 text-xs text-ink-400">
               {area.checklist.map((item) => (
                 <li key={item} className="flex gap-2">
@@ -676,7 +676,7 @@ export default function LawyersPage() {
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-brass-600">Questions to ask</h3>
+ <h3 className="mb-2 text-xs font-semibold text-brass-600">Questions to ask</h3>
             <ul className="list-inside list-disc space-y-1.5 text-xs text-ink-400">
               {area.questions.map((item) => (
                 <li key={item}>{item}</li>

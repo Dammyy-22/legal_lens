@@ -158,7 +158,7 @@ export default function AdminCorpusReview() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="flex items-center gap-1.5 font-mono text-[11px] text-brass-600">
           <ShieldCheck size={14} /> Administration
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -204,7 +204,7 @@ export default function AdminCorpusReview() {
                   </p>
                 </div>
               </div>
-              <span className="ml-3 shrink-0 rounded border border-seal/30 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wide text-seal">
+ <span className="ml-3 shrink-0 rounded border border-seal/30 px-2 py-0.5 font-mono text-[10px] text-seal">
                 Unverified
               </span>
             </button>
@@ -214,7 +214,7 @@ export default function AdminCorpusReview() {
                 {!sections[v.id] && <p className="text-sm text-ink-400">Loading sections...</p>}
                 {sections[v.id]?.map((s) => (
                   <div key={s.id} className="rounded-md border border-ink/10 bg-white p-4">
-                    <p className="mb-2 font-mono text-xs uppercase tracking-wide text-brass-600">
+ <p className="mb-2 font-mono text-xs text-brass-600">
                       {s.label}
                       {s.heading ? `: ${s.heading}` : ''}
                     </p>
@@ -226,7 +226,7 @@ export default function AdminCorpusReview() {
                 ))}
 
                 <div className="space-y-3">
-                  <label className="block font-mono text-xs uppercase tracking-wide text-ink-400">
+ <label className="block font-mono text-xs text-ink-400">
                     Reviewer notes
                   </label>
                   <textarea

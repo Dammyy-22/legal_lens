@@ -55,7 +55,7 @@ interface IntakeAreaConfig {
 const INTAKE_AREAS: IntakeAreaConfig[] = [
   {
     id: 'property',
-    label: 'Tenancy & Property',
+    label: 'Tenancy & property',
     matterPracticeArea: 'Tenancy / Property',
     lawyerAreaId: 'property',
     stages: [
@@ -81,7 +81,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'employment',
-    label: 'Employment & Labour',
+    label: 'Employment & labour',
     matterPracticeArea: 'Employment / Labour',
     lawyerAreaId: 'employment',
     stages: [
@@ -105,7 +105,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'criminal',
-    label: 'Police, Arrest & Criminal Matters',
+    label: 'Police, arrest & criminal matters',
     matterPracticeArea: 'Criminal / Rights',
     lawyerAreaId: 'criminal',
     stages: [
@@ -129,7 +129,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'consumer',
-    label: 'Consumer, Bank & Contract Disputes',
+    label: 'Consumer, bank & contract disputes',
     matterPracticeArea: 'Contract / Commercial',
     lawyerAreaId: 'consumer',
     stages: [
@@ -154,7 +154,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'data_protection',
-    label: 'Data Protection & Digital Rights',
+    label: 'Data protection & digital rights',
     matterPracticeArea: 'Regulatory / Compliance',
     lawyerAreaId: 'consumer',
     stages: [
@@ -178,7 +178,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'corporate',
-    label: 'Business, CAC & Agreements',
+    label: 'Business, CAC & agreements',
     matterPracticeArea: 'Corporate / Business',
     lawyerAreaId: 'consumer',
     stages: [
@@ -200,7 +200,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'family',
-    label: 'Family, Custody & Protection',
+    label: 'Family, custody & protection',
     matterPracticeArea: 'Family',
     lawyerAreaId: 'family',
     stages: [
@@ -222,7 +222,7 @@ const INTAKE_AREAS: IntakeAreaConfig[] = [
   },
   {
     id: 'other',
-    label: 'Other Nigerian Legal Issue',
+    label: 'Other Nigerian legal issue',
     matterPracticeArea: 'General',
     lawyerAreaId: 'other',
     stages: [
@@ -571,7 +571,7 @@ function IntakePageContent() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 border-b border-ink/10 pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
           Case intake
         </p>
         <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -701,7 +701,7 @@ function IntakePageContent() {
                 onClick={() => setStep(2)}
                 className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-600"
               >
-                Continue to Stage &amp; Dates <ArrowRight size={15} />
+                Continue to stage &amp; dates <ArrowRight size={15} />
               </button>
             </div>
           </div>
@@ -769,7 +769,7 @@ function IntakePageContent() {
                 onClick={() => setStep(3)}
                 className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-600"
               >
-                Continue to Facts &amp; Records <ArrowRight size={15} />
+                Continue to facts &amp; records <ArrowRight size={15} />
               </button>
             </div>
           </div>
@@ -870,7 +870,7 @@ function IntakePageContent() {
                 onClick={() => setStep(4)}
                 className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-600"
               >
-                Generate Case Brief <ArrowRight size={15} />
+                Generate case brief <ArrowRight size={15} />
               </button>
             </div>
           </div>
@@ -880,7 +880,7 @@ function IntakePageContent() {
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-3">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[10px] text-brass-600">
                   Ready for review
                 </p>
                 <h2 className="mt-0.5 font-display text-lg font-medium text-ink">{effectiveTitle}</h2>
@@ -923,21 +923,21 @@ function IntakePageContent() {
                 className="inline-flex items-center justify-center gap-2 rounded-md bg-ink px-4 py-2.5 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-50"
               >
                 {savingMatter ? <LoaderCircle size={14} className="animate-spin" /> : <BriefcaseBusiness size={14} />}
-                {createdMatterId ? 'Saved as Matter' : 'Save as Private Matter'}
+                {createdMatterId ? 'Saved as matter' : 'Save as private matter'}
               </button>
               <button
                 type="button"
                 onClick={handleSendToLawyers}
                 className="inline-flex items-center justify-center gap-2 rounded-md border border-brass bg-paper px-4 py-2.5 text-xs font-medium text-ink hover:bg-paper/70"
               >
-                <UserRoundSearch size={14} /> Send Brief to Lawyer Directory
+                <UserRoundSearch size={14} /> Send brief to lawyer directory
               </button>
               <button
                 type="button"
                 onClick={handleAskAssistant}
                 className="inline-flex items-center justify-center gap-2 rounded-md border border-ink/15 bg-white px-4 py-2.5 text-xs font-medium text-ink hover:bg-paper"
               >
-                <MessageCircleQuestion size={14} /> Ask AI Assistant
+                <MessageCircleQuestion size={14} /> Ask AI assistant
               </button>
             </div>
 

@@ -197,8 +197,8 @@ Deno.serve(async (request: Request) => {
       totalTokens += guard.usage.totalTokens
       await recordAiUsage(supabase, {
         feature: 'run_agent',
-        provider: 'groq',
-        model: Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
+        provider: guard.provider ?? 'openrouter',
+        model: guard.model || Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
         promptTokens: guard.usage.promptTokens,
         completionTokens: guard.usage.completionTokens,
         totalTokens: guard.usage.totalTokens,

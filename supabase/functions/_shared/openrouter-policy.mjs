@@ -32,6 +32,24 @@ export function buildEmbeddingBody(model, input) {
   }
 }
 
+export function buildVisionOcrBody(model, dataUrl, prompt, maxTokens = 4096) {
+  return {
+    model,
+    messages: [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: prompt },
+          { type: 'image_url', image_url: { url: dataUrl } },
+        ],
+      },
+    ],
+    max_tokens: maxTokens,
+    temperature: 0,
+    provider: { ...PROVIDER_DATA_POLICY },
+  }
+}
+
 // OpenRouter returns 404 when no endpoint satisfies the routing constraints.
 // Surfacing that distinctly makes a mis-chosen model easy to diagnose.
 export function describePolicyFailure(status, model) {

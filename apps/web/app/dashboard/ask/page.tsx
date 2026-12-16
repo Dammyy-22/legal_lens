@@ -447,7 +447,7 @@ function AskPageContent() {
     <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 md:py-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="font-mono text-[11px] text-brass-600">
             AI legal assistant
           </p>
           <h1 className="mt-1 font-display text-2xl font-medium tracking-[-0.025em] text-ink sm:text-3xl">
@@ -473,7 +473,7 @@ function AskPageContent() {
         {/* Left Thread Rail */}
         <aside aria-label="Recent conversations" className="order-2 min-w-0 rounded-lg border border-ink/10 bg-white xl:order-1">
           <div className="flex items-center justify-between border-b border-ink/10 px-4 py-3">
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+ <span className="font-mono text-[10px] text-ink-400">
               Threads
             </span>
             {supportsSaveColumn && (
@@ -630,7 +630,7 @@ function AskPageContent() {
                       key={turn.id}
                       className="rounded-lg border border-ink/15 bg-[#F2EFE8] px-4 py-3 text-sm leading-relaxed text-ink"
                     >
-                      <p className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+ <p className="mb-1 font-mono text-[10px] text-ink-400">
                         Question
                       </p>
                       <p className="whitespace-pre-line break-words">{turn.content}</p>
@@ -663,12 +663,12 @@ function AskPageContent() {
                   >
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-2.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <span className="font-mono text-[10px] text-brass-600">
                           LegalLens response
                         </span>
                         <span
                           title={badge.detail}
-                          className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase ${badgeStyle}`}
+ className={`rounded border px-2 py-0.5 font-mono text-[10px] ${badgeStyle}`}
                         >
                           {badge.label}
                         </span>
@@ -714,7 +714,7 @@ function AskPageContent() {
 
                     {turn.citations.length > 0 && (
                       <div className="mt-5 border-t border-ink/10 pt-4">
-                        <p className="mb-2.5 font-mono text-[10px] uppercase tracking-[0.14em] text-brass-600">
+ <p className="mb-2.5 font-mono text-[10px] text-brass-600">
                           Sources cited
                         </p>
                         <ul className="space-y-1.5 text-xs text-ink-400">
@@ -809,7 +809,7 @@ function AskPageContent() {
           <form onSubmit={handleSubmit} className="rounded-lg border border-ink/15 bg-white p-4 sm:p-5">
             <div className="mb-3 grid grid-cols-1 gap-3 border-b border-ink/10 pb-3 sm:grid-cols-2">
               <div>
-                <label htmlFor="assistant-mode" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+ <label htmlFor="assistant-mode" className="block font-mono text-[10px] text-ink-400">
                   Response format
                 </label>
                 <select
@@ -823,7 +823,7 @@ function AskPageContent() {
                 </select>
               </div>
               <div>
-                <label htmlFor="assistant-language" className="block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-400">
+ <label htmlFor="assistant-language" className="block font-mono text-[10px] text-ink-400">
                   Language
                 </label>
                 <select

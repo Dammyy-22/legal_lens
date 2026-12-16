@@ -107,7 +107,7 @@ export function QuickNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
         <div className="border-b border-ink-100 p-4 sm:p-5">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-brass-600">Workspace</p>
+ <p className="font-mono text-[10px] text-brass-600">Workspace</p>
               <h2 id="quick-navigation-title" className="mt-1 font-display text-xl font-medium">Where would you like to go?</h2>
             </div>
             <button
