@@ -1,4 +1,3 @@
-const SOURCE_BLOCK_RE = /(<source\b[\s\S]*?<\/source>)/gi
 const CITE_TAG_RE = /\[\[cite:[0-9a-f-]+\]\]/gi
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 
@@ -105,20 +104,68 @@ function redactPlainSegment(segment, state) {
   return working
 }
 
-export function redactTextPii(text, state = createRedactionState()) {
+// Linear-time scanner that preserves ONLY explicitly marked public statutory blocks
+// (<source ... scope="public" ...>...</source>). Private document blocks (<source ref="...">)
+// and any untagged text are always PII-redacted (fixes LL-CRIT-02 and quadratic backtracking).
+const PUBLIC_SOURCE_OPEN_RE = /<source\b[^>]*\bscope="public"[^>]*>/i
+
+function splitPreservingPublicSources(input) {
+  const segments = []
+  let cursor = 0
+  const lower = input.toLowerCase()
+  const closeTag = '</source>'
+
+  while (cursor < input.length) {
+    const nextOpen = lower.indexOf('<source', cursor)
+    if (nextOpen < 0) {
+      segments.push({ text: input.slice(cursor), isPublic: false })
+      break
+    }
+    const openEnd = input.indexOf('>', nextOpen)
+    if (openEnd < 0) {
+      segments.push({ text: input.slice(cursor), isPublic: false })
+      break
+    }
+    const openTag = input.slice(nextOpen, openEnd + 1)
+    if (!PUBLIC_SOURCE_OPEN_RE.test(openTag)) {
+      segments.push({ text: input.slice(cursor, openEnd + 1), isPublic: false })
+      cursor = openEnd + 1
+      continue
+    }
+    const closeIdx = lower.indexOf(closeTag, openEnd + 1)
+    if (closeIdx < 0) {
+      segments.push({ text: input.slice(cursor), isPublic: false })
+      break
+    }
+    if (nextOpen > cursor) {
+      segments.push({ text: input.slice(cursor, nextOpen), isPublic: false })
+    }
+    segments.push({ text: input.slice(nextOpen, closeIdx + closeTag.length), isPublic: true })
+    cursor = closeIdx + closeTag.length
+  }
+
+  return segments
+}
+
+export function redactTextPii(text, state = createRedactionState(), options = {}) {
   const input = String(text ?? '')
   if (!input) {
     return { text: '', replacements: state.replacements, count: state.replacements.length }
   }
 
-  const parts = input.split(SOURCE_BLOCK_RE)
-  const output = parts
-    .map((part) => {
-      if (part.startsWith('<source') && /<\/source>$/i.test(part)) {
-        return part
-      }
-      return redactPlainSegment(part, state)
-    })
+  const preservePublicSources = options?.preservePublicSources !== false
+  if (!preservePublicSources) {
+    const output = redactPlainSegment(input, state)
+    return {
+      text: output,
+      replacements: state.replacements,
+      count: state.replacements.length,
+    }
+  }
+
+  const segments = splitPreservingPublicSources(input)
+  const output = segments
+    .map((seg) => (seg.isPublic ? seg.text : redactPlainSegment(seg.text, state)))
     .join('')
 
   return {
@@ -128,12 +175,12 @@ export function redactTextPii(text, state = createRedactionState()) {
   }
 }
 
-export function redactMessagesPii(messages) {
+export function redactMessagesPii(messages, options = {}) {
   const state = createRedactionState()
   const safeList = Array.isArray(messages) ? messages : []
   const redactedMessages = safeList.map((msg) => ({
     ...msg,
-    content: redactTextPii(msg?.content ?? '', state).text,
+    content: redactTextPii(msg?.content ?? '', state, options).text,
   }))
   return {
     messages: redactedMessages,

@@ -104,6 +104,33 @@ function AskPageContent() {
   const [speakingTurnId, setSpeakingTurnId] = useState<string | null>(null)
   const stopDictationRef = useRef<(() => void) | null>(null)
 
+  // Honor saved Settings assistant preferences (preferred_language & default_plain_language — LL-MED-17).
+  useEffect(() => {
+    let active = true
+    createClient()
+      .auth.getUser()
+      .then(({ data }) => {
+        if (!active || !data.user) return
+        const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>
+        if (
+          meta.preferred_language === 'en' ||
+          meta.preferred_language === 'pcm' ||
+          meta.preferred_language === 'yo' ||
+          meta.preferred_language === 'ig' ||
+          meta.preferred_language === 'ha'
+        ) {
+          setLanguage(meta.preferred_language)
+        }
+        if (meta.default_plain_language === true) {
+          setPlainLanguage(true)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
   const refreshConversations = useCallback(async () => {
     const supabase = createClient()
     const res = await supabase
@@ -855,7 +882,7 @@ function AskPageContent() {
               }
               rows={4}
               maxLength={2000}
-              className="w-full resize-y bg-transparent text-sm leading-relaxed text-ink placeholder:text-ink-400 focus:outline-none"
+              className="w-full resize-y rounded-md bg-transparent text-base leading-relaxed text-ink placeholder:text-ink-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-600 sm:text-sm"
             />
 
             <label className="mt-2 flex items-center gap-2 border-t border-ink/10 pt-3 text-xs text-ink">

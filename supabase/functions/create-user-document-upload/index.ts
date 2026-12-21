@@ -45,8 +45,12 @@ Deno.serve(async (request: Request) => {
   const consent = await checkConsent(caller, CONSENT_PURPOSES.privateDocuments)
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
+  const service = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
   const rateLimit = await enforceRateLimit(
-    caller,
+    service,
     user.id,
     'document_upload',
     UPLOAD_RATE_LIMIT,
@@ -88,13 +92,9 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'Filename extension does not match the declared file type' }, 400, corsHeaders)
   }
 
-  const service = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
-
   const documentId = crypto.randomUUID()
   const storagePath = `${user.id}/${documentId}.${extension}`
-  const safeFilename = body.filename.replace(/[\u0000-\u001f\u007f]/g, '_').slice(0, 255)
+  const safeFilename = body.filename.replace(/[\u0000-\u001f\u007f<>"'&]/g, '_').trim().slice(0, 255) || `document.${extension}`
   const { error: insertError } = await service.from('user_documents').insert({
     id: documentId,
     owner_id: user.id,

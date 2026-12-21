@@ -58,6 +58,7 @@ test('every function that sends user content to a model enforces the consent gat
     'create-user-document-upload': 'privateDocuments',
     'process-user-document': 'privateDocuments',
     'ask-user-document': 'privateDocuments',
+    'analyze-document': 'privateDocuments',
     'draft-document': 'drafting',
   }
   for (const [fn, purpose] of Object.entries(guarded)) {
@@ -69,4 +70,10 @@ test('every function that sends user content to a model enforces the consent gat
       `${fn} must check consent after authentication`,
     )
   }
+  const runAgentSrc = readFileSync(new URL('../run-agent/index.ts', import.meta.url), 'utf8')
+  assert.match(runAgentSrc, /checkConsent\(/, 'run-agent must call checkConsent')
+  assert.ok(
+    runAgentSrc.indexOf('checkConsent(') > runAgentSrc.indexOf('auth.getUser()'),
+    'run-agent must check consent after authentication',
+  )
 })

@@ -389,8 +389,8 @@ function DraftingPageContent() {
       setError('Confirm AI processing consent before generating this document.')
       return
     }
-    const hasSomeStructured = Object.values(structuredInputs).some((v) => v.trim().length > 0)
-    if (!hasSomeStructured && facts.trim().length < 20) {
+    const combinedLen = Object.values(structuredInputs).join(' ').trim().length + facts.trim().length
+    if (combinedLen < 20) {
       setError('Fill in key template fields or enter at least 20 characters of factual context.')
       return
     }
@@ -401,13 +401,14 @@ function DraftingPageContent() {
     setCopyStatus('')
     try {
       await ensureConsent(CONSENT_PURPOSES.drafting)
-      const recipientGuess =
+      const recipientGuess = (
         structuredInputs.recipient_name ||
         structuredInputs.employer_name ||
         structuredInputs.landlord_name ||
         structuredInputs.client_name ||
         structuredInputs.receiving_party ||
         ''
+      ).slice(0, 160)
 
       const res = await generateLegalDocument({
         draft_type: draftType,
@@ -537,6 +538,7 @@ function DraftingPageContent() {
                         type="button"
                         onClick={() => {
                           setDraftType(option.value)
+                          setStructuredInputs({})
                           setResult(null)
                         }}
                         className={`block w-full border-l-2 px-4 py-2 text-left text-xs transition-colors ${
@@ -609,9 +611,9 @@ function DraftingPageContent() {
                     onChange={(event) =>
                       setStructuredInputs((prev) => ({ ...prev, [field.key]: event.target.value }))
                     }
-                    maxLength={300}
+                    maxLength={160}
                     placeholder={field.placeholder}
-                    className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm font-normal text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                    className="mt-1 min-h-9 w-full rounded-md border border-ink/15 px-3 text-base font-normal text-ink placeholder:text-ink-400 focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
                   />
                 </label>
               ))}

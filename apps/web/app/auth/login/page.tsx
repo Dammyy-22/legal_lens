@@ -48,6 +48,7 @@ function LoginForm() {
   }
 
   async function handleGoogleLogin() {
+    setLoading(true)
     setError('')
     const supabase = createClient()
     const next = safeLocalRedirectPath(searchParams.get('next'))
@@ -57,7 +58,10 @@ function LoginForm() {
         redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     })
-    if (error) setError(error.message)
+    if (error) {
+      setError(error.message)
+      setLoading(false)
+    }
   }
 
   return (
@@ -82,9 +86,11 @@ function LoginForm() {
           <input
             id="email"
             type="email"
+            autoComplete="email"
+            aria-invalid={Boolean(displayError)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="you@example.com"
             required
             disabled={loading}
@@ -98,9 +104,11 @@ function LoginForm() {
           <input
             id="password"
             type="password"
+            autoComplete="current-password"
+            aria-invalid={Boolean(displayError)}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="••••••••"
             required
             disabled={loading}
@@ -156,7 +164,13 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#F8F7F4]" />}>
+    <Suspense
+      fallback={
+        <div role="status" aria-label="Loading sign-in form" className="flex min-h-screen items-center justify-center bg-[#F8F7F4] text-sm text-ink-400">
+          Loading sign in...
+        </div>
+      }
+    >
       <LoginForm />
     </Suspense>
   )

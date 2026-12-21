@@ -2,13 +2,16 @@
 // with bounded in-memory sliding-window fallback during rolling deployments,
 // plus chunked-safe JSON body size enforcement.
 
+const MAX_MEMORY_BUCKETS = 2000
+
 export async function enforceRateLimit(supabase, userId, action, config, fallbackBuckets) {
   const maxRequests = config.maxRequests
   const windowSeconds = config.windowSeconds
 
   if (supabase && typeof supabase.rpc === 'function') {
     try {
-      const { data, error } = await supabase.rpc('consume_rate_limit', {
+      const { data, error } = await supabase.rpc('consume_rate_limit_for_user', {
+        p_user_id: userId,
         p_action: action,
         p_max_requests: maxRequests,
         p_window_seconds: windowSeconds,
@@ -24,11 +27,32 @@ export async function enforceRateLimit(supabase, userId, action, config, fallbac
           source: 'database',
         }
       }
-      if (error) {
-        console.warn('consume_rate_limit RPC unavailable; falling back to per-isolate limit:', error.code ?? error.message)
+
+      if (error && (error.code === '42883' || error.code === 'PGRST202')) {
+        // Rolling-deploy fallback for environments before security_remediation_v3_migration.sql
+        const legacy = await supabase.rpc('consume_rate_limit', {
+          p_action: action,
+          p_max_requests: maxRequests,
+          p_window_seconds: windowSeconds,
+        })
+        if (!legacy.error && Array.isArray(legacy.data) && legacy.data.length > 0) {
+          const row = legacy.data[0]
+          return {
+            allowed: row.allowed === true,
+            remaining: Math.max(Number(row.remaining ?? 0), 0),
+            retryAfterSeconds: Math.max(Number(row.retry_after_seconds ?? 0), 0),
+            limit: maxRequests,
+            source: 'database',
+          }
+        }
+        if (legacy.error) {
+          console.warn('consume_rate_limit RPC unavailable; falling back to per-isolate limit:', legacy.error.code ?? legacy.error.message)
+        }
+      } else if (error) {
+        console.warn('consume_rate_limit_for_user RPC unavailable; falling back to per-isolate limit:', error.code ?? error.message)
       }
     } catch (err) {
-      console.warn('consume_rate_limit RPC threw; falling back to per-isolate limit:', err)
+      console.warn('rate limit RPC threw; falling back to per-isolate limit:', err instanceof Error ? err.name : 'unknown')
     }
   }
 
@@ -43,6 +67,12 @@ export function checkMemoryRateLimit(userId, action, maxRequests, windowSeconds,
   if (buckets.size > 1000) {
     for (const [k, v] of buckets) {
       if (v.resetAt <= now) buckets.delete(k)
+    }
+    // Hard FIFO cap prevents unbounded isolate memory growth during DB hiccups.
+    while (buckets.size >= MAX_MEMORY_BUCKETS) {
+      const oldestKey = buckets.keys().next().value
+      if (oldestKey === undefined) break
+      buckets.delete(oldestKey)
     }
   }
 
@@ -125,7 +155,11 @@ export async function readBoundedJson(request, maxBytes) {
 
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(merged)
-    return { ok: true, data: JSON.parse(text) }
+    const parsed = JSON.parse(text)
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400, error: 'JSON body must be an object' }
+    }
+    return { ok: true, data: parsed }
   } catch {
     return { ok: false, status: 400, error: 'Invalid JSON body' }
   }

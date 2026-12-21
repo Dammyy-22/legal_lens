@@ -87,10 +87,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders)
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const openRouterKey = Deno.env.get('OPENROUTER_API_KEY')
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse({ error: 'Server configuration missing' }, 503, corsHeaders)
+  }
 
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
@@ -124,6 +127,27 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: parsedBody.error }, parsedBody.status, corsHeaders)
   }
   const body = parsedBody.data as AskRequest
+
+  // Rate limit before DB lookups to prevent unthrottled conversation UUID probing (LL-MED-08).
+  const rateLimit = await enforceRateLimit(
+    service ?? supabase,
+    user.id,
+    'ask',
+    ASK_RATE_LIMIT,
+    RATE_LIMIT_BUCKETS,
+  )
+
+  if (!rateLimit.allowed) {
+    return jsonResponse(
+      {
+        error: 'Too many requests. Please wait a moment before asking another question.',
+        retry_after_ms: rateLimit.retryAfterSeconds * 1000,
+      },
+      429,
+      corsHeaders,
+      rateLimitHeaders(rateLimit),
+    )
+  }
 
   if (body.conversation_id !== undefined && body.conversation_id !== null) {
     if (typeof body.conversation_id !== 'string' || !isUuid(body.conversation_id)) {
@@ -159,29 +183,10 @@ Deno.serve(async (req: Request) => {
   const askMode = body.mode === 'issue_analysis' ? 'issue_analysis' : 'assistant'
   const plainLanguage = body.plain_language === true
 
-  const rateLimit = await enforceRateLimit(
-    supabase,
-    user.id,
-    'ask',
-    ASK_RATE_LIMIT,
-    RATE_LIMIT_BUCKETS,
-  )
-
-  if (!rateLimit.allowed) {
-    return jsonResponse(
-      {
-        error: 'Too many requests. Please wait a moment before asking another question.',
-        retry_after_ms: rateLimit.retryAfterSeconds * 1000,
-      },
-      429,
-      corsHeaders,
-      rateLimitHeaders(rateLimit),
-    )
-  }
-
   const isHighRisk = detectHighRiskSituation(question)
   if (isHighRisk) {
     const answer = buildSafetyFirstResponse()
+    // Use deterministic title (zero LLM calls) on high-risk triage path (LL-HIGH-11).
     const conversationId = await ensureConversation(
       supabase,
       user.id,
@@ -189,6 +194,7 @@ Deno.serve(async (req: Request) => {
       question,
       languageCode,
       DATA_CLASSES.C_USER_PII,
+      false,
     )
     await persistExchange(service ?? supabase, conversationId, question, answer, [], true, 'high_risk')
     return jsonResponse(
@@ -219,7 +225,8 @@ Deno.serve(async (req: Request) => {
   const questionDataClass = classifyQuestionDataClass(question)
   const guard = await screenPromptWithGroq(question, questionDataClass)
   if (guard.checked && guard.usage.totalTokens > 0) {
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service ?? supabase, {
+      userId: user.id,
       feature: 'ask',
       provider: guard.provider ?? 'openrouter',
       model: guard.model || Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
@@ -259,7 +266,8 @@ Deno.serve(async (req: Request) => {
   const rewritten = await rewriteQueryWithHistory(question, recentHistory, effectiveDataClass)
   const retrievalQuery = rewritten.query
   if (rewritten.usage.totalTokens > 0) {
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service ?? supabase, {
+      userId: user.id,
       feature: 'ask',
       provider: rewritten.provider,
       model: rewritten.model,
@@ -276,7 +284,8 @@ Deno.serve(async (req: Request) => {
     try {
       const embedResult = await embedWithOpenRouterResult(openRouterKey, retrievalQuery)
       queryEmbedding = embedResult.vectors[0]
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service ?? supabase, {
+        userId: user.id,
         feature: 'ask',
         provider: embedResult.provider,
         model: embedResult.model,
@@ -341,7 +350,16 @@ Deno.serve(async (req: Request) => {
       "Rather than guess, I want to be upfront: I don't have enough verified information to " +
       'answer this reliably yet. For a question this specific, a qualified lawyer or the ' +
       'relevant government agency would be a more reliable next step.'
-    const conversationId = await ensureConversation(supabase, user.id, body.conversation_id, question, languageCode)
+    const conversationId = await ensureConversation(
+      supabase,
+      user.id,
+      body.conversation_id,
+      question,
+      languageCode,
+      effectiveDataClass,
+      true,
+      service ?? supabase,
+    )
     await persistExchange(service ?? supabase, conversationId, question, answer, [], true, 'standard')
     return jsonResponse(
       {
@@ -379,7 +397,8 @@ Deno.serve(async (req: Request) => {
         citedChunkIds: groqGeneration.citedChunkIds,
         piiRedactedCount: groqGeneration.piiRedactedCount ?? 0,
       }
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service ?? supabase, {
+        userId: user.id,
         feature: 'ask',
         provider: groqGeneration.provider,
         model: groqGeneration.model,
@@ -413,7 +432,8 @@ Deno.serve(async (req: Request) => {
         citedChunkIds: generated.citedChunkIds,
         piiRedactedCount: generated.piiRedactedCount ?? 0,
       }
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service ?? supabase, {
+        userId: user.id,
         feature: 'ask',
         provider: generated.provider,
         model: generated.model,
@@ -541,7 +561,7 @@ async function generateGroundedAnswer(
   let usedChars = 0
   for (const c of chunks) {
     const jurisdiction = inferSourceJurisdiction(c.source_title)
-    const block = `<source ref="${c.id}" jurisdiction="${escapeForPrompt(jurisdiction)}">\n<title>${escapeForPrompt(c.source_title)} — ${escapeForPrompt(c.section_label)}${c.section_heading ? ': ' + escapeForPrompt(c.section_heading) : ''}</title>\n<content>\n${escapeForPrompt(c.text)}\n</content>\n</source>`
+    const block = `<source scope="public" ref="${c.id}" jurisdiction="${escapeForPrompt(jurisdiction)}">\n<title>${escapeForPrompt(c.source_title)} — ${escapeForPrompt(c.section_label)}${c.section_heading ? ': ' + escapeForPrompt(c.section_heading) : ''}</title>\n<content>\n${escapeForPrompt(c.text)}\n</content>\n</source>`
     if (usedChars + block.length > MAX_CONTEXT_CHARS && blocks.length > 0) break
     blocks.push(block.slice(0, MAX_CONTEXT_CHARS))
     usedChars += block.length
@@ -644,14 +664,31 @@ async function ensureConversation(
   initialQuestion?: string,
   languageCode = 'en',
   dataClass = DATA_CLASSES.A_PUBLIC,
+  allowAiTitle = true,
+  // deno-lint-ignore no-explicit-any
+  usageClient?: any,
 ): Promise<string> {
   if (conversationId) {
     return conversationId
   }
-  const aiTitle = initialQuestion
+  const aiTitleResult = initialQuestion && allowAiTitle
     ? await generateConversationTitleWithAi(initialQuestion, dataClass)
     : null
-  const title = aiTitle || (initialQuestion ? buildConversationTitle(initialQuestion) : null) || 'Legal inquiry'
+  if (aiTitleResult && aiTitleResult.usage.totalTokens > 0 && usageClient) {
+    await recordAiUsage(usageClient, {
+      userId,
+      feature: 'ask',
+      provider: aiTitleResult.provider ?? 'openrouter',
+      model: aiTitleResult.model ?? 'title',
+      promptTokens: aiTitleResult.usage.promptTokens,
+      completionTokens: aiTitleResult.usage.completionTokens,
+      totalTokens: aiTitleResult.usage.totalTokens,
+      status: 'ok',
+      fallbackUsed: aiTitleResult.fallbackUsed,
+      latencyMs: aiTitleResult.latencyMs,
+    })
+  }
+  const title = aiTitleResult?.title || (initialQuestion ? buildConversationTitle(initialQuestion) : null) || 'Legal inquiry'
   const { data, error } = await supabase
     .from('conversations')
     .insert({ user_id: userId, language: languageCode, title })

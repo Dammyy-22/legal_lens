@@ -5,8 +5,13 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 const adminEmail = process.env.ADMIN_REVIEW_EMAIL
 
 if (!supabaseUrl || !serviceRoleKey || !adminEmail) {
-  console.log('Admin flow smoke test not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and ADMIN_REVIEW_EMAIL.')
-  process.exit(0)
+  console.error('Admin flow smoke test not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and ADMIN_REVIEW_EMAIL.')
+  process.exit(1)
+}
+
+if (process.env.ALLOW_MUTATING_VALIDATION !== 'true') {
+  console.error('Refusing to mutate legal_source_versions without ALLOW_MUTATING_VALIDATION=true (staging/disposable DB only).')
+  process.exit(1)
 }
 
 const restHeaders = {

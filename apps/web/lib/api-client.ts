@@ -455,3 +455,18 @@ export async function runLegalAgent(
 
   return data as AgentRunResponse
 }
+
+export async function deleteAccount(confirmText: string): Promise<{ deleted: boolean }> {
+  const supabase = createClient()
+  const { data, error } = await supabase.functions.invoke('delete-account', {
+    body: { confirm: confirmText },
+  })
+  if (error) {
+    if (error.context instanceof Response) {
+      const body = await error.context.json().catch(() => ({}))
+      throw new Error(body.error || `Account deletion failed (${error.context.status})`)
+    }
+    throw new Error(error.message || 'Account deletion failed')
+  }
+  return (data ?? { deleted: true }) as { deleted: boolean }
+}

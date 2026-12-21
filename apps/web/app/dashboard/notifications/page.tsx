@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { safeLocalRedirectPath } from '@/lib/safe-redirect'
 
 interface UserNotification {
   id: string
@@ -106,7 +107,12 @@ export default function NotificationsPage() {
       const horizon = new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000)
       const horizonStr = horizon.toISOString().slice(0, 10)
 
-      const [tasksRes, complianceRes] = await Promise.allSettled([
+      const [prefsRes, tasksRes, complianceRes] = await Promise.allSettled([
+        supabase
+          .from('notification_preferences')
+          .select('deadline_reminders, compliance_reminders')
+          .eq('user_id', user.id)
+          .maybeSingle(),
         supabase
           .from('legal_matter_tasks')
           .select('id, title, due_date')
@@ -123,6 +129,13 @@ export default function NotificationsPage() {
           .limit(20),
       ])
 
+      const allowDeadlines = prefsRes.status === 'fulfilled' && !prefsRes.value.error && prefsRes.value.data
+        ? prefsRes.value.data.deadline_reminders !== false
+        : true
+      const allowCompliance = prefsRes.status === 'fulfilled' && !prefsRes.value.error && prefsRes.value.data
+        ? prefsRes.value.data.compliance_reminders !== false
+        : true
+
       const rowsToUpsert: Array<{
         user_id: string
         category: UserNotification['category']
@@ -132,7 +145,7 @@ export default function NotificationsPage() {
         source_ref: string
       }> = []
 
-      if (tasksRes.status === 'fulfilled' && !tasksRes.value.error && Array.isArray(tasksRes.value.data)) {
+      if (allowDeadlines && tasksRes.status === 'fulfilled' && !tasksRes.value.error && Array.isArray(tasksRes.value.data)) {
         for (const t of tasksRes.value.data as { id: string; title: string; due_date: string }[]) {
           rowsToUpsert.push({
             user_id: user.id,
@@ -145,7 +158,7 @@ export default function NotificationsPage() {
         }
       }
 
-      if (complianceRes.status === 'fulfilled' && !complianceRes.value.error && Array.isArray(complianceRes.value.data)) {
+      if (allowCompliance && complianceRes.status === 'fulfilled' && !complianceRes.value.error && Array.isArray(complianceRes.value.data)) {
         for (const c of complianceRes.value.data as { id: string; title: string; due_date: string; framework: string }[]) {
           rowsToUpsert.push({
             user_id: user.id,
@@ -306,7 +319,10 @@ export default function NotificationsPage() {
                   <p className="mt-0.5 text-sm font-medium text-ink">{n.title}</p>
                   <p className="mt-0.5 text-xs leading-5 text-ink-400">{n.body}</p>
                   {n.link_href && (
-                    <Link href={n.link_href} className="mt-1.5 inline-block font-medium text-brass-600 hover:text-ink">
+                    <Link
+                      href={safeLocalRedirectPath(n.link_href, '/dashboard/notifications')}
+                      className="mt-1.5 inline-block font-medium text-brass-600 hover:text-ink"
+                    >
                       Open workspace →
                     </Link>
                   )}

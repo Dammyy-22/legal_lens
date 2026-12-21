@@ -7,6 +7,10 @@ export function buildCorsHeaders(request, methods = 'POST, OPTIONS', allowedOrig
     .map((origin) => origin.trim())
     .filter(Boolean)
 
+  const allowWildcard = typeof Deno !== 'undefined'
+    ? Deno.env.get('ALLOW_WILDCARD_CORS')?.trim().toLowerCase() === 'true'
+    : false
+
   const requestOrigin = request?.headers?.get('Origin')?.trim() ?? ''
 
   if (allowedOrigins.length > 0) {
@@ -22,9 +26,18 @@ export function buildCorsHeaders(request, methods = 'POST, OPTIONS', allowedOrig
     }
   }
 
+  // Fail closed when ALLOWED_ORIGINS is unset unless explicitly opted in for local dev.
+  if (allowWildcard) {
+    return {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+      'Access-Control-Allow-Methods': methods,
+    }
+  }
+
   return {
-    'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': methods,
+    Vary: 'Origin',
   }
 }

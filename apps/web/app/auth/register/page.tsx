@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { AuthShell } from '@/components/AuthShell'
+import { PASSWORD_RULE_HINT, validatePassword } from '@/lib/password-policy'
 
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
@@ -23,17 +24,10 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-
-  function passwordError(pw: string): string | null {
-    if (pw.length < 10) return 'Password must be at least 10 characters'
-    if (/^[a-zA-Z]+$/.test(pw) || /^[0-9]+$/.test(pw)) {
-      return 'Password must include a mix of letters, numbers, or symbols'
-    }
-    return null
-  }
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -46,12 +40,17 @@ export default function RegisterPage() {
       setLoading(false)
       return
     }
+    if (!acceptedTerms) {
+      setError('Please accept the Terms of Service and Privacy Policy to create an account.')
+      setLoading(false)
+      return
+    }
     if (password !== confirmPassword) {
       setError('Passwords do not match')
       setLoading(false)
       return
     }
-    const pwErr = passwordError(password)
+    const pwErr = validatePassword(password)
     if (pwErr) {
       setError(pwErr)
       setLoading(false)
@@ -63,11 +62,14 @@ export default function RegisterPage() {
       email,
       password,
       options: {
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
           full_name: fullName.trim(),
           state: state || null,
           city: city.trim() || null,
           phone: phone.trim() || null,
+          terms_accepted_at: new Date().toISOString(),
+          terms_version: '2026-11-v1',
         },
       },
     })
@@ -90,13 +92,17 @@ export default function RegisterPage() {
   }
 
   async function handleGoogleSignUp() {
+    setLoading(true)
     setError('')
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
-    if (error) setError(error.message)
+    if (error) {
+      setError(error.message)
+      setLoading(false)
+    }
   }
 
   return (
@@ -121,9 +127,10 @@ export default function RegisterPage() {
           <input
             id="fullName"
             type="text"
+            autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="Ada Okafor"
             required
             disabled={loading}
@@ -137,9 +144,10 @@ export default function RegisterPage() {
           <input
             id="email"
             type="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="you@example.com"
             required
             disabled={loading}
@@ -189,9 +197,10 @@ export default function RegisterPage() {
           <input
             id="phone"
             type="tel"
+            autoComplete="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="+234 800 000 0000"
             disabled={loading}
           />
@@ -204,15 +213,17 @@ export default function RegisterPage() {
           <input
             id="password"
             type="password"
+            autoComplete="new-password"
+            aria-describedby="password-rule-hint"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="••••••••"
             required
             disabled={loading}
           />
-          <p className="mt-1 text-[11px] text-ink-400">
-            At least 10 characters with letters and numbers or symbols
+          <p id="password-rule-hint" className="mt-1 text-[11px] text-ink-400">
+            {PASSWORD_RULE_HINT}
           </p>
         </div>
 
@@ -223,14 +234,37 @@ export default function RegisterPage() {
           <input
             id="confirmPassword"
             type="password"
+            autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-sm text-ink focus:border-brass focus:outline-none"
+            className="w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
             placeholder="••••••••"
             required
             disabled={loading}
           />
         </div>
+
+        <label className="flex items-start gap-2.5 text-xs leading-5 text-ink-400">
+          <input
+            type="checkbox"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+            disabled={loading}
+            required
+            className="mt-1 h-4 w-4 rounded border-ink/25 accent-ink"
+          />
+          <span>
+            I agree to the{' '}
+            <Link href="/terms" className="font-medium text-ink underline hover:text-brass-600">
+              Terms of Service
+            </Link>{' '}
+            and acknowledge the{' '}
+            <Link href="/privacy" className="font-medium text-ink underline hover:text-brass-600">
+              Privacy Policy
+            </Link>
+            .
+          </span>
+        </label>
 
         <button
           type="submit"

@@ -65,11 +65,18 @@ npm run dev   # http://localhost:3000
 ### Database setup (Supabase Dashboard → SQL Editor, in order)
 1. `database/schema.sql` — legal corpus, conversations, messages, citations, RLS,
    and the `match_document_chunks` vector search function
-2. `database/waitlist_migration.sql` — lawyer referral waitlist table
-3. `database/user_documents_migration.sql` — private user uploads, document Q&A,
+2. `database/user_documents_migration.sql` — private user uploads, document Q&A,
    owner-scoped policies, quota trigger, and retrieval RPC
+3. `database/waitlist_migration.sql` — lawyer referral waitlist table
 4. `database/matter_management_migration.sql` — private matters and user-entered
    task dates with owner-scoped row-level security
+5. `database/lexical_search_migration.sql` — lexical corpus search RPC
+6. `database/user_consent_migration.sql` — versioned NDPA AI consent records
+7. `database/audit_hardening_migration.sql` — RLS and trigger hardening
+8. `database/ai_provider_hardening_migration.sql` — AI usage events and daily budgets
+9. `database/audit_hardening_v2_migration.sql` — atomic rate limiting and stale claims
+10. `database/platform_expansion_migration.sql` — compliance, agents, notifications, professionals
+11. `database/security_remediation_v3_migration.sql` — `service_role`-only RPCs, quota/FK/index/audit hardening
 
 ### Populating the legal corpus
 See `scripts/ingestion/README.md`. **Nothing ingested is visible to the app until you
@@ -77,15 +84,21 @@ manually verify it** — this is enforced by RLS, not just a suggestion.
 
 ### Deploying Edge Functions
 ```bash
+supabase secrets set ALLOWED_ORIGINS=https://app.example.com RATE_LIMIT_BACKEND=supabase
+supabase secrets set OPENROUTER_API_KEY=your-openrouter-key
+supabase secrets set OPENROUTER_MODEL=openai/gpt-4.1-mini OPENROUTER_EMBEDDING_MODEL=openai/text-embedding-3-small
 supabase functions deploy ask
 supabase functions deploy draft-document
 supabase functions deploy legal
 supabase functions deploy create-user-document-upload
 supabase functions deploy process-user-document
 supabase functions deploy ask-user-document
-supabase secrets set OPENROUTER_API_KEY=your-openrouter-key
-supabase secrets set OPENROUTER_MODEL=openai/gpt-4.1-mini OPENROUTER_EMBEDDING_MODEL=openai/text-embedding-3-small
+supabase functions deploy analyze-document
+supabase functions deploy run-agent
+supabase functions deploy delete-account
 ```
+See `supabase/functions/.env.example` and `docs/operations/deployment-checklist.md`
+for the full secret template and release gates.
 
 `OPENROUTER_API_KEY` is used server-side for chat generation and embeddings in
 the `ask`, document-processing, document-Q&A, and `draft-document` Edge

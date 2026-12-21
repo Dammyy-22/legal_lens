@@ -84,20 +84,12 @@ export default async function DashboardPage() {
       }
     }
 
-    const backfillUpdates: Array<PromiseLike<unknown>> = []
     conversations = conversations.map((conv) => {
       if (!isUntitled(conv.title)) return conv
       const firstText = firstByConv.get(conv.id)
       const computedTitle = firstText ? deriveConversationTitle(firstText) : 'Legal inquiry'
-      backfillUpdates.push(
-        supabase.from('conversations').update({ title: computedTitle }).eq('id', conv.id),
-      )
       return { ...conv, title: computedTitle }
     })
-
-    if (backfillUpdates.length > 0) {
-      await Promise.allSettled(backfillUpdates)
-    }
   }
 
   const activity: DashboardActivitySnapshot = {

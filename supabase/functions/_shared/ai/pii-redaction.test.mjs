@@ -50,13 +50,24 @@ test('redacts Luhn-valid payment card numbers', () => {
   assert.equal(restorePiiText(redacted.text, redacted.replacements), input)
 })
 
-test('preserves UUIDs, citation tags, and <source> blocks verbatim', () => {
-  const sourceBlock = '<source ref="123e4567-e89b-12d3-a456-426614174000" jurisdiction="Nigeria">\nContact 08031112222\n</source>'
+test('preserves UUIDs, citation tags, and scope="public" <source> blocks verbatim', () => {
+  const sourceBlock = '<source scope="public" ref="123e4567-e89b-12d3-a456-426614174000" jurisdiction="Nigeria">\nContact 08031112222\n</source>'
   const input = `${sourceBlock}\n<user_question>My number is 08039998888 and ref [[cite:123e4567-e89b-12d3-a456-426614174000]].</user_question>`
   const redacted = redactTextPii(input)
   assert.equal(redacted.text.includes('Contact 08031112222'), true)
   assert.equal(redacted.text.includes('[[cite:123e4567-e89b-12d3-a456-426614174000]]'), true)
   assert.equal(redacted.text.includes('[PHONE_1]'), true)
+  assert.equal(restorePiiText(redacted.text, redacted.replacements), input)
+})
+
+test('redacts PII inside private <source> blocks without scope="public" (LL-CRIT-02)', () => {
+  const input = '<source ref="doc-1">NIN: 12345678901, BVN: 22345678901, email: ada@gmail.com, phone: 08031234567</source>'
+  const redacted = redactTextPii(input)
+  assert.equal(redacted.count >= 4, true)
+  assert.equal(redacted.text.includes('12345678901'), false)
+  assert.equal(redacted.text.includes('22345678901'), false)
+  assert.equal(redacted.text.includes('ada@gmail.com'), false)
+  assert.equal(redacted.text.includes('08031234567'), false)
   assert.equal(restorePiiText(redacted.text, redacted.replacements), input)
 })
 

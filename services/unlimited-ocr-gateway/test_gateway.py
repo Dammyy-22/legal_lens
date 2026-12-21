@@ -168,6 +168,42 @@ class UnlimitedOCRGatewayTests(unittest.TestCase):
             recognize_image_document(make_png(), "image/gif", self.settings, fake_opener)
         self.assertEqual(mime_err.exception.status, 415)
 
+    def test_sanitize_log_text_strips_control_characters(self) -> None:
+        from gateway import sanitize_log_text
+
+        self.assertEqual(sanitize_log_text("GET /health\r\nFAKE LOG"), "GET /health  FAKE LOG")
+
+    def test_http_handler_validates_pages_before_acquiring_semaphore(self) -> None:
+        saturated = threading.BoundedSemaphore(1)
+        saturated.acquire()
+        handler_cls = type(
+            "BusyPagesTestHandler",
+            (OCRGatewayHandler,),
+            {"settings": self.settings, "concurrency_semaphore": saturated},
+        )
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            req = Request(
+                f"http://127.0.0.1:{port}/v1/ocr/pdf?pages=1,1",
+                data=make_pdf(),
+                headers={
+                    "Authorization": "Bearer gateway-test-key",
+                    "Content-Type": "application/pdf",
+                },
+                method="POST",
+            )
+            with self.assertRaises(HTTPError) as http_err:
+                urlopen(req, timeout=5)
+            self.assertEqual(http_err.exception.code, 400)
+            http_err.exception.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+            saturated.release()
+
 
 if __name__ == "__main__":
     unittest.main()

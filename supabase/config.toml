@@ -2,6 +2,8 @@ project_id = "legal_lens"
 
 [auth]
 jwt_expiry = 900
+minimum_password_length = 10
+password_requirements = "letters_digits"
 
 [auth.sessions]
 inactivity_timeout = "1h"

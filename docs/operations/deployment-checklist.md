@@ -23,7 +23,13 @@ admin user's RLS permissions or testing rejection.
 | `OCR_GATEWAY_API_KEY` | OCR gateway | Gateway deployment secret; must match `UNLIMITED_OCR_GATEWAY_KEY` |
 | `VLLM_API_BASE_URL` | OCR gateway | Gateway deployment variable; OpenAI-compatible vLLM `/v1` endpoint |
 | `VLLM_API_KEY` | OCR gateway | Gateway deployment secret, only if the vLLM endpoint requires a key |
-| `RATE_LIMIT_BACKEND` | `ask` Edge Function audit behavior | Supabase Edge Function secret; use `memory` unless the database audit table has been deployed |
+| `ALLOWED_ORIGINS` | Exact CORS allowlist (required in staging/production; fails closed if unset) | Supabase Edge Function secret (comma-separated origins) |
+| `RATE_LIMIT_BACKEND` | Distributed rate limiting (`supabase` uses atomic Postgres `consume_rate_limit_for_user` RPC) | Supabase Edge Function secret; set to `supabase` in staging/production |
+| `AI_DAILY_TOKEN_BUDGET` | Optional daily per-user AI token ceiling (default `100000`) | Supabase Edge Function secret |
+| `GROQ_API_KEY` | Optional prompt-injection screening & fast Class A rewriting | Supabase Edge Function secret |
+| `GROQ_ZDR_CONFIRMED` | Set `true` only after contractual Groq ZDR confirmation | Supabase Edge Function secret |
+| `GEMINI_API_KEY` | Optional Gemini fallback (public Class A queries only) | Supabase Edge Function secret |
+| `LAWS_AFRICA_API_TOKEN` | Optional Laws.Africa Content API v3 public legislation search | Supabase Edge Function secret |
 | `SUPABASE_AUTH_EMAIL` | Live smoke-test login | Staging-only test user credentials in the shell/CI secret store |
 | `SUPABASE_AUTH_PASSWORD` | Live smoke-test login | Staging-only test user credentials in the shell/CI secret store |
 | `SUPABASE_PROJECT_REF` | Supabase CLI target | Deployment shell or CI secret/variable; project ref is not a credential |
@@ -47,14 +53,23 @@ supabase link --project-ref $env:SUPABASE_PROJECT_REF
 ```
 
 The database setup currently lives in root-level SQL scripts, not in
-`supabase/migrations/`. Apply `database/schema.sql`,
-`database/waitlist_migration.sql`, then `database/user_documents_migration.sql`, and
-`database/lexical_search_migration.sql`, then
-`database/matter_management_migration.sql` in the linked project's Supabase Dashboard
-SQL Editor. The document migration
-is additive and safe to re-run. Apply the initial `schema.sql` only once to a
-fresh database; it contains non-idempotent policy creation statements. Do not
-run `supabase db push` until the project has versioned migrations; it will not
+`supabase/migrations/`. Apply all 11 SQL files in the exact order below in the
+linked project's Supabase Dashboard SQL Editor (do not run `database/ci/` or
+`database/tests/` on a hosted project):
+
+1. `database/schema.sql` (apply once to a fresh database)
+2. `database/user_documents_migration.sql`
+3. `database/waitlist_migration.sql`
+4. `database/matter_management_migration.sql`
+5. `database/lexical_search_migration.sql`
+6. `database/user_consent_migration.sql`
+7. `database/audit_hardening_migration.sql`
+8. `database/ai_provider_hardening_migration.sql`
+9. `database/audit_hardening_v2_migration.sql`
+10. `database/platform_expansion_migration.sql`
+11. `database/security_remediation_v3_migration.sql` (rollback available at `database/rollbacks/security_remediation_v3_rollback.sql`)
+
+Do not run `supabase db push` until the project has versioned migrations; it will not
 apply these root-level SQL files.
 
 After schema application, verify in the SQL Editor that:
@@ -109,12 +124,13 @@ command shape with values supplied by your secret manager:
 
 ```powershell
 supabase secrets set --project-ref $env:SUPABASE_PROJECT_REF `
+  ALLOWED_ORIGINS="https://app.example.com,https://preview.example.com" `
   OPENROUTER_API_KEY="your-openrouter-api-key" `
   OPENROUTER_MODEL="openai/gpt-4.1-mini" `
   OPENROUTER_EMBEDDING_MODEL="openai/text-embedding-3-small" `
   UNLIMITED_OCR_GATEWAY_URL="https://private-ocr-gateway.example.com" `
   UNLIMITED_OCR_GATEWAY_KEY="your-shared-ocr-gateway-key" `
-  RATE_LIMIT_BACKEND="memory"
+  RATE_LIMIT_BACKEND="supabase"
 
 supabase functions deploy ask --project-ref $env:SUPABASE_PROJECT_REF
 supabase functions deploy draft-document --project-ref $env:SUPABASE_PROJECT_REF
@@ -122,20 +138,28 @@ supabase functions deploy legal --project-ref $env:SUPABASE_PROJECT_REF
 supabase functions deploy create-user-document-upload --project-ref $env:SUPABASE_PROJECT_REF
 supabase functions deploy process-user-document --project-ref $env:SUPABASE_PROJECT_REF
 supabase functions deploy ask-user-document --project-ref $env:SUPABASE_PROJECT_REF
+supabase functions deploy analyze-document --project-ref $env:SUPABASE_PROJECT_REF
+supabase functions deploy run-agent --project-ref $env:SUPABASE_PROJECT_REF
+supabase functions deploy delete-account --project-ref $env:SUPABASE_PROJECT_REF
 supabase functions list --project-ref $env:SUPABASE_PROJECT_REF
 ```
 
-`SUPABASE_URL` and `SUPABASE_ANON_KEY` are supplied by the Supabase Edge
-Function runtime; do not set them as secrets manually. Deploy without disabling
-JWT verification.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` are supplied
+by the Supabase Edge Function runtime; do not set them as secrets manually. Deploy
+without disabling JWT verification. See `supabase/functions/.env.example` for the
+complete template.
 
-The current `RATE_LIMIT_BACKEND=supabase` path only records rate-limit audit
-events; it does **not** implement a shared atomic quota across Edge Function
-instances. The in-memory limiter remains instance-local. Consequently this
-configuration is not a production-grade distributed rate limiter, and the
-production release gate below remains blocked until a shared atomic limiter
-(for example, a transaction-backed RPC or external rate-limit service) is
-implemented and tested.
+With `security_remediation_v3_migration.sql` applied, `RATE_LIMIT_BACKEND=supabase`
+enforces atomic, shared quotas across Edge Function instances via the
+`service_role`-only `consume_rate_limit_for_user` RPC, and usage accounting uses
+`record_ai_usage_for_user`. Direct `EXECUTE` grants on `consume_rate_limit` and
+`record_ai_usage` are revoked from `authenticated`.
+
+### Backup, recovery & rollback targets
+
+- **Recommended targets:** RPO ≤ 24 hours (daily automated backup; enable PITR before general availability for RPO ≤ 5 minutes) and RTO ≤ 2 hours.
+- **Database rollback (v3):** run `database/rollbacks/security_remediation_v3_rollback.sql` only after rolling back Edge Functions that depend on `consume_rate_limit_for_user` / `record_ai_usage_for_user`.
+- **Web app rollback:** redeploy/promote the prior verified Vercel deployment.
 
 ## 4. Configure and build the web app
 
@@ -181,10 +205,8 @@ Clear the credentials from the current PowerShell process when finished:
 Remove-Item Env:SUPABASE_URL, Env:SUPABASE_ANON_KEY, Env:SUPABASE_AUTH_EMAIL, Env:SUPABASE_AUTH_PASSWORD
 ```
 
-The script currently exits successfully when required variables are absent.
-Before treating a CI invocation as a release gate, make it fail on missing
-configuration or assert that its output contains successful results; a skipped
-smoke test must not be mistaken for a pass.
+The script exits non-zero (code `1`) when required variables are absent so a
+skipped smoke test in CI cannot be mistaken for a passing release gate.
 
 After applying `database/user_documents_migration.sql`, deploying all three
 document functions, and configuring the private OCR gateway,

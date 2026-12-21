@@ -1,24 +1,43 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import { getLegalFactsForToday } from '@/lib/legal-facts'
+import { getLegalFactsForToday, LEGAL_FACTS } from '@/lib/legal-facts'
 
 const SLIDE_INTERVAL_MS = 6500
+const noopSubscribe = () => () => {}
+
+function subscribeReducedMotion(callback: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => {}
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+  mq.addEventListener('change', callback)
+  return () => mq.removeEventListener('change', callback)
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
 
 export function LegalFactOfTheDay() {
-  const facts = getLegalFactsForToday()
+  const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false)
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false,
+  )
+  const facts = isClient ? getLegalFactsForToday() : LEGAL_FACTS
   const [activeIndex, setActiveIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
 
   useEffect(() => {
-    if (facts.length <= 1 || isPaused || isHovered) return
+    if (facts.length <= 1 || isPaused || isHovered || prefersReducedMotion) return
     const timer = window.setTimeout(() => {
       setActiveIndex((index) => (index + 1) % facts.length)
     }, SLIDE_INTERVAL_MS)
     return () => window.clearTimeout(timer)
-  }, [activeIndex, facts.length, isPaused, isHovered])
+  }, [activeIndex, facts.length, isPaused, isHovered, prefersReducedMotion])
 
   const showPrevious = () => {
     setActiveIndex((index) => (index - 1 + facts.length) % facts.length)
@@ -106,7 +125,7 @@ export function LegalFactOfTheDay() {
       </div>
 
       {facts.length > 1 && (
-        <div className="mt-4 flex items-center gap-1.5" role="group" aria-label="Slide controls">
+        <div className="mt-4 flex items-center gap-0.5" role="group" aria-label="Slide controls">
           {facts.map((item, idx) => (
             <button
               key={`${item.section}-${item.title}`}
@@ -114,12 +133,16 @@ export function LegalFactOfTheDay() {
               onClick={() => setActiveIndex(idx)}
               aria-label={`Show note ${idx + 1} of ${facts.length}`}
               aria-current={idx === activeIndex ? 'true' : undefined}
-              className={`h-1.5 rounded-full transition-all ${
-                idx === activeIndex
-                  ? 'w-6 bg-brass'
-                  : 'w-2.5 bg-ink/15 hover:bg-ink/30'
-              }`}
-            />
+              className="flex h-6 min-w-6 items-center justify-center rounded-full px-1 hover:bg-ink/5"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all ${
+                  idx === activeIndex
+                    ? 'w-6 bg-brass'
+                    : 'w-2.5 bg-ink/20'
+                }`}
+              />
+            </button>
           ))}
         </div>
       )}

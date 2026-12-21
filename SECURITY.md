@@ -97,12 +97,16 @@ Next.js config sets:
 - `X-Content-Type-Options: nosniff`
 - `X-Frame-Options: DENY`
 - `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy` disabling camera, microphone, and geolocation
-- `Strict-Transport-Security: max-age=31536000` in production
+- `Permissions-Policy: camera=(), microphone=(self), geolocation=()`
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains` in production
+- `Content-Security-Policy` (enforced; drops `'unsafe-eval'` in production and sets `object-src 'none'`)
+- `Cache-Control: private, no-store` on `/dashboard/:path*` and `/auth/:path*`
 
-Content Security Policy is intentionally not set yet. A useful CSP must account
-for Next.js runtime scripts and the configured Supabase/Google endpoints;
-introduce it in report-only mode, test the real deployment, then enforce it.
+The `supabase/functions/delete-account` Edge Function purges a user's private
+`user-documents` Storage objects before deleting their `auth.users` row (since SQL
+`ON DELETE CASCADE` does not remove Storage objects). Rate limiting and AI usage
+telemetry RPCs (`consume_rate_limit_for_user`, `record_ai_usage_for_user`) are
+restricted to `service_role` in `database/security_remediation_v3_migration.sql`.
 
 ## Production session checklist
 

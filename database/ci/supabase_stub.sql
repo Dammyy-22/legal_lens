@@ -27,9 +27,12 @@ create or replace function storage.foldername(object_name text) returns text[] a
 $$ language sql immutable;
 create role authenticated;
 create role service_role bypassrls;
-grant usage on schema public to authenticated;
+create schema if not exists extensions;
+grant usage on schema extensions to authenticated, service_role;
+grant usage on schema public to authenticated, service_role;
 grant usage on schema auth to authenticated, service_role;
 grant usage on schema storage to authenticated, service_role;
 grant execute on function auth.uid() to authenticated, service_role;
+grant execute on function auth.jwt() to authenticated, service_role;
 grant select, insert, update, delete on storage.objects to authenticated, service_role;
 alter table storage.objects enable row level security;

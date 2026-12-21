@@ -164,9 +164,17 @@ export function verifyStatutoryCitationsAgainstSources(answer, citedChunks = [])
 
   for (const match of text.matchAll(/\b(?:sections?|sec\.?|s\.)\s+(\d+[a-z]*)\b/gi)) {
     const raw = match[0].trim()
-    const num = match[1].toLowerCase()
-    const pattern = new RegExp(`\\b${num.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')
-    if (!pattern.test(haystack)) {
+    const num = match[1].toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    // Require section-label context rather than bare number match (fixes "35 days" verifying "Section 35").
+    const sectionContextPattern = new RegExp(`\\b(?:sections?|sec\\.?|s\\.|§)\\s*${num}\\b`, 'i')
+    const labelPattern = new RegExp(`^\\s*${num}(?:\\s|$|\\(|\\.|-)`, 'i')
+    const textHeadingPattern = new RegExp(`(?:^|\\n)\\s*${num}\\s*(?:\\.(?:\\s|$|-|—|\\()|[—–-]\\s*\\()`, 'i')
+    const matched = chunks.some((chunk) =>
+      sectionContextPattern.test([chunk?.section_label ?? '', chunk?.section_heading ?? '', chunk?.text ?? ''].join(' ')) ||
+      labelPattern.test(String(chunk?.section_label ?? '')) ||
+      textHeadingPattern.test(String(chunk?.text ?? ''))
+    )
+    if (!matched) {
       unverified.add(raw)
     }
   }

@@ -41,3 +41,7 @@ scripts/*/dist/
 /uploads/
 /media/
 /legal corpus/
+
+# Local Supabase CLI metadata & alternate Python virtualenvs
+supabase/.temp/
+.venv-*/

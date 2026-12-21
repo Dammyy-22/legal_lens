@@ -17,7 +17,8 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import ConsentSettings from '@/components/ConsentSettings'
-import type { SupportedLanguage } from '@/lib/api-client'
+import { deleteAccount, type SupportedLanguage } from '@/lib/api-client'
+import { PASSWORD_RULE_HINT, validatePassword } from '@/lib/password-policy'
 
 type SettingsTab = 'profile' | 'preferences' | 'security' | 'privacy'
 
@@ -133,6 +134,7 @@ export default function SettingsPage() {
   const [savingNotifs, setSavingNotifs] = useState(false)
 
   // Security state
+  const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNewPassword, setShowNewPassword] = useState(false)
@@ -140,6 +142,19 @@ export default function SettingsPage() {
   const [savingPassword, setSavingPassword] = useState(false)
   const [revokingSessions, setRevokingSessions] = useState(false)
   const [signingOutLocal, setSigningOutLocal] = useState(false)
+
+  // TOTP MFA state (LL-HIGH-12)
+  const [mfaFactors, setMfaFactors] = useState<Array<{ id: string; friendly_name?: string; status: string }>>([])
+  const [mfaQr, setMfaQr] = useState('')
+  const [mfaSecret, setMfaSecret] = useState('')
+  const [mfaPendingId, setMfaPendingId] = useState('')
+  const [mfaCode, setMfaCode] = useState('')
+  const [mfaBusy, setMfaBusy] = useState(false)
+
+  // DSAR export & Account deletion state (LL-HIGH-13)
+  const [exportingData, setExportingData] = useState(false)
+  const [deleteConfirmText, setDeleteConfirmText] = useState('')
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
@@ -150,9 +165,13 @@ export default function SettingsPage() {
     Promise.allSettled([
       supabase.auth.getUser(),
       supabase.from('notification_preferences').select('*').maybeSingle(),
+      supabase.auth.mfa.listFactors(),
     ])
-      .then(([userRes, notifRes]) => {
+      .then(([userRes, notifRes, mfaRes]) => {
         if (!active) return
+        if (mfaRes.status === 'fulfilled' && !mfaRes.value.error && mfaRes.value.data?.totp) {
+          setMfaFactors(mfaRes.value.data.totp.map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status })))
+        }
         if (userRes.status === 'fulfilled') {
           const { data, error } = userRes.value
           if (error || !data.user) {
@@ -305,23 +324,19 @@ export default function SettingsPage() {
     }
   }
 
-  function passwordError(pw: string): string | null {
-    if (pw.length < 10) return 'Password must be at least 10 characters'
-    if (/^[a-zA-Z]+$/.test(pw) || /^[0-9]+$/.test(pw)) {
-      return 'Password must include a mix of letters, numbers, or symbols'
-    }
-    return null
-  }
-
   async function handlePasswordUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMessage(null)
 
+    if (authProvider === 'Email & password' && !currentPassword) {
+      setMessage({ type: 'error', text: 'Enter your current password to verify this change.' })
+      return
+    }
     if (newPassword !== confirmPassword) {
       setMessage({ type: 'error', text: 'Passwords do not match.' })
       return
     }
-    const pwErr = passwordError(newPassword)
+    const pwErr = validatePassword(newPassword)
     if (pwErr) {
       setMessage({ type: 'error', text: pwErr })
       return
@@ -330,15 +345,171 @@ export default function SettingsPage() {
     setSavingPassword(true)
     try {
       const supabase = createClient()
+      if (authProvider === 'Email & password' && email) {
+        const { error: verifyError } = await supabase.auth.signInWithPassword({
+          email,
+          password: currentPassword,
+        })
+        if (verifyError) {
+          setMessage({ type: 'error', text: 'Current password is incorrect.' })
+          setSavingPassword(false)
+          return
+        }
+      }
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw error
-      setMessage({ type: 'success', text: 'Password updated.' })
+      // Revoke all other sessions after credential change (LL-MED-02).
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
+      setMessage({ type: 'success', text: 'Password updated and other active sessions signed out.' })
+      setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch {
       setMessage({ type: 'error', text: 'Unable to update password. Please try again.' })
     } finally {
       setSavingPassword(false)
+    }
+  }
+
+  async function handleEnrollMfa() {
+    setMfaBusy(true)
+    setMessage(null)
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: 'LegalLens Authenticator',
+      })
+      if (error || !data) throw error ?? new Error('Unable to start MFA setup')
+      setMfaPendingId(data.id)
+      setMfaQr(data.totp.qr_code)
+      setMfaSecret(data.totp.secret)
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to start two-factor authentication setup.' })
+    } finally {
+      setMfaBusy(false)
+    }
+  }
+
+  async function handleVerifyMfa(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!mfaPendingId || mfaCode.trim().length < 6) return
+    setMfaBusy(true)
+    setMessage(null)
+    try {
+      const supabase = createClient()
+      const { data: challenge, error: chErr } = await supabase.auth.mfa.challenge({ factorId: mfaPendingId })
+      if (chErr || !challenge) throw chErr ?? new Error('Challenge failed')
+      const { error: verErr } = await supabase.auth.mfa.verify({
+        factorId: mfaPendingId,
+        challengeId: challenge.id,
+        code: mfaCode.trim(),
+      })
+      if (verErr) throw verErr
+      const list = await supabase.auth.mfa.listFactors()
+      if (!list.error && list.data?.totp) {
+        setMfaFactors(list.data.totp.map((f) => ({ id: f.id, friendly_name: f.friendly_name, status: f.status })))
+      }
+      setMfaPendingId('')
+      setMfaQr('')
+      setMfaSecret('')
+      setMfaCode('')
+      setMessage({ type: 'success', text: 'Two-factor authentication is now enabled.' })
+    } catch {
+      setMessage({ type: 'error', text: 'Invalid verification code. Please try again.' })
+    } finally {
+      setMfaBusy(false)
+    }
+  }
+
+  async function handleUnenrollMfa(factorId: string) {
+    if (!window.confirm('Remove this authenticator factor from your account?')) return
+    setMfaBusy(true)
+    setMessage(null)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.auth.mfa.unenroll({ factorId })
+      if (error) throw error
+      setMfaFactors((prev) => prev.filter((f) => f.id !== factorId))
+      setMessage({ type: 'success', text: 'Two-factor authentication factor removed.' })
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to remove two-factor factor right now.' })
+    } finally {
+      setMfaBusy(false)
+    }
+  }
+
+  async function handleExportMyData() {
+    setExportingData(true)
+    setMessage(null)
+    try {
+      const supabase = createClient()
+      const [
+        userRes,
+        convRes,
+        docRes,
+        draftRes,
+        matterRes,
+        savedRes,
+        consentRes,
+        notifRes,
+      ] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.from('conversations').select('id, title, language, is_saved, created_at, updated_at'),
+        supabase.from('user_documents').select('id, original_filename, mime_type, file_size_bytes, processing_status, created_at'),
+        supabase.from('generated_documents').select('id, template_type, title, content, jurisdiction, created_at'),
+        supabase.from('legal_matters').select('id, title, status, practice_area, description, created_at, updated_at'),
+        supabase.from('saved_searches').select('id, title, query, created_at'),
+        supabase.from('user_consent_events').select('purpose, action, policy_version, created_at'),
+        supabase.from('user_notifications').select('id, category, title, body, created_at'),
+      ])
+      const payload = {
+        exported_at: new Date().toISOString(),
+        account: {
+          id: userRes.data.user?.id,
+          email: userRes.data.user?.email,
+          metadata: userRes.data.user?.user_metadata,
+          created_at: userRes.data.user?.created_at,
+        },
+        conversations: convRes.data ?? [],
+        documents: docRes.data ?? [],
+        drafts: draftRes.data ?? [],
+        matters: matterRes.data ?? [],
+        saved_searches: savedRes.data ?? [],
+        consent_events: consentRes.data ?? [],
+        notifications: notifRes.data ?? [],
+      }
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = `legallens-data-export-${new Date().toISOString().slice(0, 10)}.json`
+      anchor.click()
+      URL.revokeObjectURL(url)
+      setMessage({ type: 'success', text: 'Your data export has been downloaded.' })
+    } catch {
+      setMessage({ type: 'error', text: 'Unable to export your data right now.' })
+    } finally {
+      setExportingData(false)
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deleteConfirmText !== 'DELETE') return
+    setDeletingAccount(true)
+    setMessage(null)
+    try {
+      await deleteAccount('DELETE')
+      const supabase = createClient()
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+      router.replace('/auth/login')
+      router.refresh()
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to delete account right now.',
+      })
+      setDeletingAccount(false)
     }
   }
 
@@ -670,9 +841,10 @@ export default function SettingsPage() {
                       <input
                         id="newPassword"
                         type={showNewPassword ? 'text' : 'password'}
+                        autoComplete="new-password"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="min-h-10 w-full rounded-md border border-ink/15 px-3.5 py-2 pr-10 text-sm text-ink focus:border-brass focus:outline-none"
+                        className="min-h-10 w-full rounded-md border border-ink/15 px-3.5 py-2 pr-10 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
                         disabled={savingPassword}
                       />
                       <button
@@ -685,9 +857,26 @@ export default function SettingsPage() {
                       </button>
                     </div>
                     <p className="mt-1 text-[11px] text-ink-400">
-                      At least 10 characters with a mix of letters and numbers or symbols.
+                      {PASSWORD_RULE_HINT}
                     </p>
                   </div>
+
+                  {authProvider === 'Email & password' && (
+                    <div>
+                      <label htmlFor="currentPassword" className="mb-1 block text-xs font-medium text-ink">
+                        Current password
+                      </label>
+                      <input
+                        id="currentPassword"
+                        type="password"
+                        autoComplete="current-password"
+                        value={currentPassword}
+                        onChange={(e) => setCurrentPassword(e.target.value)}
+                        className="min-h-10 w-full rounded-md border border-ink/15 px-3.5 py-2 text-base text-ink focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
+                        disabled={savingPassword}
+                      />
+                    </div>
+                  )}
 
                   <div>
                     <label htmlFor="confirmPassword" className="mb-1 block text-xs font-medium text-ink">
@@ -723,6 +912,76 @@ export default function SettingsPage() {
                     </button>
                   </div>
                 </form>
+              </section>
+
+              <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-ink">Two-factor authentication (TOTP)</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  Protect your account with an authenticator app. Recommended for all users and required for administrators.
+                </p>
+                {mfaFactors.length > 0 && (
+                  <ul className="mt-4 divide-y divide-ink/10 rounded-md border border-ink/10 bg-[#F8F7F4] px-3 text-xs">
+                    {mfaFactors.map((factor) => (
+                      <li key={factor.id} className="flex items-center justify-between gap-3 py-2.5">
+                        <div>
+                          <p className="font-medium text-ink">{factor.friendly_name || 'Authenticator app'}</p>
+                          <p className="text-[11px] text-ink-400">Status: {factor.status}</p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={mfaBusy}
+                          onClick={() => void handleUnenrollMfa(factor.id)}
+                          className="rounded-md border border-seal/30 px-3 py-1 text-xs font-medium text-seal hover:bg-seal/5 disabled:opacity-50"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {mfaPendingId && mfaQr ? (
+                  <form onSubmit={(e) => void handleVerifyMfa(e)} className="mt-4 space-y-3 rounded-md border border-ink/10 bg-[#F8F7F4] p-4">
+                    <p className="text-xs text-ink">
+                      Scan this QR code in your authenticator app or enter secret{' '}
+                      <code className="break-all rounded bg-white px-1.5 py-0.5 font-mono text-[11px]">{mfaSecret}</code>.
+                    </p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={mfaQr} alt="TOTP MFA QR code" className="h-40 w-40 rounded border border-ink/10 bg-white p-1" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label htmlFor="mfaCode" className="sr-only">6-digit authenticator code</label>
+                      <input
+                        id="mfaCode"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        placeholder="000000"
+                        value={mfaCode}
+                        onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="w-36 rounded-md border border-ink/15 bg-white px-3 py-1.5 font-mono text-sm tracking-widest text-ink"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={mfaBusy || mfaCode.length !== 6}
+                        className="rounded-md bg-ink px-4 py-1.5 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-50"
+                      >
+                        {mfaBusy ? 'Verifying...' : 'Verify & enable'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="mt-4 border-t border-ink/10 pt-4">
+                    <button
+                      type="button"
+                      disabled={mfaBusy}
+                      onClick={() => void handleEnrollMfa()}
+                      className="rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
+                    >
+                      {mfaBusy ? 'Preparing...' : 'Set up authenticator app'}
+                    </button>
+                  </div>
+                )}
               </section>
 
               <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
@@ -797,6 +1056,45 @@ export default function SettingsPage() {
                   >
                     Manage saved drafts
                   </Link>
+                  <button
+                    type="button"
+                    disabled={exportingData}
+                    onClick={() => void handleExportMyData()}
+                    className="rounded-md bg-ink px-3.5 py-2 font-medium text-white hover:bg-ink-600 disabled:opacity-50"
+                  >
+                    {exportingData ? 'Preparing export...' : 'Download my data (JSON)'}
+                  </button>
+                </div>
+              </section>
+
+              <section className="rounded-lg border border-seal/30 bg-seal/5 p-5 sm:p-6">
+                <h2 className="font-display text-lg font-medium text-seal">Delete account</h2>
+                <p className="mt-1 text-xs leading-5 text-ink-400">
+                  Permanently deletes your LegalLens account, uploaded files in private storage, conversations, drafts, matters, and saved searches. This action cannot be undone.
+                </p>
+                <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-seal/20 pt-4">
+                  <div>
+                    <label htmlFor="deleteConfirmText" className="mb-1 block text-xs font-medium text-ink">
+                      Type <code className="font-mono">DELETE</code> to confirm
+                    </label>
+                    <input
+                      id="deleteConfirmText"
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder="DELETE"
+                      disabled={deletingAccount}
+                      className="w-44 rounded-md border border-seal/30 bg-white px-3 py-2 font-mono text-sm text-ink"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deleteConfirmText !== 'DELETE' || deletingAccount}
+                    onClick={() => void handleDeleteAccount()}
+                    className="rounded-md bg-seal px-4 py-2 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {deletingAccount ? 'Deleting account...' : 'Permanently delete account'}
+                  </button>
                 </div>
               </section>
             </>

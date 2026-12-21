@@ -39,7 +39,7 @@ export function buildBoundedDocumentContext(chunks = [], maxChars = 28_000, labe
     const location = chunk.page_number
       ? `Page ${chunk.page_number}`
       : `Text section ${(chunk.chunk_index ?? 0) + 1}`
-    const prefix = labelPrefix ? `${labelPrefix} · ` : ''
+    const prefix = labelPrefix ? `${String(labelPrefix).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')} · ` : ''
     const escapedText = chunk.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')
     const block = `<source ref="${chunk.id}" location="${prefix}${location}">\n<content>\n${escapedText}\n</content>\n</source>`
     if (usedChars + block.length > maxChars && blocks.length > 0) break

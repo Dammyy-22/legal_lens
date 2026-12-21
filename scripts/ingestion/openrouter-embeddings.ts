@@ -9,6 +9,13 @@ export interface CorpusEmbedder {
   embedBatch(inputs: string[]): Promise<number[][]>
 }
 
+class NonRetryableEmbeddingError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'NonRetryableEmbeddingError'
+  }
+}
+
 async function embedWithOpenRouterBatch(
   apiKey: string,
   model: string,
@@ -38,11 +45,11 @@ async function embedWithOpenRouterBatch(
 
       if (!response.ok) {
         const text = await response.text().catch(() => '')
-        const statusErr = new Error(`OpenRouter embeddings returned HTTP ${response.status}: ${text.slice(0, 200)}`)
+        const message = `OpenRouter embeddings returned HTTP ${response.status}: ${text.slice(0, 200)}`
         if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
-          throw statusErr
+          throw new NonRetryableEmbeddingError(message)
         }
-        throw statusErr
+        throw new Error(message)
       }
 
       const payload = (await response.json()) as {
@@ -57,13 +64,20 @@ async function embedWithOpenRouterBatch(
       for (let i = 0; i < rows.length; i += 1) {
         const row = rows[i]
         const idx = typeof row?.index === 'number' ? row.index : i
+        if (!Number.isInteger(idx) || idx < 0 || idx >= inputs.length) {
+          throw new Error('OpenRouter returned an out-of-range embedding index')
+        }
         if (!Array.isArray(row?.embedding) || row.embedding.length !== 1536) {
           throw new Error('OpenRouter returned an embedding incompatible with 1536 dimensions')
         }
         vectors[idx] = row.embedding
       }
+      if (vectors.some((v) => !Array.isArray(v))) {
+        throw new Error('OpenRouter embeddings response contained missing vector indices')
+      }
       return vectors
     } catch (error) {
+      if (error instanceof NonRetryableEmbeddingError) throw error
       attempt += 1
       if (attempt > maxRetries) throw error
       const delayMs = 500 * (2 ** (attempt - 1))
@@ -86,7 +100,26 @@ async function embedWithOpenAiBatch(
         model,
         input: inputs,
       })
-      return response.data.map((item) => item.embedding)
+      const rows = response.data
+      if (!Array.isArray(rows) || rows.length !== inputs.length) {
+        throw new Error('OpenAI embeddings returned an unexpected vector count')
+      }
+      const vectors: number[][] = new Array(inputs.length)
+      for (let i = 0; i < rows.length; i += 1) {
+        const item = rows[i]
+        const idx = typeof item?.index === 'number' ? item.index : i
+        if (!Number.isInteger(idx) || idx < 0 || idx >= inputs.length) {
+          throw new Error('OpenAI returned an out-of-range embedding index')
+        }
+        if (!Array.isArray(item?.embedding) || item.embedding.length !== 1536) {
+          throw new Error('OpenAI returned an embedding incompatible with 1536 dimensions')
+        }
+        vectors[idx] = item.embedding
+      }
+      if (vectors.some((v) => !Array.isArray(v))) {
+        throw new Error('OpenAI embeddings response contained missing vector indices')
+      }
+      return vectors
     } catch (error) {
       attempt += 1
       if (attempt > maxRetries) throw error

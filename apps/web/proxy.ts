@@ -22,6 +22,11 @@ export async function proxy(request: NextRequest) {
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: {
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll()
@@ -36,9 +41,20 @@ export async function proxy(request: NextRequest) {
     },
   })
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  let user = null
+  try {
+    const result = await supabase.auth.getUser()
+    user = result.data.user
+  } catch {
+    if (isProtected) {
+      const loginUrl = request.nextUrl.clone()
+      loginUrl.pathname = '/auth/login'
+      loginUrl.search = ''
+      loginUrl.searchParams.set('reason', 'session_expired')
+      return NextResponse.redirect(loginUrl)
+    }
+    return response
+  }
 
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone()

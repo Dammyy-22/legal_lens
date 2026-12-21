@@ -226,10 +226,11 @@ export default function AdminCorpusReview() {
                 ))}
 
                 <div className="space-y-3">
- <label className="block font-mono text-xs text-ink-400">
+                  <label htmlFor={`review-notes-${v.id}`} className="block font-mono text-xs text-ink-400">
                     Reviewer notes
                   </label>
                   <textarea
+                    id={`review-notes-${v.id}`}
                     value={reviewNotes[v.id] ?? ''}
                     onChange={(event) =>
                       setReviewNotes((prev) => ({
@@ -239,12 +240,12 @@ export default function AdminCorpusReview() {
                     }
                     rows={3}
                     placeholder="Record what was checked and any discrepancy noted."
-                    className="w-full rounded-md border border-ink/15 bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+                    className="w-full rounded-md border border-ink/15 bg-white px-3 py-2 text-base text-ink placeholder:text-ink-400 focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
                   />
                   <div className="flex flex-wrap gap-3">
                     <button
                       onClick={() => handleReview(v.id, 'verify')}
-                      disabled={verifying === v.id}
+                      disabled={verifying === v.id || rejecting === v.id}
                       className="inline-flex items-center gap-2 rounded-md bg-ink px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-ink-600 disabled:opacity-50"
                     >
                       <CheckCircle2 size={15} />
@@ -252,7 +253,7 @@ export default function AdminCorpusReview() {
                     </button>
                     <button
                       onClick={() => handleReview(v.id, 'reject')}
-                      disabled={rejecting === v.id}
+                      disabled={rejecting === v.id || verifying === v.id}
                       className="rounded-md border border-seal/30 px-4 py-2 text-xs font-medium text-seal transition-colors hover:bg-seal/5 disabled:opacity-50"
                     >
                       {rejecting === v.id ? 'Rejecting...' : 'Reject and note'}

@@ -83,6 +83,12 @@ const SOURCE_METADATA: Record<string, SourceMeta> = {
     authority: 'Federal Republic of Nigeria',
     jurisdiction: 'Nigeria',
   },
+  'Police-Act-2020-PLAC.pdf': {
+    title: 'Police Act 2020',
+    documentType: 'legislation',
+    authority: 'Federal Republic of Nigeria',
+    jurisdiction: 'Nigeria',
+  },
   'Federal-Competition-and-Consumer-Protection-Act-2018.pdf': {
     title: 'Federal Competition and Consumer Protection Act 2018',
     documentType: 'legislation',
@@ -198,7 +204,11 @@ async function main() {
         country: 'Nigeria',
         issuing_authority: metadata.authority,
         document_type: metadata.documentType,
-        authority_level: metadata.documentType === 'secondary_commentary' ? 'secondary' : 'primary',
+        authority_level: metadata.documentType === 'secondary_commentary'
+          ? 'secondary'
+          : metadata.documentType === 'agency_guidance'
+            ? 'institutional'
+            : 'primary',
         language: 'en',
         source_url: sourceUrl,
         })
@@ -292,14 +302,18 @@ async function main() {
           chunk_index: index,
           text: chunks[index],
           embedding: chunkEmbeddings[index],
-          embedding_model: embedder?.model ?? DEFAULT_OPENROUTER_EMBEDDING_MODEL,
+          embedding_model: embedder ? embedder.model : null,
         })
         if (chunkError) throw chunkError
         totalChunks++
       }
     }
 
-    await supabase.from('legal_source_versions').update({ processing_status: 'indexed' }).eq('id', version.id)
+    const { error: statusError } = await supabase
+      .from('legal_source_versions')
+      .update({ processing_status: 'indexed' })
+      .eq('id', version.id)
+    if (statusError) throw statusError
     console.log(`Indexed ${file}: ${totalChunks} chunk(s) across ${structuralSections.length} section(s), version ${version.id}, still unverified`)
   }
 

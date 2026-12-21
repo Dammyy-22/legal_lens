@@ -13,6 +13,7 @@ create table if not exists public.lawyer_waitlist (
 alter table public.lawyer_waitlist enable row level security;
 
 -- Authenticated users may insert a row for themselves only.
+drop policy if exists "Users can join the waitlist for themselves" on public.lawyer_waitlist;
 create policy "Users can join the waitlist for themselves"
     on public.lawyer_waitlist
     for insert

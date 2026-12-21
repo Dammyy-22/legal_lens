@@ -37,8 +37,12 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Method not allowed' }, 405, corsHeaders)
   }
 
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')
+  const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse({ error: 'Server configuration missing' }, 503, corsHeaders)
+  }
 
   const authHeader = req.headers.get('Authorization')
   if (!authHeader) {
@@ -48,6 +52,11 @@ Deno.serve(async (req: Request) => {
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers: { Authorization: authHeader } },
   })
+  const service = serviceRoleKey
+    ? createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null
 
   const {
     data: { user },
@@ -58,7 +67,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const rateLimit = await enforceRateLimit(
-    supabase,
+    service ?? supabase,
     user.id,
     'search',
     LEGAL_RATE_LIMIT,
@@ -78,8 +87,15 @@ Deno.serve(async (req: Request) => {
 
   try {
     if (mode === 'integrations') {
+      const fullStatus = getIntegrationStatus(Deno.env.toObject())
+      const isAdmin = user.app_metadata?.role === 'admin'
+      if (isAdmin) {
+        return jsonResponse({ integrations: fullStatus }, 200, corsHeaders)
+      }
       return jsonResponse({
-        integrations: getIntegrationStatus(Deno.env.toObject()),
+        integrations: {
+          laws_africa: { configured: Boolean(fullStatus?.laws_africa?.configured) },
+        },
       }, 200, corsHeaders)
     }
 
@@ -145,18 +161,46 @@ Deno.serve(async (req: Request) => {
         if (rpcError && rpcError.code !== 'PGRST202') throw rpcError
       }
 
-      const { chunks, versionsById, sourcesById, sectionsById } = await loadVerifiedCorpus(supabase)
-      const results = chunks
-        // deno-lint-ignore no-explicit-any
-        .map((chunk: any) => toResult(chunk, versionsById, sourcesById, sectionsById))
-        .filter((r: LegalSearchResult | null): r is LegalSearchResult => {
-          if (!r || r.document_type !== 'case_law') return false
-          if (q.length < 2) return true
-          return `${r.source_title} ${r.section_label} ${r.section_heading ?? ''} ${r.text}`
-            .toLowerCase()
-            .includes(q.toLowerCase())
-        })
-        .slice(0, limit)
+      // Bounded direct query for empty-q case_law avoids loading 10k full-text chunks into isolate RAM (LL-MED-05).
+      const { data: caseSources, error: caseSourcesError } = await supabase
+        .from('legal_sources')
+        .select('id, title, jurisdiction, issuing_authority, document_type, authority_level, source_url')
+        .eq('document_type', 'case_law')
+        .limit(limit)
+      if (caseSourcesError) throw caseSourcesError
+      const sourceIds = (caseSources ?? []).map((s: { id: string }) => s.id)
+      if (sourceIds.length === 0) {
+        return jsonResponse({ query: q, results: [] }, 200, corsHeaders)
+      }
+      const { data: caseVersions } = await supabase
+        .from('legal_source_versions')
+        .select('id, source_id, version_label, status, effective_date')
+        .in('source_id', sourceIds)
+        .eq('verified', true)
+        .eq('status', 'current')
+        .limit(limit)
+      const versionIds = (caseVersions ?? []).map((v: { id: string }) => v.id)
+      if (versionIds.length === 0) {
+        return jsonResponse({ query: q, results: [] }, 200, corsHeaders)
+      }
+      const { data: caseChunks } = await supabase
+        .from('document_chunks')
+        .select('id, version_id, section_id, text, chunk_index')
+        .in('version_id', versionIds)
+        .order('chunk_index', { ascending: true })
+        .limit(limit)
+      const sectionIds = [...new Set((caseChunks ?? []).map((c: { section_id: string }) => c.section_id))]
+      const { data: caseSections } = sectionIds.length > 0
+        ? await supabase.from('legal_sections').select('id, label, heading').in('id', sectionIds)
+        : { data: [] }
+      // deno-lint-ignore no-explicit-any
+      const sById = new Map((caseSources ?? []).map((s: any) => [s.id, s]))
+      // deno-lint-ignore no-explicit-any
+      const vById = new Map((caseVersions ?? []).map((v: any) => [v.id, v]))
+      // deno-lint-ignore no-explicit-any
+      const secById = new Map((caseSections ?? []).map((s: any) => [s.id, s]))
+      // deno-lint-ignore no-explicit-any
+      const results = (caseChunks ?? []).map((chunk: any) => toResult(chunk, vById, sById, secById)).filter(Boolean)
       return jsonResponse({ query: q, results }, 200, corsHeaders)
     }
 
@@ -209,7 +253,7 @@ Deno.serve(async (req: Request) => {
       const limitParam = Number(url.searchParams.get('limit') ?? '20')
       const limit = Number.isFinite(limitParam) ? Math.min(Math.max(Math.trunc(limitParam), 1), 50) : 20
       const offsetParam = Number(url.searchParams.get('offset') ?? '0')
-      const offset = Number.isFinite(offsetParam) ? Math.max(Math.trunc(offsetParam), 0) : 0
+      const offset = Number.isFinite(offsetParam) ? Math.min(Math.max(Math.trunc(offsetParam), 0), 1000) : 0
       const includeExternal = url.searchParams.get('include_external') === 'true'
 
       const [{ data: rpcResults, error: rpcError }, externalRes] = await Promise.all([

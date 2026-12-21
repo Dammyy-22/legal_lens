@@ -751,7 +751,7 @@ export default function DocumentsPage() {
                   maxLength={2000}
                   rows={3}
                   placeholder="Ask what this document states about a term, date, or obligation"
-                  className="w-full resize-y bg-transparent text-sm leading-relaxed text-ink placeholder:text-ink-400 focus:outline-none"
+                  className="w-full resize-y rounded-md bg-transparent text-base leading-relaxed text-ink placeholder:text-ink-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass-600 sm:text-sm"
                 />
                 <div className="mt-2 flex items-center justify-between gap-4 border-t border-ink/10 pt-2.5">
                   <span className="font-mono text-[11px] text-ink-400">{question.length}/2000</span>

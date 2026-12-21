@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import {
   CONSENT_PURPOSES,
   ensureConsent,
@@ -76,7 +77,11 @@ export default function ConsentSettings() {
     <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
       <h2 className="font-display text-lg font-medium text-ink">AI processing consent</h2>
       <p className="mt-1 text-xs leading-5 text-ink-400">
-        Consent is recorded per purpose before any AI processing runs. Withdrawing consent stops AI calls immediately while keeping your uploaded files intact.
+        Consent is recorded per purpose before any AI processing runs. Withdrawing consent stops AI calls immediately while keeping your uploaded files intact. Read our{' '}
+        <Link href="/privacy" className="font-medium text-ink underline hover:text-brass-600">
+          Privacy &amp; AI Processing Policy (v2026-11-v1)
+        </Link>
+        .
       </p>
       {error && (
         <p role="alert" className="mt-3 rounded-md border border-seal/25 bg-seal/5 p-3 text-xs text-seal">

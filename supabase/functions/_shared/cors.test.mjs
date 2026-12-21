@@ -3,13 +3,13 @@ import test from 'node:test'
 
 import { buildCorsHeaders } from './cors.mjs'
 
-test('buildCorsHeaders returns wildcard in local/dev when ALLOWED_ORIGINS is empty', () => {
+test('buildCorsHeaders fails closed when ALLOWED_ORIGINS is empty', () => {
   const headers = buildCorsHeaders(new Request('https://example.test', {
-    headers: { Origin: 'http://localhost:3000' },
+    headers: { Origin: 'https://evil.example' },
   }), 'POST, OPTIONS', '')
 
-  assert.equal(headers['Access-Control-Allow-Origin'], '*')
-  assert.equal(headers.Vary, undefined)
+  assert.equal('Access-Control-Allow-Origin' in headers, false)
+  assert.equal(headers.Vary, 'Origin')
 })
 
 test('buildCorsHeaders echoes exact origin when present in ALLOWED_ORIGINS', () => {

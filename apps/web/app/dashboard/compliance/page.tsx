@@ -88,6 +88,7 @@ export default function CompliancePage() {
 
   const [loading, setLoading] = useState(true)
   const [savingAssessment, setSavingAssessment] = useState(false)
+  const [addingChecklistItem, setAddingChecklistItem] = useState(false)
   const [initializingStarter, setInitializingStarter] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -251,7 +252,8 @@ export default function CompliancePage() {
 
   async function handleAddChecklistItem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!newItemTitle.trim()) return
+    if (!newItemTitle.trim() || addingChecklistItem) return
+    setAddingChecklistItem(true)
     setError('')
     try {
       const supabase = createClient()
@@ -273,6 +275,8 @@ export default function CompliancePage() {
       await loadComplianceData()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to add checklist item.')
+    } finally {
+      setAddingChecklistItem(false)
     }
   }
 
@@ -565,12 +569,14 @@ export default function CompliancePage() {
         <form onSubmit={handleAddChecklistItem} className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_10rem_11rem_auto]">
           <input
             required
+            aria-label="Compliance task title"
             value={newItemTitle}
             onChange={(event) => setNewItemTitle(event.target.value)}
             placeholder="Add compliance task or filing obligation"
             className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
           />
           <select
+            aria-label="Compliance task category"
             value={newItemCategory}
             onChange={(event) => setNewItemCategory(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
@@ -583,15 +589,18 @@ export default function CompliancePage() {
           </select>
           <input
             type="date"
+            aria-label="Compliance task due date"
             value={newItemDueDate}
             onChange={(event) => setNewItemDueDate(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink"
           />
           <button
             type="submit"
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-ink px-3.5 text-xs font-medium text-white hover:bg-ink-600"
+            disabled={addingChecklistItem}
+            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-md bg-ink px-3.5 text-xs font-medium text-white hover:bg-ink-600 disabled:opacity-50"
           >
-            <Plus size={13} /> Add
+            {addingChecklistItem ? <LoaderCircle size={13} className="animate-spin" /> : <Plus size={13} />}
+            {addingChecklistItem ? 'Adding...' : 'Add'}
           </button>
         </form>
 

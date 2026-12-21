@@ -7,12 +7,13 @@ import os
 import re
 import sys
 import threading
+import time
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 import pymupdf
 
@@ -23,9 +24,26 @@ MAX_OCR_TEXT_CHARACTERS = 100_000
 MAX_VLLM_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_CONCURRENT_REQUESTS = 4
 REQUEST_SOCKET_TIMEOUT_SECONDS = 30
+MAX_REQUEST_DEADLINE_SECONDS = 240
 MAX_PAGE_PIXELS = 30_000_000
 PAGE_RENDER_DPI = 300
 MODEL_REQUEST_TIMEOUT_SECONDS = 120
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    def redirect_request(self, req: Request, fp: Any, code: int, msg: str, headers: Any, newurl: str) -> None:
+        raise GatewayError("Upstream OCR model attempted an unexpected redirect.", 502)
+
+
+_SAFE_OPENER = build_opener(ProxyHandler({}), _NoRedirectHandler())
+
+
+def default_urlopen(request: Request, timeout: int) -> Any:
+    return _SAFE_OPENER.open(request, timeout=timeout)
+
+
+def sanitize_log_text(text: str) -> str:
+    return re.sub(r"[\x00-\x1f\x7f]", " ", str(text))
 
 
 class GatewayError(Exception):
@@ -112,7 +130,7 @@ def chat_completions_url(base_url: str) -> str:
 def recognize_page(
     image_bytes: bytes,
     settings: Settings,
-    opener: Callable[..., Any] = urlopen,
+    opener: Callable[..., Any] = default_urlopen,
 ) -> str:
     image_data = base64.b64encode(image_bytes).decode("ascii")
     payload = {
@@ -173,7 +191,7 @@ def recognize_pdf_pages(
     pdf_bytes: bytes,
     page_numbers: list[int],
     settings: Settings,
-    opener: Callable[..., Any] = urlopen,
+    opener: Callable[..., Any] = default_urlopen,
 ) -> list[dict[str, int | str]]:
     if not pdf_bytes.startswith(b"%PDF-"):
         raise GatewayError("The uploaded content is not a valid PDF.")
@@ -198,7 +216,10 @@ def recognize_pdf_pages(
             raise GatewayError("A requested OCR page is outside the PDF page range.")
 
         results: list[dict[str, int | str]] = []
+        deadline = time.monotonic() + MAX_REQUEST_DEADLINE_SECONDS
         for page_number in page_numbers:
+            if time.monotonic() >= deadline:
+                raise GatewayError("OCR request exceeded the maximum processing deadline.", 504)
             try:
                 page = document.load_page(page_number - 1)
                 scale = PAGE_RENDER_DPI / 72
@@ -225,7 +246,7 @@ def recognize_image_document(
     image_bytes: bytes,
     content_type: str,
     settings: Settings,
-    opener: Callable[..., Any] = urlopen,
+    opener: Callable[..., Any] = default_urlopen,
 ) -> str:
     if len(image_bytes) > MAX_FILE_BYTES:
         raise GatewayError("The image exceeds the 15 MiB upload limit.", 413)
@@ -286,6 +307,24 @@ class OCRGatewayHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Content-Type must be image/png or image/jpeg."}, 415)
             return
 
+        if self.headers.get("Transfer-Encoding") and self.headers.get("Content-Length"):
+            self._send_json({"error": "Conflicting framing headers."}, 400)
+            return
+
+        pages: list[int] = []
+        if path == "/v1/ocr/pdf":
+            try:
+                query = parse_qs(urlsplit(self.path).query, strict_parsing=True)
+                if set(query) != {"pages"} or len(query["pages"]) != 1:
+                    raise GatewayError("A single pages query parameter is required.")
+                pages = parse_page_numbers(query.get("pages", [""])[0])
+            except GatewayError as error:
+                self._send_json({"error": str(error)}, error.status)
+                return
+            except ValueError:
+                self._send_json({"error": "A comma-separated pages query parameter is required."}, 400)
+                return
+
         try:
             content_length = int(self.headers.get("Content-Length", ""))
         except ValueError:
@@ -316,16 +355,9 @@ class OCRGatewayHandler(BaseHTTPRequestHandler):
                 self._send_json({"text": text})
                 return
 
-            query = parse_qs(urlsplit(self.path).query, strict_parsing=True)
-            if set(query) != {"pages"} or len(query["pages"]) != 1:
-                raise GatewayError("A single pages query parameter is required.")
-            pages = parse_page_numbers(query.get("pages", [""])[0])
             results = recognize_pdf_pages(raw_bytes, pages, self.settings)
         except GatewayError as error:
             self._send_json({"error": str(error)}, error.status)
-            return
-        except ValueError:
-            self._send_json({"error": "A comma-separated pages query parameter is required."}, 400)
             return
         finally:
             self.concurrency_semaphore.release()
@@ -350,7 +382,7 @@ class OCRGatewayHandler(BaseHTTPRequestHandler):
         self.wfile.write(encoded)
 
     def log_message(self, format: str, *args: Any) -> None:
-        print(f"OCR gateway: {format % args}", file=sys.stderr)
+        print(f"OCR gateway: {sanitize_log_text(format % args)}", file=sys.stderr)
 
 
 def main() -> None:

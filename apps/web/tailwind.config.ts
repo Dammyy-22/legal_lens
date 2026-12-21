@@ -28,7 +28,7 @@ const config: Config = {
         brass: {
           DEFAULT: '#B08D3E', // gilt-edge accent, used sparingly
           400: '#C7A968',
-          600: '#8F701F',
+          600: '#785D16', // WCAG AA >= 5.4:1 on #F2EFE8 / #F5F1E7 / #F8F7F4 / #FFFFFF
         },
         seal: {
           DEFAULT: '#8C3B2E', // muted sealing-wax red, for alerts/emphasis only

@@ -71,13 +71,17 @@ export default function ConstitutionPage() {
       />
 
       <div className="relative mb-6">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+        <label htmlFor="constitution-filter" className="sr-only">
+          Filter chapters or constitutional topics
+        </label>
+        <Search size={16} aria-hidden="true" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
         <input
+          id="constitution-filter"
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Filter chapters or constitutional topics"
-          className="min-h-10 w-full rounded-md border border-ink/15 bg-white py-2 pl-10 pr-4 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
+          className="min-h-10 w-full rounded-md border border-ink/15 bg-white py-2 pl-10 pr-4 text-base text-ink placeholder:text-ink-400 focus:border-brass focus-visible:outline-2 focus-visible:outline-brass-600 sm:text-sm"
         />
       </div>
 

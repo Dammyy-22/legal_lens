@@ -5,10 +5,12 @@ export function BrandLogo({
   href = '/',
   compact = false,
   dark = false,
+  priority = false,
 }: {
   href?: string
   compact?: boolean
   dark?: boolean
+  priority?: boolean
 }) {
   return (
     <Link
@@ -21,7 +23,7 @@ export function BrandLogo({
         alt="LegalLens AI"
         width={394}
         height={316}
-        priority
+        priority={priority}
         className="h-full w-auto object-contain"
       />
     </Link>

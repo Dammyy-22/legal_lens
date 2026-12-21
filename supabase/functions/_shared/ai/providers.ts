@@ -90,6 +90,7 @@ export function createGroqProvider(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(buildGroqChatBody(model, sanitizedRequest)),
+        redirect: 'error',
         signal: AbortSignal.timeout(timeoutMs),
       })
 
@@ -150,10 +151,14 @@ export function createGeminiProvider(
           parts: [{ text: m.content }],
         }))
 
-      const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+      const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        redirect: 'error',
         body: JSON.stringify({
           ...(systemMessages.length > 0
             ? { systemInstruction: { parts: [{ text: systemMessages.join('\n\n') }] } }
@@ -465,12 +470,29 @@ export async function rewriteQueryWithHistory(
   }
 }
 
+export interface TitleGenerationResult {
+  title: string | null
+  usage: { promptTokens: number; completionTokens: number; totalTokens: number }
+  provider: string | null
+  model: string | null
+  fallbackUsed: boolean
+  latencyMs: number
+}
+
 export async function generateConversationTitleWithAi(
   question: string,
   dataClass: string = DATA_CLASSES.A_PUBLIC,
-): Promise<string | null> {
+): Promise<TitleGenerationResult> {
+  const empty: TitleGenerationResult = {
+    title: null,
+    usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0 },
+    provider: null,
+    model: null,
+    fallbackUsed: false,
+    latencyMs: 0,
+  }
   if (dataClass === DATA_CLASSES.D_SECRET) {
-    return null
+    return empty
   }
 
   const openRouterKey = Deno.env.get('OPENROUTER_API_KEY')?.trim()
@@ -500,9 +522,16 @@ export async function generateConversationTitleWithAi(
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 80)
-      return cleaned.length >= 3 ? cleaned : null
+      return {
+        title: cleaned.length >= 3 ? cleaned : null,
+        usage: result.usage,
+        provider: result.provider,
+        model: result.model,
+        fallbackUsed: result.fallbackUsed,
+        latencyMs: result.latencyMs,
+      }
     } catch {
-      return null
+      return empty
     }
   }
 
@@ -510,7 +539,7 @@ export async function generateConversationTitleWithAi(
   const model = Deno.env.get('GROQ_FAST_MODEL')?.trim() || DEFAULT_GROQ_FAST_MODEL
   const zdrConfirmed = isGroqZdrConfirmed()
   if (!groqKey || !canUseGroq(dataClass, zdrConfirmed)) {
-    return null
+    return empty
   }
 
   try {
@@ -540,9 +569,16 @@ export async function generateConversationTitleWithAi(
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 80)
-    return cleaned.length >= 3 ? cleaned : null
+    return {
+      title: cleaned.length >= 3 ? cleaned : null,
+      usage: result.usage,
+      provider: result.provider,
+      model: result.model,
+      fallbackUsed: result.fallbackUsed,
+      latencyMs: result.latencyMs,
+    }
   } catch {
-    return null
+    return empty
   }
 }
 
@@ -586,22 +622,25 @@ export async function checkDailyTokenBudget(
         console.warn('check_ai_token_budget RPC not yet deployed; skipping token budget check.')
         return { allowed: true, usedTokens: 0, remainingTokens: limit }
       }
-      console.warn('Daily token budget check failed:', error)
-      return { allowed: true, usedTokens: 0, remainingTokens: limit }
+      // Fail closed on unexpected RPC errors so database faults/overflows cannot bypass budget caps.
+      console.error('Daily token budget check failed:', error.code ?? error.message)
+      return { allowed: false, usedTokens: limit, remainingTokens: 0 }
     }
 
     const row = Array.isArray(data) ? data[0] : data
     if (!row || typeof row !== 'object') {
-      return { allowed: true, usedTokens: 0, remainingTokens: limit }
+      return { allowed: false, usedTokens: limit, remainingTokens: 0 }
     }
+    const parsedUsed = Number(row.used_tokens)
+    const parsedRemaining = Number(row.remaining_tokens)
     return {
-      allowed: row.allowed !== false,
-      usedTokens: typeof row.used_tokens === 'number' ? row.used_tokens : 0,
-      remainingTokens: typeof row.remaining_tokens === 'number' ? row.remaining_tokens : limit,
+      allowed: row.allowed === true,
+      usedTokens: Number.isFinite(parsedUsed) ? parsedUsed : limit,
+      remainingTokens: Number.isFinite(parsedRemaining) ? Math.max(0, parsedRemaining) : 0,
     }
   } catch (err) {
-    console.warn('Daily token budget check threw unexpectedly:', err)
-    return { allowed: true, usedTokens: 0, remainingTokens: limit }
+    console.error('Daily token budget check threw unexpectedly:', err instanceof Error ? err.name : 'unknown')
+    return { allowed: false, usedTokens: limit, remainingTokens: 0 }
   }
 }
 
@@ -609,6 +648,7 @@ export async function recordAiUsage(
   // deno-lint-ignore no-explicit-any
   supabase: any,
   entry: {
+    userId?: string
     feature:
       | 'ask'
       | 'ask_user_document'
@@ -646,27 +686,40 @@ export async function recordAiUsage(
     p_status: entry.status ?? 'ok',
     p_fallback_used: Boolean(entry.fallbackUsed),
   }
+  const extendedPayload = {
+    ...basePayload,
+    ...(typeof entry.latencyMs === 'number' && Number.isFinite(entry.latencyMs)
+      ? { p_latency_ms: Math.max(0, Math.round(entry.latencyMs)) }
+      : {}),
+    p_estimated_cost_usd: estimatedCostUsd,
+  }
 
   try {
-    const { error } = await supabase.rpc('record_ai_usage', {
-      ...basePayload,
-      ...(typeof entry.latencyMs === 'number' && Number.isFinite(entry.latencyMs)
-        ? { p_latency_ms: Math.max(0, Math.round(entry.latencyMs)) }
-        : {}),
-      p_estimated_cost_usd: estimatedCostUsd,
-    })
+    if (entry.userId) {
+      const serviceRes = await supabase.rpc('record_ai_usage_for_user', {
+        p_user_id: entry.userId,
+        ...extendedPayload,
+      })
+      if (!serviceRes.error) return
+      if (serviceRes.error.code !== 'PGRST202' && serviceRes.error.code !== '42883') {
+        console.warn('Failed to record AI usage:', serviceRes.error.code ?? serviceRes.error.message)
+        return
+      }
+    }
+
+    const { error } = await supabase.rpc('record_ai_usage', extendedPayload)
     if (error?.code === 'PGRST202' || error?.code === '42883') {
       // Rolling-deploy compatibility: fall back to the v1 8-arg RPC signature if v2 migration isn't applied yet.
       const fallback = await supabase.rpc('record_ai_usage', basePayload)
       if (fallback.error && fallback.error.code !== '42883' && fallback.error.code !== 'PGRST202') {
-        console.warn('Failed to record AI usage:', fallback.error)
+        console.warn('Failed to record AI usage:', fallback.error.code ?? fallback.error.message)
       }
       return
     }
     if (error) {
-      console.warn('Failed to record AI usage:', error)
+      console.warn('Failed to record AI usage:', error.code ?? error.message)
     }
   } catch (err) {
-    console.warn('Unexpected error recording AI usage:', err)
+    console.warn('Unexpected error recording AI usage:', err instanceof Error ? err.name : 'unknown')
   }
 }

@@ -8,6 +8,7 @@ import {
   classifyQuestionDataClass,
   DATA_CLASSES,
   DEFAULT_GROQ_GUARD_MODEL,
+  escapePromptXml,
   resolveModelRoute,
 } from '../_shared/ai/policy.mjs'
 import {
@@ -32,7 +33,7 @@ import {
   mergeHybridChunks,
   verifyStatutoryCitationsAgainstSources,
 } from '../ask/logic.mjs'
-import { analyzeDraftInputs, DRAFT_TEMPLATES } from '../draft-document/logic.mjs'
+import { analyzeDraftInputs, DRAFT_TEMPLATES, validateDraftOutput } from '../draft-document/logic.mjs'
 import { buildBoundedDocumentContext } from '../analyze-document/logic.mjs'
 import {
   AGENT_REGISTRY,
@@ -107,7 +108,7 @@ Deno.serve(async (request: Request) => {
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
   const rateLimit = await enforceRateLimit(
-    supabase,
+    service,
     user.id,
     'run_agent',
     AGENT_RATE_LIMIT,
@@ -195,7 +196,8 @@ Deno.serve(async (request: Request) => {
     const guard = await screenPromptWithGroq(query, dataClass)
     if (guard.checked && guard.usage.totalTokens > 0) {
       totalTokens += guard.usage.totalTokens
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'run_agent',
         provider: guard.provider ?? 'openrouter',
         model: guard.model || Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
@@ -228,7 +230,7 @@ Deno.serve(async (request: Request) => {
       })
 
       const searchTerms = refs.length > 0 ? refs.join(' ') : query.slice(0, 200)
-      const retrieved = await hybridCorpusLookup(supabase, openRouterKey, searchTerms, 6)
+      const retrieved = await hybridCorpusLookup(supabase, openRouterKey, searchTerms, 6, service, user.id)
       totalTokens += retrieved.tokens
       steps.push({
         step: 2,
@@ -296,7 +298,7 @@ Deno.serve(async (request: Request) => {
 
       let corpusChunks: CorpusChunk[] = []
       if (agentType === 'contract_review') {
-        const lookup = await hybridCorpusLookup(supabase, openRouterKey, query || 'consumer protection labour contract terms', 4)
+        const lookup = await hybridCorpusLookup(supabase, openRouterKey, query || 'consumer protection labour contract terms', 4, service, user.id)
         corpusChunks = lookup.chunks
         totalTokens += lookup.tokens
         steps.push({
@@ -333,7 +335,8 @@ Deno.serve(async (request: Request) => {
       totalTokens += result.usage.totalTokens
       providerUsed = result.provider
       modelUsed = result.model
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'run_agent',
         provider: result.provider,
         model: result.model,
@@ -350,29 +353,33 @@ Deno.serve(async (request: Request) => {
       const validCorpusIds = new Set(corpusChunks.map((c) => c.id))
       const surviving = citedIds.filter((id) => validDocIds.has(id) || validCorpusIds.has(id))
       outputText = result.content.replace(/\[\[cite:[a-zA-Z0-9-]+\]\]/g, '').trim()
-      if (detectSystemPromptLeakage(outputText) || surviving.length === 0) {
+      if (detectSystemPromptLeakage(outputText)) {
         status = 'uncertain'
-        if (detectSystemPromptLeakage(outputText)) {
-          outputText = 'Could not generate a safe analysis without risking prompt leakage. Try asking a more specific question.'
-        }
+        outputText = 'Could not generate a safe analysis without risking prompt leakage. Try asking a more specific question.'
+        citationsOut = []
+      } else if (surviving.length === 0) {
+        status = 'uncertain'
+        outputText = 'I could not verify citations to the uploaded document passages for this response, so I cannot safely present unverified claims. Please ask a more specific question about the document.'
+        citationsOut = []
+      } else {
+        citationsOut = [
+          ...safeDocChunks
+            .filter((c: { id: string }) => surviving.includes(c.id))
+            .map((c: { id: string; page_number: number | null; chunk_index: number }) => ({
+              chunk_id: c.id,
+              source_title: doc.original_filename,
+              section_label: c.page_number ? `Page ${c.page_number}` : `Text section ${c.chunk_index + 1}`,
+            })),
+          ...corpusChunks
+            .filter((c) => surviving.includes(c.id))
+            .map((c) => ({
+              chunk_id: c.id,
+              source_title: c.source_title,
+              section_label: c.section_label,
+              source_url: c.source_url,
+            })),
+        ]
       }
-      citationsOut = [
-        ...safeDocChunks
-          .filter((c: { id: string }) => surviving.includes(c.id))
-          .map((c: { id: string; page_number: number | null; chunk_index: number }) => ({
-            chunk_id: c.id,
-            source_title: doc.original_filename,
-            section_label: c.page_number ? `Page ${c.page_number}` : `Text section ${c.chunk_index + 1}`,
-          })),
-        ...corpusChunks
-          .filter((c) => surviving.includes(c.id))
-          .map((c) => ({
-            chunk_id: c.id,
-            source_title: c.source_title,
-            section_label: c.section_label,
-            source_url: c.source_url,
-          })),
-      ]
       steps.push({
         step: steps.length + 1,
         tool: 'document_citation_guard',
@@ -450,20 +457,26 @@ Deno.serve(async (request: Request) => {
       providerUsed = result.provider
       modelUsed = result.model
       outputText = result.content.trim()
+      if (detectSystemPromptLeakage(outputText)) {
+        status = 'uncertain'
+        outputText = 'Could not generate a safe case analysis without risking prompt leakage. Try asking a more specific question.'
+        citationsOut = []
+      }
       structuredOutput = {
         task_count: (tasksRes.data ?? []).length,
         note_count: (notesRes.data ?? []).length,
         timeline_count: (timelineRes.data ?? []).length,
         linked_document_count: linkedIds.length,
       }
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'run_agent',
         provider: result.provider,
         model: result.model,
         promptTokens: result.usage.promptTokens,
         completionTokens: result.usage.completionTokens,
         totalTokens: result.usage.totalTokens,
-        status: 'ok',
+        status: status === 'uncertain' ? 'blocked' : 'ok',
         fallbackUsed: result.fallbackUsed,
         latencyMs: result.latencyMs,
       })
@@ -485,6 +498,13 @@ Deno.serve(async (request: Request) => {
       if (inputAnalysis.formattedFacts.length < 20) {
         return jsonResponse({ error: 'Provide at least 20 characters of facts or structured inputs to draft.' }, 400, corsHeaders)
       }
+      if (inputAnalysis.formattedFacts.length > 8000) {
+        return jsonResponse({ error: 'Facts and structured inputs exceed the 8,000-character limit.' }, 400, corsHeaders)
+      }
+      const factsGuard = await screenPromptWithGroq(inputAnalysis.formattedFacts, DATA_CLASSES.C_USER_PII)
+      if (factsGuard.blocked) {
+        return jsonResponse({ error: 'Your drafting inputs could not be processed safely.' }, 400, corsHeaders)
+      }
       steps.push({
         step: 1,
         tool: 'template_validator',
@@ -492,7 +512,7 @@ Deno.serve(async (request: Request) => {
         summary: `Checked ${DRAFT_TEMPLATES[draftType].label}; ${inputAnalysis.missingFields.length} missing input(s) flagged as placeholders.`,
       })
 
-      const corpus = await hybridCorpusLookup(supabase, openRouterKey, `${DRAFT_TEMPLATES[draftType].label} ${query.slice(0, 200)}`, 3)
+      const corpus = await hybridCorpusLookup(supabase, openRouterKey, `${DRAFT_TEMPLATES[draftType].label} ${query.slice(0, 200)}`, 3, service, user.id)
       totalTokens += corpus.tokens
       steps.push({
         step: 2,
@@ -521,28 +541,35 @@ Deno.serve(async (request: Request) => {
       totalTokens += result.usage.totalTokens
       providerUsed = result.provider
       modelUsed = result.model
-      outputText = result.content.trim()
+      const draftValidation = validateDraftOutput(result.content.trim())
+      outputText = draftValidation.ok
+        ? draftValidation.draft
+        : 'Unable to safely finalize this draft. Please rephrase your facts and try again.'
+      if (!draftValidation.ok) status = 'uncertain'
       structuredOutput = {
         draft_type: draftType,
         missing_fields: inputAnalysis.missingFields,
         clause_explanations: inputAnalysis.clauseExplanations,
       }
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'run_agent',
         provider: result.provider,
         model: result.model,
         promptTokens: result.usage.promptTokens,
         completionTokens: result.usage.completionTokens,
         totalTokens: result.usage.totalTokens,
-        status: 'ok',
+        status: draftValidation.ok ? 'ok' : 'blocked',
         fallbackUsed: result.fallbackUsed,
         latencyMs: result.latencyMs,
       })
       steps.push({
         step: 3,
         tool: 'draft_leakage_guard',
-        status: 'ok',
-        summary: 'Validated draft structure and attached clause explanations.',
+        status: draftValidation.ok ? 'ok' : 'blocked',
+        summary: draftValidation.ok
+          ? 'Validated draft output for emptiness, bounds, and prompt leakage.'
+          : 'Blocked draft output due to leakage/validation policy.',
       })
     } else {
       // Corpus-backed agents: legal_research, legal_assistant, legal_rights, scenario_analysis, legal_compliance
@@ -561,7 +588,12 @@ Deno.serve(async (request: Request) => {
           summary: `Computed deterministic NDPA posture score ${complianceAudit.score}/100 (${complianceAudit.riskTier} risk).`,
         })
         if (!effectiveQuery) {
-          effectiveQuery = `Nigerian business compliance and data protection obligations for ${String(profile.sector ?? 'organization')}`
+          const safeSector = String(profile.sector ?? 'organization').slice(0, 80)
+          const sectorGuard = await screenPromptWithGroq(safeSector, dataClass)
+          if (sectorGuard.blocked) {
+            return jsonResponse({ error: 'Invalid sector description provided.' }, 400, corsHeaders)
+          }
+          effectiveQuery = `Nigerian business compliance and data protection obligations for ${escapePromptXml(safeSector)}`
         }
       } else {
         if (effectiveQuery.length < 3) {
@@ -578,7 +610,7 @@ Deno.serve(async (request: Request) => {
         })
       }
 
-      const corpus = await hybridCorpusLookup(supabase, openRouterKey, effectiveQuery, 6)
+      const corpus = await hybridCorpusLookup(supabase, openRouterKey, effectiveQuery, 6, service, user.id)
       totalTokens += corpus.tokens
       steps.push({
         step: 2,
@@ -635,13 +667,14 @@ CRITICAL RULES:
 3. Explicitly qualify Lagos State laws as Lagos-only.
 4. Never invent statutes or sections.\n\nSOURCES:\n${corpusContext}`,
             },
-            { role: 'user', content: `<user_question>${query || effectiveQuery}</user_question>` },
+            { role: 'user', content: `<user_question>${escapePromptXml(query || effectiveQuery)}</user_question>` },
           ],
         })
         totalTokens += gen.usage.totalTokens
         providerUsed = gen.provider
         modelUsed = gen.model
-        await recordAiUsage(supabase, {
+        await recordAiUsage(service, {
+          userId: user.id,
           feature: 'run_agent',
           provider: gen.provider,
           model: gen.model,
@@ -657,12 +690,15 @@ CRITICAL RULES:
         const clean = gen.content.replace(/\[\[cite:[a-zA-Z0-9-]+\]\]/g, '').trim()
         const finalized = finalizeGroundedAnswer(effectiveQuery, clean, citedIds, corpus.chunks)
         outputText = finalized.answer
-        status = finalized.uncertain || detectSystemPromptLeakage(outputText) ? 'uncertain' : 'completed'
-        if (detectSystemPromptLeakage(outputText)) {
+        let finalCitedIds = finalized.citedChunkIds
+        const leaked = detectSystemPromptLeakage(outputText)
+        status = finalized.uncertain || leaked ? 'uncertain' : 'completed'
+        if (leaked) {
           const safe = buildSourceExtract(effectiveQuery, corpus.chunks)
           outputText = safe.answer
+          finalCitedIds = safe.citedChunkIds
         }
-        const citedChunks = corpus.chunks.filter((c) => finalized.citedChunkIds.includes(c.id))
+        const citedChunks = corpus.chunks.filter((c) => finalCitedIds.includes(c.id))
         const check = verifyStatutoryCitationsAgainstSources(outputText, citedChunks)
         if (check.hasUnverifiedStatutes && finalized.answerMode === 'generated') {
           status = 'uncertain'
@@ -725,6 +761,9 @@ async function hybridCorpusLookup(
   openRouterKey: string | undefined,
   query: string,
   maxChunks = 6,
+  // deno-lint-ignore no-explicit-any
+  usageClient?: any,
+  userId?: string,
 ): Promise<{ chunks: CorpusChunk[]; tokens: number }> {
   let embedding: number[] | null = null
   let tokens = 0
@@ -734,7 +773,8 @@ async function hybridCorpusLookup(
       embedding = embed.vectors[0]
       tokens += embed.usage.totalTokens
       if (embed.usage.totalTokens > 0) {
-        await recordAiUsage(supabase, {
+        await recordAiUsage(usageClient ?? supabase, {
+          userId,
           feature: 'run_agent',
           provider: embed.provider,
           model: embed.model,
@@ -784,7 +824,7 @@ function buildCorpusContext(chunks: CorpusChunk[], maxChars = 24_000): string {
   for (const c of chunks) {
     const jurisdiction = inferSourceJurisdiction(c.source_title)
     const escapedText = c.text.replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    const block = `<source ref="${c.id}" jurisdiction="${jurisdiction}">\n<title>${c.source_title} — ${c.section_label}${c.section_heading ? `: ${c.section_heading}` : ''}</title>\n<content>\n${escapedText}\n</content>\n</source>`
+    const block = `<source scope="public" ref="${c.id}" jurisdiction="${escapePromptXml(jurisdiction)}">\n<title>${escapePromptXml(c.source_title)} — ${escapePromptXml(c.section_label)}${c.section_heading ? `: ${escapePromptXml(c.section_heading)}` : ''}</title>\n<content>\n${escapedText}\n</content>\n</source>`
     if (used + block.length > maxChars && blocks.length > 0) break
     blocks.push(block.slice(0, maxChars))
     used += block.length

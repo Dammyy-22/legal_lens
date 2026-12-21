@@ -6,7 +6,7 @@ export type LegalFact = {
   illustration: 'life' | 'arrest' | 'silence' | 'fairness' | 'marriage' | 'welfare' | 'protection' | 'unity'
 }
 
-const LEGAL_FACTS: LegalFact[] = [
+export const LEGAL_FACTS: LegalFact[] = [
   {
     title: 'The Constitution protects the right to life.',
     detail: 'Section 33 says every person has a right to life and sets out limited circumstances in which a death is not treated as a contravention of that section.',

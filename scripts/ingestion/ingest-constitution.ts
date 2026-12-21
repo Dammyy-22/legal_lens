@@ -234,16 +234,17 @@ async function main() {
         chunk_index: j,
         text: chunkText,
         embedding,
-        embedding_model: embedder?.model ?? DEFAULT_OPENROUTER_EMBEDDING_MODEL,
+        embedding_model: embedder ? embedder.model : null,
       })
       if (chunkError) throw chunkError
     }
   }
 
-  await supabase
+  const { error: statusError } = await supabase
     .from('legal_source_versions')
     .update({ processing_status: 'indexed' })
     .eq('id', versionId)
+  if (statusError) throw statusError
 
   console.log('\nDone. This version is INDEXED but NOT VERIFIED.')
   console.log(

@@ -392,6 +392,7 @@ export default function LawyersPage() {
             />
           </label>
           <select
+            aria-label="Filter practitioners by state or FCT"
             value={directoryState}
             onChange={(event) => setDirectoryState(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
@@ -402,6 +403,7 @@ export default function LawyersPage() {
             ))}
           </select>
           <select
+            aria-label="Filter practitioners by practice area"
             value={directoryArea}
             onChange={(event) => setDirectoryArea(event.target.value)}
             className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink"
@@ -559,6 +561,7 @@ export default function LawyersPage() {
         <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
           <input
             id="lawyer-search"
+            aria-label="Lawyer name or enrolment number to search in NBA directory"
             value={lawyerSearch}
             onChange={(event) => setLawyerSearch(event.target.value)}
             placeholder="Name or enrolment number to copy"
@@ -639,6 +642,7 @@ export default function LawyersPage() {
 
         <textarea
           readOnly
+          aria-label="Prepared referral message template"
           rows={4}
           value={referralMessage}
           className="mt-3 w-full rounded-md border border-ink/15 bg-[#F8F7F4] px-3.5 py-2.5 text-xs leading-6 text-ink-400"

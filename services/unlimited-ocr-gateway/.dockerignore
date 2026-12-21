@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+test_gateway.py
+.env
+.env.*
+README.md

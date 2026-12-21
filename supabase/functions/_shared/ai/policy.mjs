@@ -69,7 +69,7 @@ export function extractUsage(payload) {
   return { promptTokens, completionTokens, totalTokens }
 }
 
-export function sliceForPromptGuard(text, maxChars = 1400, maxSlices = 4) {
+export function sliceForPromptGuard(text, maxChars = 1400, maxSlices = 6) {
   if (typeof text !== 'string') return []
   const trimmed = text.trim()
   if (!trimmed || maxChars < 1 || maxSlices < 1) return []
@@ -123,11 +123,24 @@ const MODEL_PRICING_PER_MILLION = Object.freeze({
   'gemini-2.5-pro': { input: 1.25, output: 10.0 },
 })
 
+export function escapePromptXml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 const PII_PATTERNS = [
   /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/,
   /(?:\+?234|0)[789]\d{9}\b/,
+  /\+\d{1,3}[\s-]?\d{6,14}\b/,
+  /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/,
   /\bmy\s+(?:name|full\s+name|address|home\s+address|nin|bvn|passport|bank\s+account|account\s+number|phone\s+number)\s+(?:is|:)/i,
-  /\b(?:nin|bvn|account\s+number|acct\s+no)\s*(?:is|:|#)?\s*\d{8,14}\b/i,
+  /\b(?:nin|bvn|account\s+number|acct\s+no|nuban)\s*(?:is|:|#)?\s*\d{8,14}\b/i,
+  /\b\d{10}\b(?=.*\b(?:account|acct|nuban|gtb|gtbank|zenith|access|uba|opay|kuda|moniepoint|bank)\b)/i,
+  /\b(?:account|acct|nuban|gtb|gtbank|zenith|access|uba|opay|kuda|moniepoint|bank)\b.*\b\d{10}\b/i,
   /\b\d{11}\b/,
 ]
 

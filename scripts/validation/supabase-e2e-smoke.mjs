@@ -6,8 +6,8 @@ const email = process.env.SUPABASE_AUTH_EMAIL
 const password = process.env.SUPABASE_AUTH_PASSWORD
 
 if (!supabaseUrl || !supabaseAnonKey || !email || !password) {
-  console.log('Supabase smoke test not configured. Set SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_AUTH_EMAIL, and SUPABASE_AUTH_PASSWORD.')
-  process.exit(0)
+  console.error('Supabase smoke test not configured. Set SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_AUTH_EMAIL, and SUPABASE_AUTH_PASSWORD.')
+  process.exit(1)
 }
 
 const authResponse = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {

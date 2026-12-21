@@ -16,12 +16,32 @@ import '@fontsource/ibm-plex-mono/500.css'
 import './globals.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://legallens.ng',
+  ),
   title: {
     default: 'LegalLens AI | Nigerian legal information',
     template: '%s | LegalLens AI',
   },
   description:
     'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_NG',
+    siteName: 'LegalLens AI',
+    title: 'LegalLens AI | Nigerian legal information',
+    description:
+      'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'LegalLens AI | Nigerian legal information',
+    description:
+      'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
+  },
 }
 
 export default function RootLayout({

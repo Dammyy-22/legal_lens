@@ -681,7 +681,13 @@ export default function MattersPage() {
 
                 {tab === 'tasks' && (
                   <div className="mt-4">
-                    {matter.tasks.length > 0 && (
+                    {matter.tasks.length === 0 ? (
+                      <p className="text-xs text-ink-400">
+                        {matter.status === 'open'
+                          ? 'No tasks added for this matter yet.'
+                          : 'This matter is closed with no recorded tasks.'}
+                      </p>
+                    ) : (
                       <ul className="divide-y divide-ink/10 border-b border-ink/10">
                         {matter.tasks.map((task) => {
                           const overdue = Boolean(
@@ -734,6 +740,7 @@ export default function MattersPage() {
                         className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-[minmax(0,1fr)_11rem_auto]"
                       >
                         <input
+                          aria-label={`New task title for ${matter.title}`}
                           value={taskTitles[matter.id] ?? ''}
                           onChange={(event) => setTaskTitles((c) => ({ ...c, [matter.id]: event.target.value }))}
                           maxLength={160}
@@ -743,6 +750,7 @@ export default function MattersPage() {
                         />
                         <input
                           type="date"
+                          aria-label={`New task due date for ${matter.title}`}
                           value={taskDates[matter.id] ?? ''}
                           onChange={(event) => setTaskDates((c) => ({ ...c, [matter.id]: event.target.value }))}
                           className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
@@ -789,6 +797,7 @@ export default function MattersPage() {
 
                     <form onSubmit={(event) => void handleAddNote(event, matter.id)} className="space-y-2.5">
                       <input
+                        aria-label={`Note heading for ${matter.title}`}
                         value={noteTitles[matter.id] ?? ''}
                         onChange={(event) => setNoteTitles((p) => ({ ...p, [matter.id]: event.target.value }))}
                         required
@@ -797,6 +806,7 @@ export default function MattersPage() {
                         className="min-h-9 w-full rounded-md border border-ink/15 px-3 text-sm text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none"
                       />
                       <textarea
+                        aria-label={`Note content for ${matter.title}`}
                         value={noteBodies[matter.id] ?? ''}
                         onChange={(event) => setNoteBodies((p) => ({ ...p, [matter.id]: event.target.value }))}
                         required
@@ -850,12 +860,14 @@ export default function MattersPage() {
                     >
                       <input
                         type="date"
+                        aria-label={`Timeline event date for ${matter.title}`}
                         required
                         value={eventDates[matter.id] ?? ''}
                         onChange={(event) => setEventDates((p) => ({ ...p, [matter.id]: event.target.value }))}
                         className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink focus:border-brass focus:outline-none"
                       />
                       <select
+                        aria-label={`Timeline event type for ${matter.title}`}
                         value={eventTypes[matter.id] ?? 'milestone'}
                         onChange={(event) =>
                           setEventTypes((p) => ({
@@ -873,6 +885,7 @@ export default function MattersPage() {
                       </select>
                       <input
                         required
+                        aria-label={`Timeline event title for ${matter.title}`}
                         maxLength={180}
                         value={eventTitles[matter.id] ?? ''}
                         onChange={(event) => setEventTitles((p) => ({ ...p, [matter.id]: event.target.value }))}
@@ -880,6 +893,7 @@ export default function MattersPage() {
                         className="min-h-9 rounded-md border border-ink/15 px-3 text-xs text-ink placeholder:text-ink-400 focus:border-brass focus:outline-none sm:col-span-2"
                       />
                       <input
+                        aria-label={`Timeline event details for ${matter.title}`}
                         value={eventDescriptions[matter.id] ?? ''}
                         onChange={(event) =>
                           setEventDescriptions((p) => ({ ...p, [matter.id]: event.target.value }))
@@ -935,6 +949,7 @@ export default function MattersPage() {
                     >
                       <select
                         required
+                        aria-label={`Select document to link to ${matter.title}`}
                         value={linkDocIds[matter.id] ?? ''}
                         onChange={(event) => setLinkDocIds((p) => ({ ...p, [matter.id]: event.target.value }))}
                         className="min-h-9 rounded-md border border-ink/15 bg-white px-3 text-xs text-ink focus:border-brass focus:outline-none"
@@ -947,6 +962,7 @@ export default function MattersPage() {
                         ))}
                       </select>
                       <select
+                        aria-label={`Select role for document linked to ${matter.title}`}
                         value={linkRoles[matter.id] ?? 'evidence'}
                         onChange={(event) =>
                           setLinkRoles((p) => ({

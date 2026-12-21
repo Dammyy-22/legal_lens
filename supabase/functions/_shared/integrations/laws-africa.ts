@@ -1,3 +1,5 @@
+import { redactTextPii } from '../ai/pii-redaction.mjs'
+
 // Authorized server-side adapter for Laws.Africa Content API v3 (https://api.laws.africa/v3/).
 // Used only for Class A public legislation searches when LAWS_AFRICA_API_TOKEN is configured.
 
@@ -36,11 +38,33 @@ export async function searchLawsAfricaNigeria(
     return { configured: true, results: [] }
   }
 
-  const baseUrl = (Deno.env.get('LAWS_AFRICA_API_BASE_URL')?.trim() || DEFAULT_LAWS_AFRICA_BASE_URL)
+  const rawBaseUrl = (Deno.env.get('LAWS_AFRICA_API_BASE_URL')?.trim() || DEFAULT_LAWS_AFRICA_BASE_URL)
     .replace(/\/$/, '')
+  let parsedBase: URL
+  try {
+    parsedBase = new URL(rawBaseUrl)
+  } catch {
+    return { configured: true, results: [], error: 'External legislation API configuration invalid' }
+  }
+  if (
+    (parsedBase.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(parsedBase.hostname)) ||
+    parsedBase.username ||
+    parsedBase.password
+  ) {
+    return { configured: true, results: [], error: 'External legislation API must use HTTPS' }
+  }
+
+  const sanitizedQuery = redactTextPii(trimmed, undefined, { preservePublicSources: false }).text
+    .replace(/\[(?:NIN|BVN|CARD|PHONE|EMAIL|BANK_ACCOUNT)_\d+\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (sanitizedQuery.length < 2) {
+    return { configured: true, results: [] }
+  }
+
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 10)
-  const url = new URL(`${baseUrl}/akn/ng/.json`)
-  url.searchParams.set('search', trimmed.slice(0, 200))
+  const url = new URL(`${parsedBase.toString().replace(/\/$/, '')}/akn/ng/.json`)
+  url.searchParams.set('search', sanitizedQuery.slice(0, 200))
   url.searchParams.set('page_size', String(safeLimit))
 
   try {
@@ -50,6 +74,7 @@ export async function searchLawsAfricaNigeria(
         Authorization: `Token ${token}`,
         Accept: 'application/json',
       },
+      redirect: 'error',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
 
@@ -61,6 +86,7 @@ export async function searchLawsAfricaNigeria(
           Authorization: `Token ${token}`,
           Accept: 'application/json',
         },
+        redirect: 'error',
         signal: AbortSignal.timeout(TIMEOUT_MS),
       })
     }
@@ -111,7 +137,7 @@ export async function searchLawsAfricaNigeria(
 
     return { configured: true, results: normalized }
   } catch (err) {
-    console.warn('Laws.Africa API lookup failed:', err)
+    console.warn('Laws.Africa API lookup failed:', err instanceof Error ? err.name : 'unknown')
     return {
       configured: true,
       results: [],

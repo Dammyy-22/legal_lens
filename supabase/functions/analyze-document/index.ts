@@ -59,7 +59,7 @@ Deno.serve(async (request: Request) => {
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
   const rateLimit = await enforceRateLimit(
-    supabase,
+    service,
     user.id,
     'analyze_document',
     ANALYZE_RATE_LIMIT,
@@ -165,21 +165,23 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'No indexed passages found in this document' }, 422, corsHeaders)
   }
 
+  const safePrimaryName = primaryDoc.original_filename.replace(/[<>"'&]/g, '')
+  const safeComparedName = comparedDoc ? comparedDoc.original_filename.replace(/[<>"'&]/g, '') : ''
   const contextA = buildBoundedDocumentContext(
     listA,
     comparedDoc ? 14_000 : 28_000,
-    comparedDoc ? `Doc A (${primaryDoc.original_filename})` : '',
+    comparedDoc ? `Doc A (${safePrimaryName})` : '',
   )
   const contextB = comparedDoc
-    ? buildBoundedDocumentContext(chunksB, 14_000, `Doc B (${comparedDoc.original_filename})`)
+    ? buildBoundedDocumentContext(chunksB, 14_000, `Doc B (${safeComparedName})`)
     : ''
   const combinedChunks = [...listA, ...chunksB]
 
   const route = resolveModelRoute('private_doc_qa', DATA_CLASSES.B_PRIVATE_DOC, Deno.env.toObject())
   const spec = ANALYSIS_TYPES[analysisType]
   const sourcesPayload = comparedDoc
-    ? `DOCUMENT A (${primaryDoc.original_filename}):\n${contextA}\n\nDOCUMENT B (${comparedDoc.original_filename}):\n${contextB}`
-    : `DOCUMENT PASSAGES (${primaryDoc.original_filename}):\n${contextA}`
+    ? `DOCUMENT A (${safePrimaryName}):\n${contextA}\n\nDOCUMENT B (${safeComparedName}):\n${contextB}`
+    : `DOCUMENT PASSAGES (${safePrimaryName}):\n${contextA}`
 
   try {
     const result = await generateWithOpenRouterResult(openRouterKey, {
@@ -209,7 +211,8 @@ ${sourcesPayload}`,
       ],
     })
 
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service, {
+      userId: user.id,
       feature: 'analyze_document',
       provider: result.provider,
       model: result.model,

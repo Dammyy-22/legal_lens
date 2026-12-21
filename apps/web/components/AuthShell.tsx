@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { BrandLogo } from '@/components/BrandLogo'
 import { LEGAL_IMAGES } from '@/lib/legal-images'
 
@@ -55,10 +56,19 @@ export function AuthShell({
             <p className="mt-1">Your files stay private and AI tools only run with your consent through zero-data-retention providers.</p>
           </div>
           <div>
- <p className="font-mono text-[10px] text-brass-400">
+            <p className="font-mono text-[10px] text-brass-400">
               Notice
             </p>
-            <p className="mt-1">LegalLens gives legal information, not legal advice or legal representation.</p>
+            <p className="mt-1">
+              LegalLens gives legal information, not legal advice or legal representation.{' '}
+              <Link href="/privacy" className="underline hover:text-white">
+                Privacy Policy
+              </Link>
+              {' · '}
+              <Link href="/terms" className="underline hover:text-white">
+                Terms
+              </Link>
+            </p>
           </div>
         </div>
       </aside>

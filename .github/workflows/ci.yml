@@ -5,9 +5,17 @@ on:
     branches: [main, "release/*"]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,6 +36,7 @@ jobs:
 
   edge-functions:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
@@ -42,42 +51,49 @@ jobs:
       - name: Type-check draft-document function
         working-directory: supabase/functions/draft-document
         run: deno check index.ts
-      - name: Type-check private document functions
+      - name: Type-check private document, agent, and account deletion functions
         run: |
           deno check supabase/functions/create-user-document-upload/index.ts
           deno check supabase/functions/process-user-document/index.ts
           deno check supabase/functions/ask-user-document/index.ts
           deno check supabase/functions/analyze-document/index.ts
           deno check supabase/functions/run-agent/index.ts
+          deno check supabase/functions/delete-account/index.ts
 
-  document-pipeline-tests:
+  ingestion-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Test document processing and Q&A logic
+      - name: Install ingestion dependencies
+        working-directory: scripts/ingestion
+        run: npm ci
+      - name: Audit ingestion production dependencies
+        working-directory: scripts/ingestion
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: Build ingestion scripts
+        working-directory: scripts/ingestion
+        run: npm run build
+
+  document-pipeline-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test all Edge Function and ingestion logic suites
         run: |
-          node --test supabase/functions/ask/logic.test.mjs
-          node --test supabase/functions/_shared/openrouter-policy.test.mjs
-          node --test supabase/functions/_shared/cors.test.mjs
-          node --test supabase/functions/_shared/consent.test.mjs
-          node --test supabase/functions/_shared/rate-limit.test.mjs
-          node --test supabase/functions/_shared/ai/policy.test.mjs
-          node --test supabase/functions/_shared/ai/security.test.mjs
-          node --test supabase/functions/_shared/integrations/registry.test.mjs
-          node --test supabase/functions/draft-document/logic.test.mjs
-          node --test supabase/functions/process-user-document/logic.test.mjs
-          node --test supabase/functions/ask-user-document/logic.test.mjs
-          node --test supabase/functions/analyze-document/logic.test.mjs
-          node --test supabase/functions/run-agent/logic.test.mjs
-          node --test scripts/ingestion/constitution-structure.test.mjs
-          node --test scripts/ingestion/chunking.test.mjs
+          find supabase/functions scripts/ingestion -name '*.test.mjs' | sort | xargs -r node --test
           node scripts/eval/run-offline-eval.mjs
 
   ocr-gateway-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -89,9 +105,12 @@ jobs:
       - name: Test OCR gateway
         working-directory: services/unlimited-ocr-gateway
         run: python -m unittest test_gateway
+      - name: Verify OCR gateway Docker image builds
+        run: docker build --file services/unlimited-ocr-gateway/Dockerfile services/unlimited-ocr-gateway
 
   secret-scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,9 +122,10 @@ jobs:
 
   schema:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
-        image: pgvector/pgvector:pg16
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_DB: legalens
           POSTGRES_USER: postgres
@@ -165,5 +185,15 @@ jobs:
         run: |
           PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/platform_expansion_migration.sql
           PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/platform_expansion_migration.sql
-      - name: Platform expansion RLS & ownership tests
+      - name: Apply security remediation v3 migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/security_remediation_v3_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/security_remediation_v3_migration.sql
+      - name: Verify security remediation v3 rollback and re-apply
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/rollbacks/security_remediation_v3_rollback.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/security_remediation_v3_migration.sql
+      - name: Multi-table security & RLS tests (post-v3)
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/security_hardening_test.sql
+      - name: Platform expansion RLS & ownership tests (post-v3)
         run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/platform_expansion_test.sql

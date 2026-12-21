@@ -1,7 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { Buffer } from 'node:buffer'
 import pdfParse from 'npm:pdf-parse@1.1.1'
-import { unzipSync } from 'npm:fflate@0.8.2'
+import { Unzip, UnzipInflate } from 'npm:fflate@0.8.2'
 import {
   chunkDocumentPages,
   decodeTextFile,
@@ -86,8 +86,12 @@ Deno.serve(async (request: Request) => {
   const consent = await checkConsent(caller, CONSENT_PURPOSES.privateDocuments)
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
+  const service = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
   const rateLimit = await enforceRateLimit(
-    caller,
+    service,
     user.id,
     'document_process',
     PROCESS_RATE_LIMIT,
@@ -124,9 +128,6 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({ error: 'A valid document_id is required' }, 400, corsHeaders)
   }
 
-  const service = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  })
   let claimedDocument: UserDocument | null = null
 
   try {
@@ -212,7 +213,8 @@ Deno.serve(async (request: Request) => {
       ocrUsage = recognized.ocrUsage ?? null
     }
     if (ocrUsage) {
-      await recordAiUsage(caller, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'process_user_document',
         provider: 'openrouter',
         model: ocrUsage.model,
@@ -241,6 +243,14 @@ Deno.serve(async (request: Request) => {
       throw new DocumentProcessingError('This document contains too much text to process safely.')
     }
 
+    const estimatedEmbeddingTokens = Math.ceil(totalCharacters / 4)
+    if (tokenBudget.remainingTokens < estimatedEmbeddingTokens) {
+      throw new DocumentProcessingError(
+        'Daily AI token budget exceeded for document indexing. Please try again tomorrow.',
+        429,
+      )
+    }
+
     const embeddings: number[][] = []
     let embeddingModel = 'openai/text-embedding-3-small'
     let promptTokens = 0
@@ -258,7 +268,8 @@ Deno.serve(async (request: Request) => {
       embedLatencyMs += batchResult.latencyMs
     }
 
-    await recordAiUsage(caller, {
+    await recordAiUsage(service, {
+      userId: user.id,
       feature: 'process_user_document',
       provider: 'openrouter',
       model: embeddingModel,
@@ -363,20 +374,36 @@ async function extractDocumentText(
     if (!hasPdfSignature(bytes)) throw new DocumentProcessingError('This file is not a valid PDF.')
     const pages: Array<{ page_number: number | null; text: string }> = []
     let pageNumber = 0
+    let runningCharacters = 0
     let parsed: { numpages: number }
+    const parsePromise = pdfParse(Buffer.from(bytes), {
+      max: MAX_PDF_PAGES + 1,
+      pagerender: async (page: { getTextContent(): Promise<{ items: Array<{ str?: string }> }> }) => {
+        pageNumber += 1
+        const content = await page.getTextContent()
+        const text = content.items.map((item) => item.str ?? '').join(' ')
+        runningCharacters += text.length
+        if (runningCharacters > MAX_EXTRACTED_CHARACTERS) {
+          throw new DocumentProcessingError('This PDF contains too much text to process safely.')
+        }
+        pages.push({ page_number: pageNumber, text })
+        return text
+      },
+    })
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(
+        () => reject(new DocumentProcessingError('PDF parsing timed out.', 408)),
+        45_000,
+      )
+    })
     try {
-      parsed = await pdfParse(Buffer.from(bytes), {
-        max: MAX_PDF_PAGES + 1,
-        pagerender: async (page: { getTextContent(): Promise<{ items: Array<{ str?: string }> }> }) => {
-          pageNumber += 1
-          const content = await page.getTextContent()
-          const text = content.items.map((item) => item.str ?? '').join(' ')
-          pages.push({ page_number: pageNumber, text })
-          return text
-        },
-      })
-    } catch {
+      parsed = await Promise.race([parsePromise, timeoutPromise])
+    } catch (error) {
+      if (error instanceof DocumentProcessingError) throw error
       throw new DocumentProcessingError('Unable to read this PDF. Check that the file is not damaged or password-protected.')
+    } finally {
+      if (timeoutHandle !== undefined) clearTimeout(timeoutHandle)
     }
     if (parsed.numpages > MAX_PDF_PAGES) {
       throw new DocumentProcessingError(`PDFs are limited to ${MAX_PDF_PAGES} pages.`)
@@ -395,13 +422,43 @@ async function extractDocumentText(
     if (!hasZipSignature(bytes)) throw new DocumentProcessingError('This file is not a valid DOCX document.')
     try {
       validateDocxArchiveSize(bytes)
-      const archive = unzipSync(bytes, {
-        filter: (file) => file.name === 'word/document.xml' && (file.originalSize ?? 0) <= MAX_EXTRACTED_CHARACTERS * 4,
+      // Streaming decompression counts ACTUAL emitted bytes so spoofed ZIP headers cannot bypass limits (LL-HIGH-09).
+      const maxXmlBytes = MAX_EXTRACTED_CHARACTERS * 4
+      const chunks: Uint8Array[] = []
+      let emittedBytes = 0
+      let foundDocumentXml = false
+      let overflowed = false
+
+      const unzipper = new Unzip((file) => {
+        if (file.name !== 'word/document.xml') return
+        foundDocumentXml = true
+        file.ondata = (err, chunk, _final) => {
+          if (err) throw err
+          if (overflowed) return
+          emittedBytes += chunk.byteLength
+          if (emittedBytes > maxXmlBytes) {
+            overflowed = true
+            chunks.length = 0
+            return
+          }
+          chunks.push(chunk)
+        }
+        file.start()
       })
-      const xmlBytes = archive['word/document.xml']
-      if (!xmlBytes) throw new DocumentProcessingError('DOCX file is missing its document body.')
-      if (xmlBytes.byteLength > MAX_EXTRACTED_CHARACTERS * 4) {
+      unzipper.register(UnzipInflate)
+      unzipper.push(bytes, true)
+
+      if (overflowed) {
         throw new DocumentProcessingError('DOCX expands beyond the safe processing limit.')
+      }
+      if (!foundDocumentXml || emittedBytes === 0) {
+        throw new DocumentProcessingError('DOCX file is missing its document body.')
+      }
+      const xmlBytes = new Uint8Array(emittedBytes)
+      let cursor = 0
+      for (const chunk of chunks) {
+        xmlBytes.set(chunk, cursor)
+        cursor += chunk.byteLength
       }
       const xml = new TextDecoder('utf-8', { fatal: true }).decode(xmlBytes)
       const text = docxXmlToText(xml)
@@ -415,6 +472,10 @@ async function extractDocumentText(
   if (mimeType === 'image/png' || mimeType === 'image/jpeg') {
     const validImage = mimeType === 'image/png' ? hasPngSignature(bytes) : hasJpegSignature(bytes)
     if (!validImage) throw new DocumentProcessingError('This file is not a valid PNG or JPEG image.')
+    const dims = getImageDimensions(bytes, mimeType)
+    if (dims && dims.width * dims.height > 30_000_000) {
+      throw new DocumentProcessingError('Image resolution exceeds safe processing limits (30 megapixels).', 413)
+    }
     return { pages: [{ page_number: 1, text: '' }], page_count: 1, character_count: 0 }
   }
 
@@ -432,6 +493,9 @@ async function recognizeImageDocument(
   const gatewayUrl = Deno.env.get('UNLIMITED_OCR_GATEWAY_URL')
   const gatewayKey = Deno.env.get('UNLIMITED_OCR_GATEWAY_KEY')
   if (!gatewayUrl || !gatewayKey) {
+    if (bytes.byteLength > 5 * 1024 * 1024) {
+      throw new DocumentProcessingError('Image exceeds the 5 MiB limit for cloud Vision OCR.', 413)
+    }
     try {
       const vision = await extractImageTextWithOpenRouter(openRouterKey, bytes, mimeType)
       const text = vision.text.trim()
@@ -484,6 +548,7 @@ async function recognizeImageDocument(
         'Content-Type': mimeType,
       },
       body: requestBytes.buffer,
+      redirect: 'error',
       signal: AbortSignal.timeout(120_000),
     })
   } catch (error) {
@@ -570,7 +635,8 @@ async function recognizeScannedPdfPages(
         'Content-Type': 'application/pdf',
       },
       body: requestBytes.buffer,
-      signal: AbortSignal.timeout(300_000),
+      redirect: 'error',
+      signal: AbortSignal.timeout(120_000),
     })
   } catch (error) {
     console.error('Unlimited-OCR gateway request failed:', error)
@@ -646,12 +712,39 @@ function hasPdfSignature(bytes: Uint8Array): boolean {
 }
 
 function hasZipSignature(bytes: Uint8Array): boolean {
-  return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b
+  return bytes.length >= 4 &&
+    bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
 }
 
 function hasPngSignature(bytes: Uint8Array): boolean {
   return bytes.length >= 8 &&
-    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+}
+
+function getImageDimensions(bytes: Uint8Array, mimeType: 'image/png' | 'image/jpeg'): { width: number; height: number } | null {
+  if (mimeType === 'image/png' && bytes.length >= 24) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    return { width: view.getUint32(16, false), height: view.getUint32(20, false) }
+  }
+  if (mimeType === 'image/jpeg') {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+    let offset = 2
+    while (offset + 9 < bytes.length) {
+      if (bytes[offset] !== 0xff) {
+        offset += 1
+        continue
+      }
+      const marker = bytes[offset + 1]
+      if (marker === 0xc0 || marker === 0xc2) {
+        return { height: view.getUint16(offset + 5, false), width: view.getUint16(offset + 7, false) }
+      }
+      const len = view.getUint16(offset + 2, false)
+      if (len < 2) break
+      offset += 2 + len
+    }
+  }
+  return null
 }
 
 function hasJpegSignature(bytes: Uint8Array): boolean {

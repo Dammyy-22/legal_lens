@@ -22,14 +22,6 @@ function localConsentKey(purpose: ConsentPurpose): string {
   return `legalens_consent_${purpose}_${CONSENT_POLICY_VERSION}`
 }
 
-function isLegalQaSchemaFallback(
-  purpose: ConsentPurpose,
-  error: PostgrestLikeError | null | undefined,
-): boolean {
-  if (purpose !== CONSENT_PURPOSES.legalQa || !error) return false
-  return error.code === '23514'
-}
-
 function describeConsentError(
   purpose: ConsentPurpose,
   error: PostgrestLikeError | null | undefined,
@@ -40,26 +32,6 @@ function describeConsentError(
   console.error(`Could not ${action} consent for ${purpose}:`, code || 'NO_CODE', message)
 
   if (
-    code === 'PGRST202' ||
-    code === '42883' ||
-    code === '42P01' ||
-    /Could not find the function|grant_consent|withdraw_consent|user_consent_events/i.test(message)
-  ) {
-    return (
-      `Consent database setup is incomplete or schema cache is stale (${code || 'missing RPC/table'}). ` +
-      `Apply database/user_consent_migration.sql and database/ai_provider_hardening_migration.sql in Supabase, ` +
-      `then run NOTIFY pgrst, 'reload schema';.`
-    )
-  }
-
-  if (code === '23514') {
-    return (
-      `The database consent table does not allow '${purpose}' yet (23514). ` +
-      `Apply database/ai_provider_hardening_migration.sql in Supabase.`
-    )
-  }
-
-  if (
     code === '28000' ||
     code === '42501' ||
     code === 'PGRST301' ||
@@ -68,9 +40,7 @@ function describeConsentError(
     return 'Your session expired or lacks permission to update consent. Please sign out, sign back in, and try again.'
   }
 
-  return code
-    ? `We could not ${action} your consent (${code}). Please try again.`
-    : `We could not ${action} your consent. Please try again.`
+  return `We could not ${action} your consent right now. Please try again in a moment.`
 }
 
 function setLocalConsent(purpose: ConsentPurpose, granted: boolean): void {
@@ -83,15 +53,6 @@ function setLocalConsent(purpose: ConsentPurpose, granted: boolean): void {
     }
   } catch {
     // Ignore storage quota/privacy mode failures.
-  }
-}
-
-function hasLocalConsent(purpose: ConsentPurpose): boolean {
-  if (typeof window === 'undefined') return false
-  try {
-    return window.localStorage.getItem(localConsentKey(purpose)) === 'granted'
-  } catch {
-    return false
   }
 }
 
@@ -111,11 +72,7 @@ export async function recordConsent(purpose: ConsentPurpose): Promise<void> {
     p_policy_version: CONSENT_POLICY_VERSION,
   })
   if (error) {
-    if (isLegalQaSchemaFallback(purpose, error)) {
-      console.warn('legal_qa consent migration not yet applied in database; recording local fallback.', error.code)
-      setLocalConsent(purpose, true)
-      return
-    }
+    setLocalConsent(purpose, false)
     throw new Error(describeConsentError(purpose, error, 'record'))
   }
   setLocalConsent(purpose, true)
@@ -132,7 +89,7 @@ export async function withdrawConsent(purpose: ConsentPurpose): Promise<void> {
   const supabase = createClient()
   setLocalConsent(purpose, false)
   const { error } = await supabase.rpc('withdraw_consent', { p_purpose: purpose })
-  if (error && !isLegalQaSchemaFallback(purpose, error)) {
+  if (error) {
     throw new Error(describeConsentError(purpose, error, 'withdraw'))
   }
 }
@@ -143,13 +100,7 @@ export async function hasCurrentConsent(purpose: ConsentPurpose): Promise<boolea
     p_purpose: purpose,
     p_policy_version: CONSENT_POLICY_VERSION,
   })
-  if (data === true) return true
-  if (error && isLegalQaSchemaFallback(purpose, error)) {
-    return hasLocalConsent(purpose)
-  }
-  if (!error && data === false) {
-    setLocalConsent(purpose, false)
-    return false
-  }
+  if (!error && data === true) return true
+  setLocalConsent(purpose, false)
   return false
 }

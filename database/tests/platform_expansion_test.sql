@@ -143,5 +143,50 @@ select pg_temp.expect_error($$
   values ('74000000-0000-0000-0000-0000000000d2', '70000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000d2', 'evidence')
 $$, 'tolu cannot link chidi document via composite fk');
 
+-- LL-HIGH-05: Tolu cannot attach Chidi's matter to a consultation request or self-confirm
+select pg_temp.expect_error($$
+  insert into public.consultation_requests (requester_id, professional_id, matter_id, preferred_date, summary)
+  values ('00000000-0000-0000-0000-0000000000d2', '73000000-0000-0000-0000-000000000002', '74000000-0000-0000-0000-0000000000c1', '2026-12-20', 'Attempting foreign matter link.')
+$$, 'tolu cannot link chidi matter to consultation_request');
+
+select pg_temp.expect_error($$
+  insert into public.consultation_requests (requester_id, professional_id, preferred_date, summary, status)
+  values ('00000000-0000-0000-0000-0000000000d2', '73000000-0000-0000-0000-000000000002', '2026-12-20', 'Attempting self confirmation.', 'confirmed')
+$$, 'requester cannot insert confirmed consultation_request');
+
+-- LL-MED-09: Unsafe notification link_href rejected
+select pg_temp.expect_error($$
+  insert into public.user_notifications (user_id, category, title, body, link_href)
+  values ('00000000-0000-0000-0000-0000000000d2', 'system', 'Bad link', 'External link attempt', 'https://evil.example')
+$$, 'external link_href rejected by check constraint');
+
+-- LL-HIGH-04: Deleting compared document sets compared_document_id to null cleanly
+reset role;
+set local role service_role;
+insert into public.user_documents (id, owner_id, original_filename, storage_path, mime_type, file_size_bytes, processing_status)
+values (
+  '70000000-0000-0000-0000-0000000000c2',
+  '00000000-0000-0000-0000-0000000000c1',
+  'compare.pdf',
+  '00000000-0000-0000-0000-0000000000c1/70000000-0000-0000-0000-0000000000c2.pdf',
+  'application/pdf',
+  1024,
+  'ready'
+);
+insert into public.document_analyses (id, document_id, owner_id, analysis_type, compared_document_id, summary_text)
+values (
+  '71000000-0000-0000-0000-0000000000c2',
+  '70000000-0000-0000-0000-0000000000c1',
+  '00000000-0000-0000-0000-0000000000c1',
+  'comparison',
+  '70000000-0000-0000-0000-0000000000c2',
+  'Comparison summary'
+);
+delete from public.user_documents where id = '70000000-0000-0000-0000-0000000000c2';
+select pg_temp.assert_true(
+  (select compared_document_id is null from public.document_analyses where id = '71000000-0000-0000-0000-0000000000c2'),
+  'deleting compared document nulls only compared_document_id'
+);
+
 rollback;
 \echo platform_expansion_test: all assertions passed

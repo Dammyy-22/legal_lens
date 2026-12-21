@@ -8,7 +8,11 @@ import { safeLocalRedirectPath } from '@/lib/safe-redirect'
 // flow completes on Google/Supabase's side but the browser never actually gets logged
 // into this app.
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url)
+  const { searchParams, origin: requestOrigin } = new URL(request.url)
+  const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, '')
+  const origin = configuredOrigin && /^https?:\/\//i.test(configuredOrigin)
+    ? configuredOrigin
+    : requestOrigin
   const code = searchParams.get('code')
   const next = safeLocalRedirectPath(searchParams.get('next'))
 

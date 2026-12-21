@@ -72,7 +72,7 @@ Deno.serve(async (request: Request) => {
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
   const rateLimit = await enforceRateLimit(
-    supabase,
+    service,
     user.id,
     'document_ask',
     DOC_ASK_RATE_LIMIT,
@@ -115,7 +115,8 @@ Deno.serve(async (request: Request) => {
 
   const guard = await screenPromptWithGroq(question, DATA_CLASSES.B_PRIVATE_DOC)
   if (guard.checked && guard.usage.totalTokens > 0) {
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service, {
+      userId: user.id,
       feature: 'ask_user_document',
       provider: guard.provider ?? 'openrouter',
       model: guard.model || Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
@@ -152,7 +153,8 @@ Deno.serve(async (request: Request) => {
   try {
     const embedResult = await embedWithOpenRouterResult(openRouterKey, question)
     queryEmbedding = embedResult.vectors[0]
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service, {
+      userId: user.id,
       feature: 'ask_user_document',
       provider: embedResult.provider,
       model: embedResult.model,
@@ -190,7 +192,8 @@ Deno.serve(async (request: Request) => {
   } else {
     try {
       const generation = await generateAnswer(question, retrieved, openRouterKey)
-      await recordAiUsage(supabase, {
+      await recordAiUsage(service, {
+        userId: user.id,
         feature: 'ask_user_document',
         provider: generation.provider,
         model: generation.model,

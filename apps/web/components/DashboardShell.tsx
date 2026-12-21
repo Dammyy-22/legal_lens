@@ -229,7 +229,11 @@ export function DashboardShell({
       }
       lastActivity = now
       if (now - lastStoredActivity >= 15_000) {
-        localStorage.setItem(activityKey, String(now))
+        try {
+          localStorage.setItem(activityKey, String(now))
+        } catch {
+          // Ignore restricted storage / quota failures to avoid logout loops (LL-MED-03).
+        }
         lastStoredActivity = now
       }
       scheduleExpiry()
@@ -265,7 +269,12 @@ export function DashboardShell({
 
         const sessionId = sessionIdFromAccessToken(session.access_token)
         activityKey = sessionActivityStorageKey(sessionId)
-        const storedActivity = localStorage.getItem(activityKey)
+        let storedActivity: string | null = null
+        try {
+          storedActivity = localStorage.getItem(activityKey)
+        } catch {
+          storedActivity = null
+        }
         if (isSessionInactive(storedActivity)) {
           void endIdleSession()
           return
@@ -273,7 +282,13 @@ export function DashboardShell({
 
         lastActivity = storedActivity === null ? Date.now() : Number(storedActivity)
         lastStoredActivity = lastActivity
-        if (storedActivity === null) localStorage.setItem(activityKey, String(lastActivity))
+        if (storedActivity === null) {
+          try {
+            localStorage.setItem(activityKey, String(lastActivity))
+          } catch {
+            // Ignore restricted storage failures.
+          }
+        }
         scheduleExpiry()
       } catch (error) {
         console.error('Could not initialize session inactivity timeout:', error)
@@ -283,6 +298,12 @@ export function DashboardShell({
       }
     }
 
+    const { data: authSubscription } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT' && !disposed) {
+        router.replace('/auth/login')
+        router.refresh()
+      }
+    })
     const activityEvents = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove']
     activityEvents.forEach((eventName) => window.addEventListener(eventName, handleActivity, { passive: true }))
     window.addEventListener('storage', handleStorage)
@@ -292,6 +313,7 @@ export function DashboardShell({
     return () => {
       disposed = true
       if (timer) clearTimeout(timer)
+      authSubscription.subscription.unsubscribe()
       activityEvents.forEach((eventName) => window.removeEventListener(eventName, handleActivity))
       window.removeEventListener('storage', handleStorage)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
@@ -308,6 +330,17 @@ export function DashboardShell({
     setLogoutError('')
     try {
       const supabase = createClient()
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      const sessionId = session ? sessionIdFromAccessToken(session.access_token) : null
+      if (sessionId) {
+        try {
+          localStorage.removeItem(sessionActivityStorageKey(sessionId))
+        } catch {
+          // Ignore storage errors.
+        }
+      }
       const { error } = await supabase.auth.signOut({ scope: 'local' })
       if (error) throw error
       router.push('/')
@@ -320,6 +353,12 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#F8F7F4]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Mobile & tablet fixed top bar with right-aligned hamburger toggle */}
       <header className="fixed inset-x-0 top-0 z-30 h-16 border-b border-ink/10 bg-[#F8F7F4]/95 backdrop-blur lg:hidden">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -344,12 +383,15 @@ export function DashboardShell({
         />
       )}
 
-      {/* Fixed left sidebar on desktop (lg+); slide-over drawer on mobile & tablet */}
+      {/* Fixed left sidebar on desktop (lg+); slide-over dialog drawer on mobile & tablet */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-ink/10 bg-[#F2EFE8] transition-[transform,width] duration-150 ease-out lg:translate-x-0 lg:pointer-events-auto ${
+        role={open ? 'dialog' : undefined}
+        aria-modal={open ? true : undefined}
+        aria-label="Workspace navigation"
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] flex-col border-r border-ink/10 bg-[#F2EFE8] transition-[transform,width,visibility] duration-150 ease-out lg:visible lg:translate-x-0 lg:pointer-events-auto ${
           collapsed ? 'lg:w-[72px]' : 'lg:w-64'
         } ${
-          open ? 'translate-x-0 shadow-xl' : '-translate-x-full pointer-events-none'
+          open ? 'visible translate-x-0 shadow-xl' : 'invisible -translate-x-full pointer-events-none'
         }`}
       >
         <div

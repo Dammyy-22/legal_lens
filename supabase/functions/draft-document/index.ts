@@ -34,6 +34,7 @@ Deno.serve(async (request: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const openRouterKey = Deno.env.get('OPENROUTER_API_KEY')
   if (!supabaseUrl || !supabaseAnonKey) {
     console.error('Draft assistant authentication is not configured')
@@ -49,6 +50,11 @@ Deno.serve(async (request: Request) => {
   const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     global: { headers: { Authorization: authorization } },
   })
+  const service = serviceRoleKey
+    ? createClient(supabaseUrl, serviceRoleKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+    : null
   const {
     data: { user },
     error: authError,
@@ -59,7 +65,7 @@ Deno.serve(async (request: Request) => {
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
 
   const rateLimit = await enforceRateLimit(
-    supabase,
+    service ?? supabase,
     user.id,
     'draft',
     DRAFT_RATE_LIMIT,
@@ -113,9 +119,15 @@ Deno.serve(async (request: Request) => {
   }
   const recipient = typeof body.recipient === 'string' ? body.recipient.trim() : ''
   const rawFacts = typeof body.facts === 'string' ? body.facts.trim() : ''
-  const structuredInputs = body.structured_inputs && typeof body.structured_inputs === 'object' && !Array.isArray(body.structured_inputs)
-    ? (body.structured_inputs as Record<string, string>)
+  const rawStructured = body.structured_inputs && typeof body.structured_inputs === 'object' && !Array.isArray(body.structured_inputs)
+    ? (body.structured_inputs as Record<string, unknown>)
     : {}
+  const structuredInputs: Record<string, string> = {}
+  for (const [k, v] of Object.entries(rawStructured).slice(0, 30)) {
+    if (typeof k === 'string' && k.length <= 64 && typeof v === 'string') {
+      structuredInputs[k] = v.slice(0, 2000)
+    }
+  }
 
   const analysis = analyzeDraftInputs(draftType, structuredInputs, rawFacts)
   if (analysis.formattedFacts.length < 20 || analysis.formattedFacts.length > 8000) {
@@ -131,7 +143,8 @@ Deno.serve(async (request: Request) => {
     DATA_CLASSES.C_USER_PII,
   )
   if (guard.checked && guard.usage.totalTokens > 0) {
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service ?? supabase, {
+      userId: user.id,
       feature: 'draft_document',
       provider: guard.provider ?? 'openrouter',
       model: guard.model || Deno.env.get('GROQ_GUARD_MODEL')?.trim() || DEFAULT_GROQ_GUARD_MODEL,
@@ -191,7 +204,8 @@ Jurisdiction context: Nigeria.`,
     })
     const validated = validateDraftOutput(draftResult.content, maxOutputChars)
 
-    await recordAiUsage(supabase, {
+    await recordAiUsage(service ?? supabase, {
+      userId: user.id,
       feature: 'draft_document',
       provider: draftResult.provider,
       model: draftResult.model,

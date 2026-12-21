@@ -97,18 +97,42 @@ select pg_temp.assert_true(
   'repealed version excluded from search_verified_document_chunks'
 );
 
--- SEC-03: consume_rate_limit enforces cap per user
-select pg_temp.assert_true((select allowed from public.consume_rate_limit('ask', 2, 60)), 'rate limit 1 allowed');
-select pg_temp.assert_true((select allowed from public.consume_rate_limit('ask', 2, 60)), 'rate limit 2 allowed');
-select pg_temp.assert_true(not (select allowed from public.consume_rate_limit('ask', 2, 60)), 'rate limit 3 denied');
+-- SEC-03 & LL-HIGH-02: authenticated cannot invoke consume_rate_limit directly; service_role enforces cap per user
+select pg_temp.expect_error($$
+  select * from public.consume_rate_limit('ask', 2, 60)
+$$, 'authenticated direct call to consume_rate_limit blocked');
+select pg_temp.expect_error($$
+  select * from public.search_legal_corpus('law', null, null, null, null, 0)
+$$, 'search_legal_corpus rejects null p_limit');
+select pg_temp.expect_error($$
+  select * from public.search_verified_document_chunks('Repealed law text', null)
+$$, 'search_verified_document_chunks rejects null match_count');
+select pg_temp.expect_error($$
+  select * from public.match_document_chunks(array_fill(0.1::float, array[1536])::vector, 0.0, null)
+$$, 'match_document_chunks rejects null match_count');
+select pg_temp.assert_true(
+  (select count(*) from public.search_verified_document_chunks('section 35/36 landlord/tenant', 6)) = 0,
+  'search_verified_document_chunks handles slashes without 42601'
+);
 
+reset role;
+set local role service_role;
+select pg_temp.assert_true((select allowed from public.consume_rate_limit_for_user('00000000-0000-0000-0000-0000000000a1', 'ask', 2, 60)), 'rate limit 1 allowed');
+select pg_temp.assert_true((select allowed from public.consume_rate_limit_for_user('00000000-0000-0000-0000-0000000000a1', 'ask', 2, 60)), 'rate limit 2 allowed');
+select pg_temp.assert_true(not (select allowed from public.consume_rate_limit_for_user('00000000-0000-0000-0000-0000000000a1', 'ask', 2, 60)), 'rate limit 3 denied');
+select pg_temp.assert_true((select allowed from public.consume_rate_limit_for_user('00000000-0000-0000-0000-0000000000b2', 'ask', 2, 60)), 'bob has independent rate limit bucket');
+
+-- AI provider hardening tests (consent legal_qa, usage telemetry & isolation)
+select public.record_ai_usage_for_user('00000000-0000-0000-0000-0000000000a1', 'ask', 'openrouter', 'openai/gpt-4.1-mini', 800, 200, 1000, 'ok', false);
+select public.record_ai_usage_for_user('00000000-0000-0000-0000-0000000000a1', 'ask', 'openrouter', 'openai/gpt-4.1-mini', 100, 50, 150, 'ok', false, 420, 0.000120);
+
+reset role;
+set local role authenticated;
 -- Bob isolation tests
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b2');
 select pg_temp.assert_true((select count(*) from public.user_documents) = 0, 'bob cannot see alice documents');
 select pg_temp.assert_true((select count(*) from public.conversations) = 0, 'bob cannot see alice conversations');
-select pg_temp.assert_true((select allowed from public.consume_rate_limit('ask', 2, 60)), 'bob has independent rate limit bucket');
 
--- AI provider hardening tests (consent legal_qa, embedding_model tracking, usage telemetry & isolation)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
 select public.grant_consent('legal_qa', '2026-11-v1');
 select pg_temp.assert_true(
@@ -116,8 +140,12 @@ select pg_temp.assert_true(
   'alice granted legal_qa consent'
 );
 
-select public.record_ai_usage('ask', 'openrouter', 'openai/gpt-4.1-mini', 800, 200, 1000, 'ok', false);
-select public.record_ai_usage('ask', 'openrouter', 'openai/gpt-4.1-mini', 100, 50, 150, 'ok', false, 420, 0.000120);
+select pg_temp.expect_error($$
+  select public.record_ai_usage('ask', 'openrouter', 'openai/gpt-4.1-mini', 100, 50, 150, 'ok', false)
+$$, 'authenticated direct call to record_ai_usage blocked');
+select pg_temp.expect_error($$
+  select * from public.check_ai_token_budget(null)
+$$, 'check_ai_token_budget rejects null limit');
 select pg_temp.assert_true(
   (select allowed from public.check_ai_token_budget(1500)) = true,
   'alice within 1500 daily token budget after 1150 used'

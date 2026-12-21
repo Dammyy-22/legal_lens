@@ -139,7 +139,8 @@ export function buildCitationVerificationMatrix(references = [], chunks = []) {
     .toLowerCase()
 
   return references.map((ref) => {
-    const normalized = String(ref).toLowerCase()
+    const rawRef = String(ref).trim()
+    const normalized = rawRef.toLowerCase()
     const isRepealedCapP19 = /\bcap\.?\s*p19\b/i.test(normalized)
     if (isRepealedCapP19) {
       return {
@@ -148,17 +149,40 @@ export function buildCitationVerificationMatrix(references = [], chunks = []) {
         note: 'Police Act Cap P19 LFN 2004 was repealed by the Nigeria Police Act 2020.',
       }
     }
-    const numMatch = normalized.match(/\b(\d+[a-z]*)\b/)
-    const token = numMatch ? numMatch[1] : normalized
-    const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    const tokenRegex = new RegExp(`\\b${escapedToken}\\b`, 'i')
-    const found = safeChunks.length > 0 && tokenRegex.test(haystack)
+
+    // Require statute/act title AND section context together (fixes "Fake Act 2099" falsely matching "Part 1").
+    const sectionMatch = normalized.match(/\b(?:sections?|sec\.?|s\.)\s*(\d+[a-z]*)\b/i)
+    const ofStatuteMatch = normalized.match(/\bof\s+(?:the\s+)?([a-z0-9\s]+)$/i)
+    const statuteWords = ofStatuteMatch
+      ? ofStatuteMatch[1].replace(/\b(the|act|law|nigeria|nigerian)\b/gi, ' ').trim().split(/\s+/).filter((w) => w.length >= 3)
+      : []
+
+    let found = false
+    if (safeChunks.length > 0) {
+      if (sectionMatch) {
+        const secNum = sectionMatch[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        const secRegex = new RegExp(`\\b(?:sections?|sec\\.?|s\\.|§)\\s*${secNum}\\b`, 'i')
+        const labelRegex = new RegExp(`^\\s*${secNum}(?:\\s|$|\\(|\\.|-)`, 'i')
+        found = safeChunks.some((c) => {
+          const chunkTitle = String(c.source_title ?? '').toLowerCase()
+          const chunkBody = `${c.section_label ?? ''} ${c.section_heading ?? ''} ${c.text ?? ''}`
+          const sectionHit = secRegex.test(chunkBody) || labelRegex.test(String(c.section_label ?? ''))
+          if (!sectionHit) return false
+          if (statuteWords.length === 0) return true
+          return statuteWords.every((w) => chunkTitle.includes(w) || chunkBody.toLowerCase().includes(w))
+        })
+      } else {
+        const escaped = normalized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        found = new RegExp(`\\b${escaped}\\b`, 'i').test(haystack)
+      }
+    }
+
     return {
       reference: ref,
       status: found ? 'VERIFIED_IN_CORPUS' : 'NOT_FOUND_IN_CORPUS',
       note: found
-        ? 'Matching term or section token located in retrieved verified corpus passages.'
-        : 'Not located verbatim in the current verified LegalLens corpus; verify against primary official legislation.',
+        ? 'Matching provision context located in retrieved verified corpus passages.'
+        : 'Not located in the current verified LegalLens corpus; verify against primary official legislation.',
     }
   })
 }

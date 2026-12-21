@@ -20,6 +20,7 @@ import {
 import { createClient } from '@/lib/supabase/client'
 import { LegalFactOfTheDay } from '@/components/LegalFactOfTheDay'
 import { LEGAL_IMAGES } from '@/lib/legal-images'
+import { safeLocalRedirectPath } from '@/lib/safe-redirect'
 
 export interface DashboardActivitySnapshot {
   conversations: { id: string; title: string | null; updated_at: string }[]
@@ -516,7 +517,7 @@ export default function DashboardOverview({
                 {visibleNotifications.map((notif) => (
                   <li key={notif.id}>
                     <Link
-                      href={notif.link_href || '/dashboard/notifications'}
+                      href={notif.link_href ? safeLocalRedirectPath(notif.link_href, '/dashboard/notifications') : '/dashboard/notifications'}
                       className="block px-4 py-3 text-xs transition-colors hover:bg-paper/40 sm:px-5"
                     >
                       <p className="min-w-0 font-medium text-ink">{notif.title}</p>

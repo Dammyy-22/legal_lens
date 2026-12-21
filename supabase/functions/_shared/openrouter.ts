@@ -90,11 +90,12 @@ async function fetchWithTransientRetry(
   try {
     const response = await fetch(url, {
       ...init,
+      redirect: 'error',
       signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS),
     })
     if (!response.ok && isRetryableProviderStatus(response.status)) {
       await new Promise((resolve) => setTimeout(resolve, 350))
-      return await fetch(url, { ...init, signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
+      return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
     }
     return response
   } catch (error) {
@@ -102,7 +103,7 @@ async function fetchWithTransientRetry(
       throw error
     }
     await new Promise((resolve) => setTimeout(resolve, 350))
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
+    return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(OPENROUTER_TIMEOUT_MS) })
   }
 }
 
@@ -163,10 +164,11 @@ async function callChatModel(
   if (!response.ok) {
     const detail = await readOpenRouterErrorDetail(response)
     const policyHint = describePolicyFailure(response.status, model)
-    if (policyHint) console.error(policyHint, detail ? `Detail: ${detail}` : '')
-    else if (detail) console.error(`OpenRouter error (${response.status}, ${model}): ${detail}`)
+    // Avoid logging raw upstream error body that could echo user prompt text (LL-LOW-07).
+    if (policyHint) console.error(policyHint, `(status=${response.status}, model=${model})`)
+    else console.error(`OpenRouter error (status=${response.status}, model=${model}, detailLen=${detail?.length ?? 0})`)
     throw new OpenRouterError(
-      `OpenRouter returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
+      `OpenRouter returned HTTP ${response.status}`,
       response.status,
     )
   }

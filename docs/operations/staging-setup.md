@@ -10,10 +10,15 @@ Why: database changes (like `user_consent_migration.sql`) must be tried on a cop
    4. `database/matter_management_migration.sql`
    5. `database/lexical_search_migration.sql`
    6. `database/user_consent_migration.sql`
+   7. `database/audit_hardening_migration.sql`
+   8. `database/ai_provider_hardening_migration.sql`
+   9. `database/audit_hardening_v2_migration.sql`
+   10. `database/platform_expansion_migration.sql`
+   11. `database/security_remediation_v3_migration.sql`
    Do **not** run anything in `database/ci/` (CI-only stubs) and do not run `database/tests/` on a real project.
-3. **Secrets for Edge Functions** (Dashboard → Edge Functions → Secrets, or `supabase secrets set --project-ref <staging-ref>`): `OPENROUTER_API_KEY` (a separate key with a low spend limit), plus the same variable names listed in `docs/operations/deployment-checklist.md`. Never reuse production service-role keys.
-4. **Deploy the functions to staging:** `supabase functions deploy <name> --project-ref <staging-ref>` for `ask`, `legal`, `draft-document`, `create-user-document-upload`, `process-user-document`, `ask-user-document`.
-5. **Point a Vercel Preview deployment at staging:** in Vercel → Project → Settings → Environment Variables, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the **Preview** environment only, with the staging project's values.
+3. **Secrets for Edge Functions** (Dashboard → Edge Functions → Secrets, or `supabase secrets set --project-ref <staging-ref>`): set `ALLOWED_ORIGINS` (staging preview origin), `RATE_LIMIT_BACKEND=supabase`, `OPENROUTER_API_KEY` (a separate key with a low spend limit), plus the other variables in `supabase/functions/.env.example` and `docs/operations/deployment-checklist.md`. Never reuse production service-role keys.
+4. **Deploy all 9 functions to staging:** `supabase functions deploy <name> --project-ref <staging-ref>` for `ask`, `legal`, `draft-document`, `create-user-document-upload`, `process-user-document`, `ask-user-document`, `analyze-document`, `run-agent`, and `delete-account`.
+5. **Point a Vercel Preview deployment at staging:** in Vercel → Project → Settings → Environment Variables, add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, and `NEXT_PUBLIC_APP_ENV=staging` for the **Preview** environment only.
 6. **Test checklist on the preview URL** (use a throwaway account):
    - Documents page: upload without ticking → blocked; tick → upload succeeds; Settings shows "consent given".
    - Withdraw in Settings → ask about the document → refused with a consent message.

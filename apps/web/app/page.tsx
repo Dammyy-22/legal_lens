@@ -51,13 +51,19 @@ const PLAN_STEPS = [
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[#F8F7F4] text-ink">
+    <div className="min-h-screen bg-[#F8F7F4] text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Skip to main content
+      </a>
       <header className="border-b border-ink/10 bg-[#F8F7F4]/95">
         <nav
           aria-label="Main navigation"
           className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8 sm:py-3.5"
         >
-          <BrandLogo compact />
+          <BrandLogo compact priority />
           <div className="flex items-center gap-2 sm:gap-5">
             <Link
               href="/auth/login"
@@ -74,6 +80,8 @@ export default function Home() {
           </div>
         </nav>
       </header>
+
+      <main id="main-content">
 
       {/* SB7 Hero + Statutory Citation Specimen */}
       <section className="mx-auto grid max-w-6xl grid-cols-1 items-start gap-8 px-4 py-10 sm:px-8 sm:py-14 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-12 lg:py-16">
@@ -301,15 +309,27 @@ export default function Home() {
         </div>
       </section>
 
+      </main>
+
       <footer className="border-t border-ink/10 bg-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <BrandLogo compact />
-          <p className="max-w-2xl text-xs leading-5 text-ink-400">
-            LegalLens gives legal information, not legal advice. Speak with a qualified Nigerian
-            lawyer before relying on any document or analysis.
-          </p>
+          <div className="flex max-w-2xl flex-col gap-2 sm:items-end">
+            <p className="text-xs leading-5 text-ink-400 sm:text-right">
+              LegalLens gives legal information, not legal advice. Speak with a qualified Nigerian
+              lawyer before relying on any document or analysis.
+            </p>
+            <div className="flex items-center gap-4 text-xs text-ink-400">
+              <Link href="/privacy" className="underline hover:text-ink">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="underline hover:text-ink">
+                Terms of Service
+              </Link>
+            </div>
+          </div>
         </div>
       </footer>
-    </main>
+    </div>
   )
 }
