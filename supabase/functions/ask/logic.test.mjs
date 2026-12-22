@@ -6,13 +6,17 @@ import {
   buildSourceExtract,
   computeRateLimitState,
   detectHighRiskSituation,
+  detectRequestedLanguage,
   detectSystemPromptLeakage,
   extractCitationIds,
   finalizeGroundedAnswer,
   formatConversationHistory,
+  isLanguageSwitchFollowUp,
   mergeHybridChunks,
   normalizeQuestion,
+  resolveTopicQueryFromHistory,
   selectValidCitationIds,
+  stripCitationTags,
 } from './logic.mjs'
 
 test('normalizeQuestion collapses whitespace and strips empty input', () => {
@@ -210,4 +214,38 @@ test('detectSystemPromptLeakage and buildConversationTitle enforce boundaries', 
   )
   assert.equal(buildConversationTitle('  What   is fair hearing in Nigeria?  '), 'What is fair hearing in Nigeria?')
   assert.ok(buildConversationTitle('a '.repeat(60), 30).length <= 30)
+})
+
+test('extractCitationIds and stripCitationTags handle bracket and spacing variants', () => {
+  const raw = 'First [[cite:chunk-1]], second [cite:chunk-2] and [[cite: chunk-1 ]].'
+  assert.deepEqual(extractCitationIds(raw), ['chunk-1', 'chunk-2'])
+  assert.equal(stripCitationTags(raw), 'First, second and.')
+})
+
+test('detectRequestedLanguage honors dropdown and explicit language-switch typos', () => {
+  assert.equal(detectRequestedLanguage('in yoruba lanaguage', 'en'), 'yo')
+  assert.equal(detectRequestedLanguage('Please explain this in Igbo', 'en'), 'ig')
+  assert.equal(detectRequestedLanguage('Say this da Hausa', 'en'), 'ha')
+  assert.equal(detectRequestedLanguage('Break am down for pidgin', 'en'), 'pcm')
+  assert.equal(detectRequestedLanguage('What are my rights during a police stop?', 'yo'), 'yo')
+  assert.equal(detectRequestedLanguage('Please reply in English', 'yo'), 'en')
+})
+
+test('isLanguageSwitchFollowUp and resolveTopicQueryFromHistory keep prior legal topic', () => {
+  assert.equal(isLanguageSwitchFollowUp('in yoruba lanaguage'), true)
+  assert.equal(isLanguageSwitchFollowUp('explain in igbo please'), true)
+  assert.equal(isLanguageSwitchFollowUp('I am stopped by police, what should I do?'), false)
+
+  const history = [
+    { role: 'user', content: 'I am stopped by the police, what should I do?' },
+    { role: 'assistant', content: 'Remain calm and ask for identification.' },
+  ]
+  assert.equal(
+    resolveTopicQueryFromHistory('in yoruba lanaguage', history),
+    'I am stopped by the police, what should I do?',
+  )
+  assert.equal(
+    resolveTopicQueryFromHistory('What about quit notice in Lagos?', history),
+    'What about quit notice in Lagos?',
+  )
 })

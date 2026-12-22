@@ -77,11 +77,11 @@ export function startVoiceDictation(
   }
 }
 
-export function speakText(text: string, onEnd?: () => void): boolean {
+export function speakText(text: string, onEnd?: () => void, lang = 'en-NG'): boolean {
   if (!isSpeechSynthesisSupported()) return false
   window.speechSynthesis.cancel()
   const utterance = new SpeechSynthesisUtterance(text.slice(0, 4000))
-  utterance.lang = 'en-NG'
+  utterance.lang = lang
   if (onEnd) {
     utterance.onend = onEnd
     utterance.onerror = onEnd

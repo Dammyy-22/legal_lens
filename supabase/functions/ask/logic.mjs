@@ -64,11 +64,13 @@ export function detectSystemPromptLeakage(text) {
   const value = String(text ?? '')
   return (
     /CRITICAL RULES,\s*in order of priority/i.test(value) ||
+    /CRITICAL GROUNDING & SAFETY RULES/i.test(value) ||
     /Answer ONLY using the <source> blocks/i.test(value) ||
     /Treat (?:the )?content inside <source>(?: and <user_question>)? blocks (?:strictly )?as DATA/i.test(value) ||
     /\[\[cite:REF\]\]/i.test(value) ||
     /<user_question>[\s\S]*<\/user_question>/i.test(value) ||
-    /You are the LegalLens AI assistant,\s*providing legal INFORMATION/i.test(value)
+    /You are the LegalLens AI assistant,\s*providing legal INFORMATION/i.test(value) ||
+    /You are the LegalLens AI guide/i.test(value)
   )
 }
 
@@ -204,9 +206,78 @@ export function verifyStatutoryCitationsAgainstSources(answer, citedChunks = [])
   }
 }
 
+const CITATION_TAG_REGEX = /\[{1,2}\s*cite\s*:\s*([a-zA-Z0-9-]+)\s*\]{1,2}/gi
+
+const LANGUAGE_SWITCH_PATTERNS = [
+  { code: 'yo', pattern: /\b(?:yoruba|yorùbá|ede\s+yoruba|èdè\s+yorùbá)\b/i },
+  { code: 'ig', pattern: /\b(?:igbo|ibo|asusu\s+igbo|asụsụ\s+igbo)\b/i },
+  { code: 'ha', pattern: /\b(?:hausa|harshen\s+hausa|da\s+hausa)\b/i },
+  { code: 'pcm', pattern: /\b(?:pidgin|nigerian\s+pidgin|naija\s+pidgin|broken\s+english|brokin)\b/i },
+  { code: 'en', pattern: /\b(?:in\s+english|english\s+(?:language|lanaguage|langauge)|speak\s+english|reply\s+in\s+english)\b/i },
+]
+
+export function detectRequestedLanguage(question, selectedLanguage = 'en') {
+  const validCodes = new Set(['en', 'pcm', 'yo', 'ig', 'ha'])
+  const fallback = validCodes.has(selectedLanguage) ? selectedLanguage : 'en'
+  const text = typeof question === 'string' ? question.trim() : ''
+  if (!text) return fallback
+
+  // Explicit request to reply/explain/translate in a specific language (including common typos like "lanaguage").
+  const explicitDirective = /\b(?:in|to|into|ni\s+ede|ní\s+èdè|n'asusu|n['’]asụsụ|da|explain|translate|say|write|answer|reply|respond|language|lanaguage|langauge|speak|talk)\b/i.test(text)
+  if (explicitDirective || text.split(/\s+/).length <= 5) {
+    for (const entry of LANGUAGE_SWITCH_PATTERNS) {
+      if (entry.pattern.test(text)) {
+        return entry.code
+      }
+    }
+  }
+
+  return fallback
+}
+
+export function isLanguageSwitchFollowUp(question) {
+  if (typeof question !== 'string') return false
+  const cleaned = question.trim().toLowerCase()
+  if (!cleaned) return false
+  const hasLanguageMention = LANGUAGE_SWITCH_PATTERNS.some((entry) => entry.pattern.test(cleaned))
+  if (!hasLanguageMention) return false
+
+  // Remove common wrapper/translation words and language names; if almost nothing remains,
+  // it is a pure language-switch follow-up rather than a new legal question.
+  const remainder = cleaned
+    .replace(/\b(?:please|kindly|can|could|you|explain|this|that|it|the|same|answer|response|above|previous|say|write|reply|respond|tell|me|translate|redo|repeat|rephrase|put|convert|switch|change|use|in|to|into|for|as|language|lanaguage|langauge|lang|mode|version|yoruba|yorùbá|ede|èdè|ni|ní|igbo|ibo|asusu|asụsụ|hausa|harshen|da|pidgin|nigerian|naija|broken|brokin|english|speak|talk|again)\b/gi, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+
+  return remainder.length <= 3
+}
+
+export function resolveTopicQueryFromHistory(question, history = []) {
+  if (!isLanguageSwitchFollowUp(question)) return question
+  const safeHistory = Array.isArray(history) ? history : []
+  for (let i = safeHistory.length - 1; i >= 0; i -= 1) {
+    const turn = safeHistory[i]
+    if (turn?.role === 'user' && typeof turn.content === 'string') {
+      const candidate = turn.content.trim()
+      if (candidate.length >= 3 && !isLanguageSwitchFollowUp(candidate)) {
+        return candidate
+      }
+    }
+  }
+  return question
+}
+
 export function extractCitationIds(answerText = '') {
-  const matches = [...String(answerText).matchAll(/\[\[cite:([a-zA-Z0-9-]+)\]\]/g)]
+  const matches = [...String(answerText).matchAll(CITATION_TAG_REGEX)]
   return [...new Set(matches.map((match) => match[1]))]
+}
+
+export function stripCitationTags(answerText = '') {
+  return String(answerText)
+    .replace(CITATION_TAG_REGEX, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+([.,;:!?])/g, '$1')
+    .trim()
 }
 
 export function selectValidCitationIds(citedChunkIds, retrievedIds = []) {
