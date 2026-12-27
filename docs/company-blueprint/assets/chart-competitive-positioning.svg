@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" width="920" height="350" font-family="'Plus Jakarta Sans', system-ui, sans-serif">
+  <rect x="0" y="0" width="920" height="350" rx="10" fill="#F5F1E7" stroke="#D5DFDA" stroke-width="1.2"/>
+
+  <text x="112" y="26" font-family="'IBM Plex Mono', monospace" font-size="9.2" fill="#785D16" letter-spacing="0.6">ILLUSTRATIVE COMPETITIVE POSITIONING MAP (NOT A PERFORMANCE BENCHMARK)</text>
+
+  <!-- Quadrant Plot Area -->
+  <rect x="112" y="48" width="760" height="248" rx="6" fill="#FFFFFF" stroke="#D5DFDA" stroke-width="1.2"/>
+
+  <!-- Target Upper-Right Quadrant tint -->
+  <rect x="492" y="48" width="380" height="124" fill="#EEF2F0" opacity="0.75"/>
+
+  <!-- Center Axes -->
+  <line x1="492" y1="48" x2="492" y2="296" stroke="#14261E" stroke-width="1" stroke-dasharray="4,4" opacity="0.45"/>
+  <line x1="112" y1="172" x2="872" y2="172" stroke="#14261E" stroke-width="1" stroke-dasharray="4,4" opacity="0.45"/>
+
+  <!-- Quadrant Labels -->
+  <text x="126" y="68" font-family="'IBM Plex Mono', monospace" font-size="8.5" fill="#3C5A4C">OPEN PUBLIC ACCESS · STATIC REPOSITORY</text>
+  <text x="858" y="68" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="8.5" font-weight="600" fill="#1F4D3D">LEGALLENS TARGET ZONE · AI + ACCESSIBLE</text>
+  <text x="126" y="284" font-family="'IBM Plex Mono', monospace" font-size="8.5" fill="#3C5A4C">PRO-ONLY · TRADITIONAL RESEARCH</text>
+  <text x="858" y="284" text-anchor="end" font-family="'IBM Plex Mono', monospace" font-size="8.5" fill="#3C5A4C">ENTERPRISE / PRO AI SUITES</text>
+
+  <!-- Axis Titles -->
+  <text x="492" y="324" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">Traditional Statutory / Case Search  ←──────────────→  Integrated AI + Document Intelligence</text>
+  <text x="58" y="172" text-anchor="middle" font-size="9.5" font-weight="700" fill="#14261E" transform="rotate(-90 58 172)">Pro / Enterprise Only  ←────→  Public + SME Accessible</text>
+
+  <!-- NigeriaLII / Laws.Africa -->
+  <circle cx="235" cy="108" r="10" fill="#3C5A4C"/>
+  <text x="235" y="131" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">NigeriaLII / Laws.Africa</text>
+  <text x="235" y="144" text-anchor="middle" font-size="8.5" fill="#3C5A4C">Free open primary texts</text>
+
+  <!-- LawPavilion -->
+  <circle cx="385" cy="224" r="11" fill="#1F4D3D"/>
+  <text x="385" y="248" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">LawPavilion</text>
+  <text x="385" y="261" text-anchor="middle" font-size="8.5" fill="#3C5A4C">Law reports &amp; Case Mgr</text>
+
+  <!-- Legalpedia -->
+  <circle cx="535" cy="230" r="10" fill="#1F4D3D"/>
+  <text x="535" y="253" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">Legalpedia (AI Counsel)</text>
+  <text x="535" y="266" text-anchor="middle" font-size="8.5" fill="#3C5A4C">NG practitioner suite</text>
+
+  <!-- Judy Legal -->
+  <circle cx="628" cy="196" r="10" fill="#785D16"/>
+  <text x="628" y="219" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">Judy Legal</text>
+  <text x="628" y="232" text-anchor="middle" font-size="8.5" fill="#3C5A4C">Pan-African + BriefBot</text>
+
+  <!-- Global Titans -->
+  <circle cx="775" cy="228" r="12" fill="#8C3B2E"/>
+  <text x="775" y="252" text-anchor="middle" font-size="10" font-weight="700" fill="#14261E">Harvey · CoCounsel · Lexis+</text>
+  <text x="775" y="265" text-anchor="middle" font-size="8.5" fill="#3C5A4C">Global enterprise legal AI</text>
+
+  <!-- LegalLens (Highlighted Target) -->
+  <circle cx="710" cy="108" r="22" fill="#B08D3E" opacity="0.22"/>
+  <circle cx="710" cy="108" r="13" fill="#14261E" stroke="#B08D3E" stroke-width="2.5"/>
+  <text x="710" y="137" text-anchor="middle" font-size="11.5" font-weight="700" fill="#14261E">LegalLens AI</text>
+  <text x="710" y="151" text-anchor="middle" font-size="8.5" fill="#785D16">Verified NG law · Plain-language</text>
+  <text x="710" y="162" text-anchor="middle" font-size="8.5" fill="#785D16">5 languages · Doc Q&amp;A (building)</text>
+</svg>

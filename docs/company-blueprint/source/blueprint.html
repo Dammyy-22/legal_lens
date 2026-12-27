@@ -1,0 +1,2053 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>LegalLens — Company Blueprint, Business Opportunity &amp; Strategic Partnership Profile</title>
+  <style>
+    /* Self-hosted LegalLens fonts (verified local @fontsource files) */
+    @font-face {
+      font-family: 'Space Grotesk';
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2') format('woff2');
+      font-weight: 400; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2') format('woff2');
+      font-weight: 500; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2') format('woff2');
+      font-weight: 600; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2');
+      font-weight: 700; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2') format('woff2');
+      font-weight: 400; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
+      font-weight: 500; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+      font-weight: 600; font-style: normal;
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+      font-weight: 700; font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+      font-weight: 400; font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+      font-weight: 500; font-style: normal;
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+      font-weight: 600; font-style: normal;
+    }
+
+    :root {
+      --ink: #14261E;
+      --ink-600: #1F4D3D;
+      --ink-400: #3C5A4C;
+      --ink-100: #D5DFDA;
+      --ink-50: #EEF2F0;
+      --canvas: #F8F7F4;
+      --paper: #F5F1E7;
+      --stone: #F2EFE8;
+      --paper-200: #EAE3D1;
+      --brass: #B08D3E;
+      --brass-400: #C7A968;
+      --brass-600: #785D16;
+      --seal: #8C3B2E;
+      --charcoal: #1C1C1A;
+      --white: #FFFFFF;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      color: var(--ink);
+      background: #E7E3DA;
+      font-size: 9.2pt;
+      line-height: 1.48;
+      font-feature-settings: 'kern' 1, 'liga' 1;
+    }
+
+    .page {
+      width: 210mm;
+      height: 297mm;
+      background: var(--canvas);
+      position: relative;
+      overflow: hidden;
+      padding: 15mm 15mm 15mm 15mm;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+    }
+    .page:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Grain background helper */
+    .grain {
+      background-image: radial-gradient(circle at 1px 1px, rgba(20, 38, 30, 0.045) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+
+    /* Running Header & Footer */
+    .r-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 2px solid var(--brass);
+      padding-top: 6px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(20, 38, 30, 0.12);
+      margin-bottom: 12px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-400);
+      flex-shrink: 0;
+    }
+    .r-head .brand {
+      color: var(--ink);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+    }
+    .r-foot {
+      margin-top: auto;
+      padding-top: 7px;
+      border-top: 1px solid rgba(20, 38, 30, 0.14);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.9pt;
+      color: var(--ink-400);
+      flex-shrink: 0;
+    }
+    .r-foot .pg {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+
+    /* Typography */
+    .kicker {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.5pt;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-600);
+      margin-bottom: 3px;
+    }
+    h1.page-title {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 19.5pt;
+      font-weight: 600;
+      letter-spacing: -0.028em;
+      line-height: 1.14;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    h2.sec {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 11.2pt;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 3px;
+      letter-spacing: -0.01em;
+    }
+    h3.sub {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 9.2pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    p.lead {
+      font-size: 9.5pt;
+      color: var(--ink-400);
+      line-height: 1.48;
+      margin-bottom: 4px;
+    }
+    p {
+      font-size: 8.6pt;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+    .muted { color: var(--ink-400); }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .card-paper {
+      background: var(--paper);
+      border: 1px solid var(--paper-200);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .card-tint {
+      background: var(--ink-50);
+      border: 1px solid var(--ink-100);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .card-ink {
+      background: var(--ink);
+      color: var(--white);
+      border-radius: 7px;
+      padding: 11px 13px;
+    }
+    .card-ink p, .card-ink li, .card-ink ul.clean li { color: #E5ECE8; }
+    .card-ink strong { color: var(--white); }
+    .card-ink h2, .card-ink h3 { color: var(--white); }
+    .card-ink .kicker { color: var(--brass-400); }
+    .card-brass-left {
+      border-left: 3px solid var(--brass);
+      background: var(--paper);
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+    }
+    .card-seal-left {
+      border-left: 3px solid var(--seal);
+      background: #FAF3F1;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* Grids */
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .g-2-1 { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 10px; }
+    .g-1-2 { display: grid; grid-template-columns: 0.72fr 1.28fr; gap: 10px; }
+
+    /* KPI tiles */
+    .kpi {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-top: 2.5px solid var(--brass);
+      border-radius: 6px;
+      padding: 8px 10px;
+    }
+    .kpi .num {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 16.5pt;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .kpi .lbl {
+      font-size: 7.4pt;
+      font-weight: 600;
+      color: var(--brass-600);
+      margin-top: 2px;
+    }
+    .kpi .src {
+      font-size: 6.7pt;
+      color: var(--ink-400);
+      margin-top: 1px;
+    }
+
+    /* Lists */
+    ul.clean { list-style: none; padding: 0; margin: 0; }
+    ul.clean li {
+      position: relative;
+      padding-left: 11px;
+      font-size: 8.2pt;
+      line-height: 1.44;
+      margin-bottom: 3.5px;
+      color: var(--ink);
+    }
+    ul.clean li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 4.5px;
+      height: 4.5px;
+      border-radius: 50%;
+      background: var(--brass);
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.8pt;
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    th {
+      background: var(--ink);
+      color: var(--white);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.9pt;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 6px 8px;
+    }
+    td {
+      padding: 5.2px 8px;
+      border-bottom: 1px solid rgba(20, 38, 30, 0.09);
+      vertical-align: top;
+      line-height: 1.38;
+    }
+    tr:nth-child(even) td { background: #FAF9F5; }
+    tr:last-child td { border-bottom: none; }
+
+    /* Pills / Badges */
+    .pill {
+      display: inline-block;
+      padding: 1.5px 6px;
+      border-radius: 999px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.2pt;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .pill-ok { background: #E4F0E9; color: #14261E; border: 1px solid #9CB9AA; }
+    .pill-val { background: #F5EED8; color: #785D16; border: 1px solid #C7A968; }
+    .pill-part { background: #EEF2F0; color: #3C5A4C; border: 1px solid #B7C8BF; }
+    .pill-plan { background: #F2EFE8; color: #3C5A4C; border: 1px dashed #785D16; }
+    .pill-risk { background: #F9EAE7; color: #8C3B2E; border: 1px solid #D9ABA2; }
+    .pill-dark { background: var(--ink); color: var(--brass-400); }
+
+    /* SVG wrapper */
+    .fig {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-radius: 7px;
+      padding: 6px;
+    }
+    .compact td { padding: 3.1px 7px; font-size: 7.25pt; line-height: 1.32; }
+    .compact th { padding: 4.5px 7px; font-size: 6.5pt; }
+    .tight .card, .tight .card-paper, .tight .card-tint, .tight .card-ink { padding: 7.5px 10px; }
+    .tight .content { gap: 7px; }
+    .fig img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .fig-cap {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.8pt;
+      color: var(--ink-400);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+
+    /* TOC */
+    .toc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; margin-top: 6px; }
+    .toc-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px dotted rgba(20, 38, 30, 0.25);
+      padding: 4.5px 0;
+      font-size: 8.5pt;
+    }
+    .toc-num {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.4pt;
+      color: var(--brass-600);
+      font-weight: 600;
+      margin-right: 7px;
+    }
+    .toc-pg {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.8pt;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Cover Page */
+    .cover {
+      background: var(--ink);
+      color: var(--white);
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .cover-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 10mm;
+      background: linear-gradient(180deg, var(--brass) 0%, #8C6D24 55%, var(--brass-400) 100%);
+    }
+    .cover-dots {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 1px 1px, rgba(199, 169, 104, 0.14) 1px, transparent 0);
+      background-size: 18px 18px;
+      pointer-events: none;
+    }
+    .cover-inner {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 20mm 18mm 18mm 26mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .logo-badge {
+      display: inline-flex;
+      background: var(--paper);
+      border-radius: 9px;
+      padding: 9px 14px;
+      align-items: center;
+      border: 1px solid rgba(199, 169, 104, 0.55);
+    }
+    .logo-badge img { height: 42px; width: auto; display: block; }
+    .class-badge {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7pt;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brass-400);
+      border: 1px solid rgba(199, 169, 104, 0.45);
+      padding: 5px 10px;
+      border-radius: 999px;
+    }
+    .cover-title {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 46pt;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 0.96;
+      color: var(--white);
+      margin-top: 10px;
+    }
+    .cover-subtitle {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 17pt;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--paper);
+      line-height: 1.3;
+      margin-top: 10px;
+      max-width: 148mm;
+    }
+    .cover-pos {
+      margin-top: 18px;
+      border-left: 3px solid var(--brass);
+      padding: 8px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      max-width: 145mm;
+    }
+    .cover-pos .p-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.7pt;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--brass-400);
+    }
+    .cover-pos .p-text {
+      font-size: 11.5pt;
+      color: var(--white);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+    .cover-meta {
+      border-top: 1px solid rgba(199, 169, 104, 0.35);
+      padding-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      font-size: 7.8pt;
+    }
+    .cover-meta .mk {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.5pt;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brass-400);
+    }
+    .cover-meta .mv { color: var(--paper); margin-top: 2px; font-weight: 500; }
+
+    /* Founder placeholder box */
+    .avatar-ph {
+      width: 100%;
+      height: 165px;
+      border: 1.5px dashed var(--brass);
+      background: var(--paper);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: var(--ink-400);
+      font-size: 7.8pt;
+    }
+
+    /* Callout quote */
+    blockquote.spec {
+      border-left: 3px solid var(--brass);
+      background: var(--paper);
+      padding: 8px 12px;
+      font-size: 8.6pt;
+      font-style: italic;
+      color: var(--ink);
+      line-height: 1.48;
+      border-radius: 0 6px 6px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================== PAGE 1: COVER ======================== -->
+  <section class="page cover">
+    <div class="cover-bar"></div>
+    <div class="cover-dots"></div>
+    <div class="cover-inner">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="logo-badge">
+          <img src="../assets/legalens-lockup.png" alt="LegalLens AI official logo" />
+        </div>
+        <span class="class-badge">Confidential Business Information</span>
+      </div>
+
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:8pt; letter-spacing:0.16em; text-transform:uppercase; color:#C7A968;">
+          Investor, Partner &amp; Institutional Briefing · December 2026
+        </div>
+        <h1 class="cover-title">LEGALLENS</h1>
+        <p class="cover-subtitle">Company Blueprint, Business Opportunity &amp; Strategic Partnership Profile</p>
+
+        <div class="cover-pos">
+          <div class="p-label">Suggested Positioning (Pending Official Brand Approval)</div>
+          <div class="p-text">Making Legal Knowledge More Accessible Through Technology.</div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:24px; max-width:152mm;">
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.28); border-radius:7px; padding:10px 12px;">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:6.5pt; color:#C7A968; letter-spacing:0.08em;">INITIAL JURISDICTION</div>
+            <div style="font-size:12.5pt; font-weight:700; color:#FFFFFF; margin-top:3px;">Nigeria</div>
+            <div style="font-size:7.6pt; color:#D5DFDA; margin-top:2px;">Common-law extensible design</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.28); border-radius:7px; padding:10px 12px;">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:6.5pt; color:#C7A968; letter-spacing:0.08em;">PRODUCT STAGE</div>
+            <div style="font-size:12.5pt; font-weight:700; color:#FFFFFF; margin-top:3px;">Pre-Commercial</div>
+            <div style="font-size:7.6pt; color:#D5DFDA; margin-top:2px;">Substantially built codebase</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.28); border-radius:7px; padding:10px 12px;">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:6.5pt; color:#C7A968; letter-spacing:0.08em;">CORE INVARIANT</div>
+            <div style="font-size:12.5pt; font-weight:700; color:#FFFFFF; margin-top:3px;">Law First</div>
+            <div style="font-size:7.6pt; color:#D5DFDA; margin-top:2px;">Verified sources, explicit refusal</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-meta">
+        <div>
+          <div class="mk">Document Version</div>
+          <div class="mv">v1.0 · Blueprint Edition</div>
+        </div>
+        <div>
+          <div class="mk">Source of Truth</div>
+          <div class="mv">Actual Repository Audit</div>
+        </div>
+        <div>
+          <div class="mk">Classification</div>
+          <div class="mv">Confidential · Do Not Redistribute</div>
+        </div>
+        <div>
+          <div class="mk">Repository</div>
+          <div class="mv">github.com/Dammyy-22/legal_lens</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== PAGE 2: TOC & TRANSPARENCY ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>Contents &amp; Evidence Standard</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Navigation</div>
+        <h1 class="page-title">Table of Contents</h1>
+        <p class="lead">Every section reflects LegalLens’s actual repository state, independently verified Nigerian market baselines, and transparent separation between built capabilities and planned milestones.</p>
+      </div>
+
+      <div class="card">
+        <div class="toc-grid">
+          <div class="toc-item"><span><span class="toc-num">01</span>Executive Summary</span><span class="toc-pg">03</span></div>
+          <div class="toc-item"><span><span class="toc-num">11</span>Competitive Landscape &amp; Positioning</span><span class="toc-pg">15</span></div>
+          <div class="toc-item"><span><span class="toc-num">02</span>About LegalLens</span><span class="toc-pg">04</span></div>
+          <div class="toc-item"><span><span class="toc-num">12</span>Current Status: What Is On Ground</span><span class="toc-pg">16</span></div>
+          <div class="toc-item"><span><span class="toc-num">03</span>Problem Statement — Systemic Gaps</span><span class="toc-pg">05</span></div>
+          <div class="toc-item"><span><span class="toc-num">13</span>Team &amp; Organisational Structure</span><span class="toc-pg">17</span></div>
+          <div class="toc-item"><span><span class="toc-num">04</span>Problem Statement — Affected Segments</span><span class="toc-pg">06</span></div>
+          <div class="toc-item"><span><span class="toc-num">14</span>Phased Growth &amp; Product Roadmap</span><span class="toc-pg">18</span></div>
+          <div class="toc-item"><span><span class="toc-num">05</span>Product &amp; Solution (Modules A–C)</span><span class="toc-pg">07</span></div>
+          <div class="toc-item"><span><span class="toc-num">15</span>Partnership &amp; Investment Opportunities</span><span class="toc-pg">19</span></div>
+          <div class="toc-item"><span><span class="toc-num">06</span>Product &amp; Solution (Modules D–F)</span><span class="toc-pg">08</span></div>
+          <div class="toc-item"><span><span class="toc-num">16</span>Funding &amp; Resource Requirements</span><span class="toc-pg">20</span></div>
+          <div class="toc-item"><span><span class="toc-num">07</span>Technology &amp; System Architecture</span><span class="toc-pg">09</span></div>
+          <div class="toc-item"><span><span class="toc-num">17</span>Risk Management &amp; Responsible AI</span><span class="toc-pg">21</span></div>
+          <div class="toc-item"><span><span class="toc-num">08</span>RAG Pipeline, Security &amp; NDPA 2023</span><span class="toc-pg">10</span></div>
+          <div class="toc-item"><span><span class="toc-num">18</span>Founder &amp; Leadership Profile</span><span class="toc-pg">22</span></div>
+          <div class="toc-item"><span><span class="toc-num">09</span>Value Proposition &amp; Advantage</span><span class="toc-pg">11</span></div>
+          <div class="toc-item"><span><span class="toc-num">19</span>Conclusion &amp; Partner Engagement</span><span class="toc-pg">23</span></div>
+          <div class="toc-item"><span><span class="toc-num">10</span>Market Opportunity (Nigeria &amp; Global)</span><span class="toc-pg">12–13</span></div>
+          <div class="toc-item"><span><span class="toc-num">20</span>References &amp; Evidence Register</span><span class="toc-pg">24</span></div>
+          <div class="toc-item"><span><span class="toc-num">10B</span>Business Model &amp; Proposed Tiers</span><span class="toc-pg">14</span></div>
+          <div class="toc-item"><span><span class="toc-num">APP</span>Unresolved Founder Items (MD file)</span><span class="toc-pg">Repo</span></div>
+        </div>
+      </div>
+
+      <div class="g2" style="margin-top:6px;">
+        <div class="card-tint">
+          <div class="kicker">How to Read Status Labels</div>
+          <p class="muted" style="margin-bottom:6px;">Every product module and claim uses a strict evidence taxonomy so investors and partners can evaluate maturity accurately:</p>
+          <ul class="clean">
+            <li><span class="pill pill-ok">VERIFIED</span> Tested and passed locally (unit tests, eval, build, or PoC).</li>
+            <li><span class="pill pill-val">STAGING-PENDING</span> Implemented in code; requires live hosted DB/CI/E2E verification.</li>
+            <li><span class="pill pill-part">PARTIAL</span> Core flow implemented; secondary integrations or GPU hosting pending.</li>
+            <li><span class="pill pill-plan">PLANNED</span> Future roadmap capability — not currently built or signed.</li>
+          </ul>
+        </div>
+        <div class="card-paper">
+          <div class="kicker">Legal &amp; Disclosure Notice</div>
+          <p style="font-size:8.2pt; margin-bottom:6px;"><strong>Legal information, not legal advice.</strong> LegalLens is not a law firm, court, licensed attorney, or substitute for qualified Nigerian legal representation.</p>
+          <p style="font-size:8.2pt; margin-bottom:6px;"><strong>Pre-commercial honesty:</strong> Active user counts, revenue, institutional partnerships, and completed legal certifications are <em>not yet disclosed or verified</em> in this document.</p>
+          <p style="font-size:8.2pt;"><strong>Illustrative figures:</strong> Market sizing (TAM/SAM/SOM) and subscription pricing are analytical proposals subject to field validation — never guaranteed forecasts.</p>
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <div class="kicker">Companion Design &amp; Audit Package</div>
+        <p style="font-size:8.1pt;">This PDF inherits LegalLens’s authentic web application visual language directly from <span class="mono">apps/web/tailwind.config.ts</span>: Deep Statute-Ledger Green (<span class="mono">#14261E</span>), Warm Gazette Paper (<span class="mono">#F5F1E7</span> / <span class="mono">#F8F7F4</span>), Gilt Brass (<span class="mono">#B08D3E</span> / <span class="mono">#785D16</span>), Sealing-Wax Red (<span class="mono">#8C3B2E</span>), Space Grotesk display headings, Plus Jakarta Sans body copy, and IBM Plex Mono technical metadata. Editable source files, standalone SVG diagrams, bibliography, and founder sign-off checklist reside alongside this PDF in <span class="mono">docs/company-blueprint/</span>.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 2 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 3: EXECUTIVE SUMMARY ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>01 · Executive Summary</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 01 · Strategic Overview</div>
+        <h1 class="page-title">Executive Summary</h1>
+        <p class="lead">Building trustworthy, source-backed legal information infrastructure for Nigeria’s individuals, SMEs, students, and legal professionals.</p>
+      </div>
+
+      <div class="card-ink">
+        <div class="kicker">Core Thesis</div>
+        <p style="font-size:9.3pt; line-height:1.52;">LegalLens is an AI-powered legal information, research, and rights-assistance platform initially focused on <strong>Nigeria</strong>. Unlike generic chatbots that generate plausible-sounding guesses, LegalLens enforces a strict architectural invariant: <strong>the law remains the source of truth</strong>. AI operates solely as a plain-language explanation and assistance layer anchored in verified statutory passages with explicit provenance — refusing to speculate whenever retrieved evidence is insufficient.</p>
+      </div>
+
+      <div class="g4">
+        <div class="kpi"><div class="num">15</div><div class="lbl">Dashboard Workspaces</div><div class="src">Verified in apps/web/app</div></div>
+        <div class="kpi"><div class="num">9</div><div class="lbl">Deno Edge Functions</div><div class="src">Backend API &amp; AI layer</div></div>
+        <div class="kpi"><div class="num">11</div><div class="lbl">SQL Migrations</div><div class="src">RLS-protected Postgres</div></div>
+        <div class="kpi"><div class="num">89/89</div><div class="lbl">Unit Tests Passing</div><div class="src">Node logic + 50 eval cases</div></div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">The Opportunity</h2>
+          <p>Nigeria combines Africa’s largest population (<strong>~234–237M</strong>, 2025 est.), rapidly expanding connectivity (<strong>148.17M</strong> active internet subscriptions as of Dec 2025, NCC), and <strong>39.65M</strong> MSMEs contributing ~46.3% of GDP (SMEDAN/NBS 2021) — yet ranks <strong>120th / 143</strong> globally in the WJP Rule of Law Index (2025) and <strong>106th / 142</strong> in Civil Justice (2024, score 0.44).</p>
+          <p style="margin-top:5px;">Existing platforms either serve professional lawyers at higher annual price points (LawPavilion, Legalpedia, Judy Legal) or publish raw, unguided statutory text (NigeriaLII, Laws.Africa). LegalLens targets the underserved bridge: <strong>accessible, plain-language, source-cited legal guidance</strong> backed by document intelligence and structured workflows.</p>
+        </div>
+        <div class="card">
+          <h2 class="sec">Current Engineering Reality</h2>
+          <p>LegalLens is substantially built rather than a slide-deck concept. The codebase includes Next.js 16 App Router, Supabase Auth SSR, PostgreSQL + <span class="mono">pgvector</span>, hybrid vector/lexical RAG, 5-language chat support (English, Pidgin, Yoruba, Igbo, Hausa), private document Q&amp;A, 16 drafting templates, 10 specialized AI agents, and a non-root Python OCR gateway.</p>
+          <p style="margin-top:5px;">An independent technical &amp; security audit (2026-12-21) logged <strong>53 findings</strong>; local remediation verified <strong>15</strong> and patched <strong>32</strong> (awaiting CI <span class="mono">pg17</span>, Deno, and live staging verification). Four external items remain open before public launch.</p>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:22%;">Dimension</th><th style="width:43%;">Verified Present State</th><th style="width:35%;">Immediate Next Gate</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Product Scope</strong></td><td>15 dashboard routes, 9 Edge Functions, Python OCR adapter, draft <span class="mono">/privacy</span> &amp; <span class="mono">/terms</span></td><td>Deploy v3 SQL &amp; all 9 functions to staging; run 2-account E2E</td></tr>
+          <tr><td><strong>Legal Corpus</strong></td><td>9 local PDFs (Constitution 1999, Police Act 2020, Labour Act, FCCPA 2018, Lagos Traffic Law, 3 compendiums)</td><td>Confirm live verified row counts; add NDPA 2023, CAMA, ACJA</td></tr>
+          <tr><td><strong>Trust &amp; Privacy</strong></td><td>OpenRouter ZDR locked, pre-LLM PII redaction, consent gate (<span class="mono">2026-11-v1</span>), account deletion func</td><td>Key rotation, OpenRouter spend cap, Nigerian counsel sign-off</td></tr>
+          <tr><td><strong>Commercialisation</strong></td><td>Pre-commercial; proposed 5-tier pricing drafted; no live payment gateway yet</td><td>Closed pilot cohort, WTP testing, Paystack integration (Phase 3)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="card-brass-left">
+        <div class="kicker">Why Engage Now</div>
+        <p style="font-size:8.3pt;">LegalLens is seeking <strong>strategic technology partners, legal advisers, pilot institutions (universities, NGOs, SME hubs), and aligned early-stage investors</strong> to transition a rigorously engineered codebase from pre-launch validation into verified Nigerian market deployment — without overstating maturity or compromising legal accuracy.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 3 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 4: ABOUT LEGALLENS ======================== -->
+  <section class="page grain tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>02 · About LegalLens</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 02 · Corporate Identity</div>
+        <h1 class="page-title">About LegalLens</h1>
+        <p class="lead">Bridging complex statutory language and everyday understanding — keeping verified law at the centre of every answer.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Who We Are &amp; What We Are Building</h2>
+          <p style="font-size:8.0pt; line-height:1.38;">LegalLens is an emerging AI-powered legal information, legal research, and rights-assistance platform initially focused on <strong>Nigeria</strong>. We build practical software that helps individuals, students, employees, entrepreneurs, and organisations interact directly with laws, contracts, procedures, and statutory references through plain-language technology.</p>
+          <p style="margin-top:4px; font-size:8.0pt; line-height:1.38;">The platform unifies statutory search, grounded Q&amp;A, private document review, rights education, guided drafting, and matter tracking inside one privacy-conscious web workspace.</p>
+        </div>
+        <div class="card">
+          <h2 class="sec">Why LegalLens Exists</h2>
+          <p style="font-size:8.0pt; line-height:1.38;">Most people encounter legal questions outside a courtroom — during a roadside stop, a tenancy dispute, a job termination, a faulty product purchase, or when signing a contract. In those moments, statutory PDFs are hard to navigate, reliable preliminary explanations are costly, and generic AI chatbots risk inventing nonexistent Nigerian laws.</p>
+          <p style="margin-top:4px; font-size:8.0pt; line-height:1.38;">LegalLens exists to make trustworthy, <strong>source-backed legal literacy</strong> fast, calm, and understandable before a situation escalates into an expensive crisis.</p>
+        </div>
+      </div>
+
+      <div class="g3">
+        <div class="card-tint">
+          <div class="kicker">Mission (Proposed)</div>
+          <p style="font-size:7.9pt; line-height:1.38;">To make reliable Nigerian legal information more accessible, understandable, and actionable by combining verified primary legal sources with responsible artificial intelligence.</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">Vision (Proposed)</div>
+          <p style="font-size:7.9pt; line-height:1.38;">To become the trusted digital legal-information and preliminary research companion for everyday citizens, SMEs, and institutions across Africa’s common-law markets.</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">Long-Term Ambition</div>
+          <p style="font-size:7.9pt; line-height:1.38;">To grow from Nigeria’s federal statutory core into state-level legislation, curated case law, institutional APIs, and locally verified multi-country legal knowledge infrastructure.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:4px;">What LegalLens Helps Users Do</h2>
+        <div class="g2" style="gap:2px 14px;">
+          <ul class="clean">
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Find relevant Nigerian laws and exact statutory provisions quickly.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Understand legal rights and everyday obligations in clear language.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Ask legal questions in English, Pidgin, Yoruba, Igbo, or Hausa.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Research verified legislation and browse the 1999 Constitution.</li>
+          </ul>
+          <ul class="clean">
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Upload and analyse private contracts, letters, and scanned notices.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Prepare structured first drafts and organised lawyer briefs.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Explore realistic legal scenarios and practical procedural steps.</li>
+            <li style="font-size:7.8pt; line-height:1.35; margin-bottom:2px;">Verify citations against primary passages rather than blind AI text.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:6px;">Core Values &amp; Operating Principles</h2>
+        <table class="compact">
+          <thead><tr><th style="width:24%;">Value</th><th style="width:76%;">How It Is Enforced in LegalLens</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Law as Source of Truth</strong></td><td>Database Row Level Security ensures users only query human-verified, current corpus records; zero-evidence queries return an honest refusal instead of fabricated text.</td></tr>
+            <tr><td><strong>Radical Transparency</strong></td><td>Every answer separates verified statutory wording from practical explanation, labels uncertainty clearly, and marks state laws (e.g., Lagos) as jurisdiction-specific.</td></tr>
+            <tr><td><strong>Privacy by Design</strong></td><td>Aligned with NDPA 2023 controls: versioned withdrawable consent, PII redaction before external AI calls, OpenRouter Zero Data Retention, and owner-scoped private storage.</td></tr>
+            <tr><td><strong>Inclusive Accessibility</strong></td><td>Plain-language toggle, 5 Nigerian languages, voice input/output support, and WCAG 2.2 AA accessibility hardening across web and mobile layouts.</td></tr>
+            <tr><td><strong>Respect for the Profession</strong></td><td>Designed to inform users and prepare better lawyer briefs — never to replace licensed Nigerian legal counsel.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-seal-left" style="padding:6px 11px;">
+        <p style="font-size:7.8pt; line-height:1.38;"><strong style="color:#8C3B2E;">Explicit Non-Lawyer Boundary:</strong> LegalLens is not a law firm, court, licensed attorney, or provider of legal advice. It does not create a lawyer–client relationship. Users should always consult a qualified Nigerian legal practitioner before taking binding legal action.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 4 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 5: PROBLEM (SYSTEMIC) ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>03 · Problem Statement</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 03 · The Accessibility Gap</div>
+        <h1 class="page-title">The Problem We Are Solving</h1>
+        <p class="lead">Structural barriers keep everyday Nigerians and small businesses separated from understandable, verifiable legal information.</p>
+      </div>
+
+      <div class="g4">
+        <div class="kpi"><div class="num">120/143</div><div class="lbl">WJP Rule of Law Rank</div><div class="src">2025 Index (score ~0.40–0.41)</div></div>
+        <div class="kpi"><div class="num">106/142</div><div class="lbl">Civil Justice Rank</div><div class="src">WJP Factor 7, 2024 (0.44)</div></div>
+        <div class="kpi"><div class="num">23/34</div><div class="lbl">Sub-Saharan Africa Rank</div><div class="src">WJP Rule of Law 2024 &amp; 2025</div></div>
+        <div class="kpi"><div class="num">41.2%</div><div class="lbl">Distinct Internet Users</div><div class="src">World Bank / ITU 2024</div></div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Evidence From Civil Justice Benchmarks</h2>
+          <p>According to the <strong>World Justice Project (WJP) Rule of Law Index</strong>, Nigeria ranked <strong>120th of 142 countries in 2024</strong> (score 0.40) and <strong>120th of 143 in 2025</strong> (~0.40–0.41). Its Civil Justice pillar (Factor 7) evaluates whether ordinary people can resolve grievances peacefully and affordably — ranking <strong>106th of 142 in 2024</strong> (score 0.44), with 2025 hovering near 0.44–0.45.</p>
+          <p style="margin-top:5px;">The index attributes persistent friction to high costs of legal representation, case backlogs, administrative hurdles, and slow enforcement of judgments — creating an acute need for earlier, clearer legal information before disputes escalate.</p>
+        </div>
+        <div class="card">
+          <h2 class="sec">Why Raw PDFs &amp; Generic AI Fall Short</h2>
+          <p>Public laws exist online, yet rarely in a form non-lawyers can use safely. Scanned government gazettes, repealed statutes mixed with active amendments, and dense cross-referenced legalese discourage everyday readers.</p>
+          <p style="margin-top:5px;">Turning to general-purpose AI chatbots introduces the opposite danger: confident hallucinations, misquoted sections, outdated laws (such as referencing repealed provisions), or mixing foreign legal rules (US/UK) into Nigerian disputes.</p>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:29%;">Systemic Barrier</th><th style="width:45%;">Observable Reality in Nigeria</th><th style="width:26%;">Consequence for Users</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. Fragmented Legal Sources</strong></td><td>Federal Acts, state laws, regulations, and agency guides are scattered across PDFs, ministries, and portals without unified indexing.</td><td>Slow, incomplete discovery; reliance on hearsay or social media.</td></tr>
+          <tr><td><strong>2. Dense Statutory Language</strong></td><td>Legislation uses formal drafting syntax and nested cross-references written primarily for lawyers and courts.</td><td>Low comprehension and misinterpretation of rights/obligations.</td></tr>
+          <tr><td><strong>3. Information Asymmetry</strong></td><td>Practitioners access paid law reports while ordinary citizens and micro-businesses rely on informal advice.</td><td>Weak bargaining posture in tenancy, work, and vendor disputes.</td></tr>
+          <tr><td><strong>4. High Preliminary Cost</strong></td><td>Consulting counsel just to check a basic statutory rule or review a short agreement can be prohibitive for students and nano-firms.</td><td>Delayed action until problems become costly litigation.</td></tr>
+          <tr><td><strong>5. Version &amp; Currency Risks</strong></td><td>Statutes are amended or repealed (e.g., Police Act 2020 replacing earlier law; NDPA 2023 replacing NDPR 2019).</td><td>Risk of acting on superseded or inapplicable provisions.</td></tr>
+          <tr><td><strong>6. Linguistic &amp; Procedural Friction</strong></td><td>Official statutes are written solely in English despite wide everyday use of Nigerian Pidgin, Yoruba, Igbo, and Hausa.</td><td>Reduced legal literacy outside urban, formal-English audiences.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="card-paper">
+        <div class="kicker">Evidence Integrity Note</div>
+        <p style="font-size:8pt; color:var(--ink-400);">This blueprint intentionally avoids unverified headline statistics claiming exact percentages of Nigerians who “lack legal knowledge” or “cannot access justice.” Only verifiable institutional benchmarks (WJP, SMEDAN/NBS, NCC, World Bank/ITU) are cited. Understanding real unmet legal need inside LegalLens’s target segments requires primary user research during Phase 1 pilot testing.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 5 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 6: PROBLEM (10 SEGMENTS) ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>04 · Affected Stakeholder Segments</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 03 (Continued) · Real-World Impact</div>
+        <h1 class="page-title">Who Feels the Friction Most</h1>
+        <p class="lead">Legal accessibility challenges are not abstract — they surface daily across ten distinct groups in Nigerian economic and civic life.</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:20%;">Stakeholder Group</th><th style="width:39%;">Common Real-World Legal Pain Point</th><th style="width:41%;">Information Need LegalLens Targets</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. Students</strong></td><td>First tenancy disputes, campus rights questions, internships, and academic research across long PDFs.</td><td>Plain-language Constitution/statute lookups, study citations, and affordable entry access.</td></tr>
+          <tr><td><strong>2. Young Professionals</strong></td><td>Signing offer letters, NDAs, freelance agreements, or lease renewals without clear risk visibility.</td><td>Private contract upload &amp; clause review, key-term explanations, draft follow-up letters.</td></tr>
+          <tr><td><strong>3. Employees</strong></td><td>Unclear notice periods, sudden termination, withheld salaries, or workplace policy disputes.</td><td>Grounded Labour Act references, practical checklists, and organised lawyer-brief intake.</td></tr>
+          <tr><td><strong>4. Business Owners</strong></td><td>Navigating contracts, customer complaints, supplier defaults, and regulatory obligations on tight budgets.</td><td>Fast statutory discovery, plain-language agreement templates, and matter tracking.</td></tr>
+          <tr><td><strong>5. Entrepreneurs</strong></td><td>Launching digital products subject to data-privacy (NDPA 2023) and consumer-protection expectations.</td><td>Self-assessment NDPA readiness checklist, policy drafts, and structured compliance steps.</td></tr>
+          <tr><td><strong>6. SMEs &amp; Micro-firms</strong></td><td>Representing 96.9% of Nigeria’s 39.65M MSMEs (SMEDAN/NBS 2021) — rarely employing in-house counsel.</td><td>Shared contract review workflow, risk flags, and early issue triage before retaining firms.</td></tr>
+          <tr><td><strong>7. Consumers</strong></td><td>Defective goods, non-delivery, misleading promotions, and “no refund” receipts from vendors.</td><td>FCCPA 2018-grounded rights explanations and structured consumer complaint letters.</td></tr>
+          <tr><td><strong>8. Tenants &amp; Landlords</strong></td><td>Disputes over verbal vs. written quit notices, service charges, caution deposits, and tenancy terms.</td><td>Document Q&amp;A over actual lease PDFs, state-qualified guidance, and timeline logs.</td></tr>
+          <tr><td><strong>9. Road Users</strong></td><td>Uncertainty around traffic enforcement, vehicle documentation, and checkpoints (e.g., Lagos State law).</td><td>Quick, calm, jurisdiction-aware statutory checks clearly separating state vs. federal law.</td></tr>
+          <tr><td><strong>10. Rights Seekers</strong></td><td>Police stops, detention rights, privacy violations, or urgent abuse requiring calm factual orientation.</td><td>Safety-first high-risk triage plus readable Police Act 2020 &amp; Chapter IV references.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g3" style="margin-top:4px;">
+        <div class="card">
+          <div class="kicker">Everyday Trigger</div>
+          <h3 class="sub">“Do I even have a case?”</h3>
+          <p class="muted" style="font-size:8pt;">Before calling a lawyer, users want calm clarity on which law applies and whether a claim or obligation is real — saving both user and counsel time.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">Document Trigger</div>
+          <h3 class="sub">“What am I signing?”</h3>
+          <p class="muted" style="font-size:8pt;">Dense leases, offer letters, and vendor contracts hide termination, indemnity, and renewal risks that non-lawyers rarely spot in raw PDF form.</p>
+        </div>
+        <div class="card">
+          <div class="kicker">Escalation Trigger</div>
+          <h3 class="sub">“How do I prepare?”</h3>
+          <p class="muted" style="font-size:8pt;">When a dispute truly requires counsel, arriving with structured notes, timelines, and linked documents reduces wasted consultation hours.</p>
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <p style="font-size:8.2pt;"><strong>Strategic Takeaway:</strong> LegalLens does not rely on replacing litigation budgets. Its highest-frequency demand sits upstream — in everyday information checks, contract review, and legal literacy across millions of digitally active citizens, students, and small businesses.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 6 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 7: PRODUCT & SOLUTION (A–C) ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>05 · Product &amp; Solution (Modules A–C)</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 04 · Platform Capabilities</div>
+        <h1 class="page-title">The LegalLens Solution (Part I)</h1>
+        <p class="lead">Core intelligence modules audited directly from <span class="mono">apps/web/</span> and <span class="mono">supabase/functions/</span>, distinguishing verified code from pending staging steps.</p>
+      </div>
+
+      <div class="card" style="border-left:3.5px solid var(--ink);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <h2 class="sec" style="margin:0;">A. AI Legal Assistant (<span class="mono" style="font-size:9pt;">/dashboard/ask</span> · <span class="mono" style="font-size:9pt;">ask</span> function)</h2>
+          <span class="pill pill-val">Implemented · Deploy Pending</span>
+        </div>
+        <p style="margin-bottom:6px;">A WhatsApp × ChatGPT conversational legal workspace built for fast everyday clarity while enforcing source-backed grounding and safety guardrails.</p>
+        <div class="g2">
+          <ul class="clean">
+            <li><strong>Grounded Hybrid RAG:</strong> Searches verified <span class="mono">pgvector</span> embeddings + Postgres full-text chunks simultaneously.</li>
+            <li><strong>5 Nigerian Languages:</strong> English, Nigerian Pidgin, Yoruba, Igbo, and Hausa (with English query translation + 1-shot citation repair).</li>
+            <li><strong>Human, Scenario-Rich Voice:</strong> Separates statutory provisions from realistic Nigerian patterns and concrete next steps.</li>
+          </ul>
+          <ul class="clean">
+            <li><strong>Intent Deciphering:</strong> Understands casual phrasing, slang, typos, and mid-thread language switches (e.g., “in yoruba”).</li>
+            <li><strong>Safety &amp; Voice UX:</strong> High-risk emergency triage, browser voice dictation &amp; TTS, optimistic send, bookmarks, rename/delete.</li>
+            <li><strong>Current Limitation:</strong> Updated multilingual/guard code awaits <span class="mono">supabase functions deploy ask</span> and live accuracy benchmark.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:3.5px solid var(--ink-600);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <h2 class="sec" style="margin:0;">B. Legal Research &amp; Statutory Retrieval (<span class="mono" style="font-size:9pt;">/search</span> · <span class="mono" style="font-size:9pt;">/constitution</span> · <span class="mono" style="font-size:9pt;">/cases</span>)</h2>
+          <span class="pill pill-val">Implemented · Staging-Pending</span>
+        </div>
+        <p style="margin-bottom:6px;">Structured discovery across verified Nigerian statutes with metadata filters for jurisdiction, document type, and authority level.</p>
+        <div class="g2">
+          <ul class="clean">
+            <li><strong>Primary Source Search:</strong> Keyword/lexical retrieval restricted strictly to <span class="mono">verified = true AND status = 'current'</span> versions.</li>
+            <li><strong>Constitution Browser:</strong> Chapter-level reading view for the 1999 Constitution (as altered), preventing TOC/schedule mixing.</li>
+          </ul>
+          <ul class="clean">
+            <li><strong>Case Law Index:</strong> Bounded query path plus outbound links to NigeriaLII (judgments are <em>not</em> yet locally ingested/verified).</li>
+            <li><strong>Optional Laws.Africa API v3:</strong> Server-side integration hook ready for public legislation lookup once token is supplied.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" style="border-left:3.5px solid var(--brass);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <h2 class="sec" style="margin:0;">C. Legal Document Intelligence (<span class="mono" style="font-size:9pt;">/dashboard/documents</span>)</h2>
+          <span class="pill pill-part">Partial · GPU OCR Pending</span>
+        </div>
+        <p style="margin-bottom:6px;">Private, owner-isolated document workspace where users upload their own files and ask questions anchored strictly to page/section passages — never mixed with public statutes.</p>
+        <div class="g2">
+          <ul class="clean">
+            <li><strong>Supported Formats:</strong> PDF, DOCX, UTF-8 TXT, PNG, and JPEG (15 MiB max per file, 20-document account quota).</li>
+            <li><strong>6 Analysis Modes (<span class="mono">analyze-document</span>):</strong> Summary, contract review, clauses, risks, missing clauses, and two-document comparison.</li>
+            <li><strong>Hardened Parsing:</strong> Streaming DOCX decompression-bomb protection, PNG/JPEG dimension checks, and 45s PDF timeout.</li>
+          </ul>
+          <ul class="clean">
+            <li><strong>Private Document Q&amp;A (<span class="mono">ask-user-document</span>):</strong> Vector retrieval via owner-enforcing RPC returning exact page/section citations.</li>
+            <li><strong>Scanned PDF OCR Adapter:</strong> Python PyMuPDF gateway handles up to 10 low-text pages via authenticated HTTPS.</li>
+            <li><strong>Current Limitation:</strong> Live GPU inference host (<span class="mono">UNLIMITED_OCR_GATEWAY_URL</span>) must be provisioned separately.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-tint">
+        <div class="kicker">Key Architectural Separation</div>
+        <p style="font-size:8.2pt;">LegalLens keeps <strong>authoritative Nigerian legislation</strong> and <strong>private user-uploaded documents</strong> in separate PostgreSQL table families (<span class="mono">document_chunks</span> vs. <span class="mono">user_document_chunks</span>). Private user contracts never enter the public corpus and are never retrievable by other users.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 7 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 8: PRODUCT & SOLUTION (D–F) ======================== -->
+  <section class="page grain tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>06 · Product &amp; Solution (Modules D–F)</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 04 (Continued) · Workflows, Corpus &amp; Workspace Map</div>
+        <h1 class="page-title">The LegalLens Solution (Part II)</h1>
+        <p class="lead">Actionable rights modules, drafting/matter workflows, administrative verification, and the full 15-route authenticated workspace.</p>
+      </div>
+
+      <div class="g3">
+        <div class="card">
+          <span class="pill pill-val" style="margin-bottom:5px;">Implemented</span>
+          <h3 class="sub">D. Rights &amp; Compliance</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:5px;">Structured guidance for everyday situations without needing legal jargon.</p>
+          <ul class="clean">
+            <li><strong>Rights Centre</strong> (<span class="mono">/rights</span>): curated guides on common encounters.</li>
+            <li><strong>NDPA 2023 Tool</strong> (<span class="mono">/compliance</span>): deterministic readiness score + starter checklist.</li>
+            <li><strong>Lawyer Directory</strong> (<span class="mono">/lawyers</span>): official NBA verifier links &amp; referral template (zero fake onboarded lawyers claimed).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill pill-val" style="margin-bottom:5px;">Implemented</span>
+          <h3 class="sub">E. Scenarios, Drafts &amp; Agents</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:5px;">Practical tooling that turns understanding into organised preparation.</p>
+          <ul class="clean">
+            <li><strong>Draft Generator</strong> (<span class="mono">/drafting</span>): 16 plain-language correspondence &amp; agreement templates with placeholder safeguards.</li>
+            <li><strong>Matters &amp; Intake</strong> (<span class="mono">/matters</span>, <span class="mono">/intake</span>): tasks, notes, timelines, linked docs, lawyer briefs.</li>
+            <li><strong>10 AI Agents</strong> (<span class="mono">/agents</span>): scoped workflows including citation check &amp; case chronology.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill pill-val" style="margin-bottom:5px;">Implemented</span>
+          <h3 class="sub">F. Verified Knowledge Base</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:5px;">Human-in-the-loop governance over every citable legal source.</p>
+          <ul class="clean">
+            <li><strong>Admin Review</strong> (<span class="mono">/admin</span>): inspect, approve, or reject ingested versions with reviewer notes.</li>
+            <li><strong>Audit Triggers:</strong> immutable tracking of <span class="mono">verified_by</span>, <span class="mono">reviewed_at</span>, checksums, and status.</li>
+            <li><strong>RLS Barrier:</strong> ordinary users cannot read unverified, superseded, or rejected rows.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:6px;">Complete Authenticated Workspace Route Map (<span class="mono" style="font-size:8.6pt;">apps/web/app/dashboard/</span>)</h2>
+        <table class="compact">
+          <thead><tr><th style="width:24%;">Group</th><th style="width:28%;">Route</th><th style="width:32%;">Core Capability</th><th style="width:16%;">Status</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="5"><strong>Research &amp; AI</strong></td><td class="mono">/dashboard</td><td>Workspace overview &amp; quick prompts</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/ask</td><td>WhatsApp × ChatGPT grounded AI assistant</td><td><span class="pill pill-val">Deploy Pending</span></td></tr>
+            <tr><td class="mono">/dashboard/agents</td><td>10 task-specific legal research/review agents</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/search · /cases</td><td>Verified statute search &amp; case-law hub</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/constitution</td><td>1999 Constitution chapter reader</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td rowspan="4"><strong>Documents &amp; Matters</strong></td><td class="mono">/dashboard/documents</td><td>Private upload, 6 analyses, doc Q&amp;A</td><td><span class="pill pill-part">OCR Pending</span></td></tr>
+            <tr><td class="mono">/dashboard/drafting</td><td>16 plain-language draft templates</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/intake</td><td>Structured lawyer-brief builder</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/matters</td><td>Tasks, notes, timelines &amp; doc links</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td rowspan="5"><strong>Rights &amp; Account</strong></td><td class="mono">/dashboard/rights</td><td>Curated rights-education guides</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/compliance</td><td>NDPA 2023 readiness &amp; obligations tracker</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/lawyers</td><td>NBA verifier links &amp; directory framework</td><td><span class="pill pill-part">No Live Pros</span></td></tr>
+            <tr><td class="mono">/dashboard/notifications</td><td>User inbox &amp; alert preferences</td><td><span class="pill pill-val">Built</span></td></tr>
+            <tr><td class="mono">/dashboard/admin · /settings</td><td>Corpus review · MFA, consent, DSAR, delete</td><td><span class="pill pill-val">Built</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="g2">
+        <div class="card-paper">
+          <div class="kicker">Visual Design Inheritance</div>
+          <p style="font-size:8pt;">No live browser screenshots were captured for this edition because the local dev server was offline during generation; <strong>no mockups are presented as live UI</strong>. Approved staging screenshots of <span class="mono">/</span>, <span class="mono">/dashboard/ask</span>, and <span class="mono">/dashboard/documents</span> are scheduled for v2 (see <span class="mono">UNRESOLVED_FOUNDER_ITEMS.md</span>).</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">Public &amp; Legal Routes</div>
+          <p style="font-size:8pt;">Live-probed static/SSR routes verified at build: <span class="mono">/</span> (landing &amp; citation specimen), <span class="mono">/privacy</span>, <span class="mono">/terms</span> (drafts pending counsel), <span class="mono">/auth/*</span> (noindex), <span class="mono">/robots.txt</span>, <span class="mono">/sitemap.xml</span>, <span class="mono">/api/health</span>, and custom error/404 boundaries.</p>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 8 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 9: ARCHITECTURE (SYSTEM) ======================== -->
+  <section class="page tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>07 · Technology &amp; System Architecture</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 05 · Technical Foundation</div>
+        <h1 class="page-title">System Architecture</h1>
+        <p class="lead">A Supabase-native, serverless architecture designed for strict data isolation, low operational overhead, and jurisdictional extensibility.</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/diagram-system-architecture.svg" alt="LegalLens 4-layer system architecture diagram" style="max-height:80mm; width:auto; margin:0 auto;" />
+        <div class="fig-cap">Figure 1: Verified LegalLens 4-layer runtime architecture. Retired FastAPI backend removed; all active runtime logic executes in Supabase Edge Functions and Next.js 16.</div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Why This Stack Works for Investors</h2>
+          <ul class="clean">
+            <li><strong>Low Fixed Burn:</strong> Serverless Next.js + Supabase + Edge Functions avoid idle Kubernetes clusters during early validation.</li>
+            <li><strong>Database-Enforced Trust:</strong> PostgreSQL Row Level Security (RLS) enforces tenant isolation and verified-corpus rules even if an application bug occurs.</li>
+            <li><strong>Provider Independence:</strong> OpenRouter abstracts model selection with ZDR locking, preventing lock-in to any single LLM vendor.</li>
+            <li><strong>Jurisdiction Extensible:</strong> <span class="mono">jurisdiction</span>, <span class="mono">country</span>, and version tables support adding Ghanaian, Kenyan, or UK corpora without schema rewrites.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="sec">Verified Technology Inventory</h2>
+          <table class="compact">
+            <thead><tr><th style="width:36%;">Layer</th><th style="width:64%;">Actual Verified Technology</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Frontend</strong></td><td>Next.js 16.4.6 (App Router, Turbopack), React, TypeScript, Tailwind CSS</td></tr>
+              <tr><td><strong>Auth &amp; Session</strong></td><td>Supabase Auth SSR (<span class="mono">@supabase/ssr</span>), Google OAuth, TOTP MFA UI</td></tr>
+              <tr><td><strong>Database</strong></td><td>Supabase PostgreSQL + <span class="mono">pgvector(1536)</span> + GIN full-text search</td></tr>
+              <tr><td><strong>API / Compute</strong></td><td>9 Deno / TypeScript Edge Functions (JWT verified)</td></tr>
+              <tr><td><strong>OCR Gateway</strong></td><td>Python 3.12 + PyMuPDF (non-root Docker container)</td></tr>
+              <tr><td><strong>AI Providers</strong></td><td>OpenRouter ZDR (primary) · Groq/Gemini (Class A gated)</td></tr>
+              <tr><td><strong>CI / Quality</strong></td><td>GitHub Actions (web, Deno, Node, OCR, PG17 schema, secret scan)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <div class="kicker">Architectural Honesty — Retired &amp; Planned Components</div>
+        <p style="font-size:8pt;">An earlier Python FastAPI backend documented in historical planning files was <strong>retired and deleted</strong> to eliminate dual-runtime maintenance. Proposed future additions — such as automated CD pipelines, Redis-free external observability (Sentry/APM), live GPU hosting for Baidu Unlimited-OCR, and Paystack billing webhooks — are deliberately marked as future work rather than active infrastructure.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 9 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 10: RAG PIPELINE & SECURITY ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>08 · RAG Pipeline, Security &amp; Privacy</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 05 (Continued) · Grounding &amp; Data Protection</div>
+        <h1 class="page-title">Grounded AI Pipeline &amp; Security</h1>
+        <p class="lead">Defense-in-depth engineering designed to prevent hallucinations, protect Nigerian PII, and isolate every user’s private files.</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/diagram-rag-verification-pipeline.svg" alt="LegalLens verified-only RAG pipeline" />
+        <div class="fig-cap">Figure 2: End-to-end grounded generation and fail-closed verification flow for POST /functions/v1/ask.</div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">1. Citation &amp; Verification Safeguards</h2>
+          <ul class="clean">
+            <li><strong>Hybrid Retrieval:</strong> Reciprocal Rank Fusion merges <span class="mono">pgvector</span> semantic similarity with Postgres full-text ranking, boosting explicit section/chapter references.</li>
+            <li><strong>Strict Citation Allowlist:</strong> Every returned <span class="mono">[[cite:REF]]</span> tag must match an actual chunk ID retrieved in that exact turn; invented IDs are stripped.</li>
+            <li><strong>Statutory Context Verification:</strong> Deterministic checker flags unverified section/Cap references (e.g., repealed Cap P19) rather than endorsing bare numbers.</li>
+            <li><strong>Fail-Closed Fallback:</strong> If live synthesis lacks valid citations, users receive verbatim verified excerpts or an explicit refusal — never fabricated law.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="sec">2. Security &amp; NDPA 2023 Controls</h2>
+          <ul class="clean">
+            <li><strong>Pre-LLM PII Redaction:</strong> Linear-time parser masks Nigerian NIN, BVN, NUBAN accounts, phone numbers, personal emails, and Luhn-valid cards before external AI calls.</li>
+            <li><strong>Zero Data Retention (ZDR):</strong> All OpenRouter payloads lock <span class="mono">zdr: true</span> and <span class="mono">data_collection: 'deny'</span>. Private docs cannot fall back to unconfirmed Groq routes.</li>
+            <li><strong>Withdrawable Consent:</strong> Append-only versioned consent (<span class="mono">2026-11-v1</span>) gates AI Q&amp;A, private docs, and drafting independently.</li>
+            <li><strong>Erasure &amp; Portability:</strong> Self-service JSON data export (DSAR) and <span class="mono">delete-account</span> Edge Function purging Storage objects before deleting <span class="mono">auth.users</span>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <table>
+        <thead><tr><th style="width:27%;">Security Domain</th><th style="width:45%;">Implemented Control</th><th style="width:28%;">Pre-Launch Action</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Transport &amp; Headers</strong></td><td>HSTS (2 yr + includeSubDomains), strict prod CSP (no <span class="mono">unsafe-eval</span>), <span class="mono">DENY</span> framing, <span class="mono">nosniff</span>, <span class="mono">private, no-store</span> on app/auth</td><td>Verify on live Vercel prod domain</td></tr>
+          <tr><td><strong>Access Control &amp; RLS</strong></td><td>31+ RLS tables, <span class="mono">app_metadata.role</span> admin check, <span class="mono">service_role</span>-only rate/usage RPCs, exact-origin CORS</td><td>Apply v3 SQL &amp; set <span class="mono">ALLOWED_ORIGINS</span></td></tr>
+          <tr><td><strong>Abuse &amp; Cost Controls</strong></td><td>Atomic Postgres rate limits, daily per-user token budgets (<span class="mono">bigint</span>, fail-closed), 6-slice injection guard</td><td>Set hard OpenRouter spend cap</td></tr>
+          <tr><td><strong>Document Security</strong></td><td>Signed upload tokens, streaming DOCX zip-bomb counter, magic-byte &amp; 30M pixel checks, 45s PDF cap</td><td>Test 2-account isolation in staging</td></tr>
+          <tr><td><strong>Secrets &amp; Supply Chain</strong></td><td>Zero keys in <span class="mono">NEXT_PUBLIC_*</span>; GitHub Actions Gitleaks + audit jobs</td><td>Rotate any prior keys; pin SHAs</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 10 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 11: VALUE PROPOSITION ======================== -->
+  <section class="page tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>09 · Value Proposition &amp; Competitive Advantage</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 06 · Stakeholder Value</div>
+        <h1 class="page-title">Value Proposition &amp; Differentiation</h1>
+        <p class="lead">Delivering distinct, realistic utility to four stakeholder groups while clearly preserving the role of qualified legal counsel.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <div class="kicker">For Individuals &amp; Citizens</div>
+          <h3 class="sub">Clarity Before Conflict</h3>
+          <ul class="clean">
+            <li>Understand everyday rights and duties without dense legalese.</li>
+            <li>Ask in English, Pidgin, Yoruba, Igbo, or Hausa with voice support.</li>
+            <li>Review lease agreements, offer letters, and notices privately.</li>
+            <li>Arrive at a lawyer’s office with a clean, structured brief.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="kicker">For SMEs &amp; Businesses</div>
+          <h3 class="sub">Practical Risk Awareness</h3>
+          <ul class="clean">
+            <li>Discover applicable Nigerian statutes faster (Labour Act, FCCPA).</li>
+            <li>Spot missing or risky clauses in routine vendor/client contracts.</li>
+            <li>Run structured NDPA 2023 readiness self-assessments.</li>
+            <li>Generate plain-language first drafts with clear placeholders.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="kicker">For Educational Institutions</div>
+          <h3 class="sub">Accessible Legal Literacy</h3>
+          <ul class="clean">
+            <li>Support law clinics, civic literacy programs, and student projects.</li>
+            <li>Demonstrate citation-grounded research instead of raw AI output.</li>
+            <li>Keep statutory text clearly separated from explanatory notes.</li>
+            <li><em>Planned:</em> institutional licensing and cohort analytics.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="kicker">For Legal Professionals</div>
+          <h3 class="sub">Preliminary Research Acceleration</h3>
+          <ul class="clean">
+            <li>Fast statutory retrieval and side-by-side contract comparison.</li>
+            <li>Structured issue analysis &amp; deterministic citation-check agent.</li>
+            <li>Better-prepared clients arriving via LegalLens intake briefs.</li>
+            <li>Never replaces legal judgment, advocacy, or representation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:6px;">Current vs. Future Competitive Advantages</h2>
+        <table class="compact">
+          <thead><tr><th style="width:28%;">Advantage Pillar</th><th style="width:18%;">Maturity</th><th style="width:54%;">Evidence Basis</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Verified-Only Grounding</strong></td><td><span class="pill pill-ok">Built</span></td><td>Dual-layer DB RLS + RPC filtering + citation ID allowlist + honest refusal path.</td></tr>
+            <tr><td><strong>Nigeria-First Focus</strong></td><td><span class="pill pill-ok">Built</span></td><td>Jurisdiction tagging separates federal Acts from state laws (e.g., Lagos Road Traffic Law).</td></tr>
+            <tr><td><strong>5-Language Inclusion</strong></td><td><span class="pill pill-val">Deploy Pending</span></td><td>English, Pidgin, Yoruba, Igbo, Hausa query translation &amp; citation repair implemented in code.</td></tr>
+            <tr><td><strong>Integrated Doc Intelligence</strong></td><td><span class="pill pill-part">OCR Pending</span></td><td>Private PDF/DOCX/image Q&amp;A + 6 analysis modes built; live GPU OCR host pending.</td></tr>
+            <tr><td><strong>Privacy-First NDPA Posture</strong></td><td><span class="pill pill-ok">Built</span></td><td>Pre-LLM PII redaction, OpenRouter ZDR lock, withdrawable consent, account deletion func.</td></tr>
+            <tr><td><strong>Case-Law &amp; State Expansion</strong></td><td><span class="pill pill-plan">Planned</span></td><td>Adding curated Supreme/Appellate judgments and more Nigerian state laws in Phase 2–4.</td></tr>
+            <tr><td><strong>Pan-African Portability</strong></td><td><span class="pill pill-plan">Planned</span></td><td>Extensible schema ready for Ghana, Kenya, etc. — requires fresh local corpus &amp; counsel per market.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-ink">
+        <div class="kicker">Strategic Defensibility Thesis</div>
+        <p style="font-size:8.4pt;">Commoditised LLM wrappers are easy to copy. Long-term defensibility in African LegalTech comes from <strong>curated, human-verified, version-tracked statutory corpora</strong>, <strong>trust-preserving citation UX</strong>, <strong>multilingual local-context accuracy</strong>, and <strong>institutional distribution</strong> (universities, SME ecosystems, and bar partnerships) built patiently over time.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 11 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 12: MARKET OPPORTUNITY (NIGERIA) ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>10 · Market Opportunity — Nigeria</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 07 · Primary Market</div>
+        <h1 class="page-title">Nigeria Market Opportunity</h1>
+        <p class="lead">Africa’s largest population and mobile-first economy presents strong digital tailwinds — paired with clear commercial segmentation.</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/chart-nigeria-market-tam-sam-som.svg" alt="Nigeria TAM SAM SOM illustrative sizing and verified macro drivers" />
+        <div class="fig-cap">Figure 3: Illustrative Nigeria TAM / SAM / SOM alongside verified institutional baselines (UN/World Bank, NCC Dec 2025, SMEDAN/NBS 2021, Supreme Court Roll).</div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Macro &amp; Digital Adoption Tailwinds</h2>
+          <ul class="clean">
+            <li><strong>Connectivity Milestone:</strong> NCC reported <strong>148.17M active internet subscriptions</strong> at Dec 2025 (up from 139.28M in 2024), crossing <strong>51.97% broadband penetration</strong> — mobile phones serve as the primary gateway.</li>
+            <li><strong>Youthful Demographics:</strong> With a median age under 19 and ~70% of Nigerians under 30 (UN/World Bank est.), mobile-first digital learning and self-service tools match user habits.</li>
+            <li><strong>Regulatory Catalyst:</strong> The <strong>Nigeria Data Protection Act (NDPA) 2023</strong> and active NDPC enforcement elevate awareness of privacy compliance across SMEs and tech companies.</li>
+            <li><strong>LegalTech Precedent:</strong> Established demand for digital legal tools (LawPavilion, Legalpedia, Judy Legal) demonstrates proven willingness to pay among professionals and law students.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="sec">Most Promising Customer Segments</h2>
+          <table>
+            <thead><tr><th>Segment</th><th>Indicative Size</th><th>Commercial Fit</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Formal SMEs &amp; Startups</strong></td><td>~1.2M+ small/medium (est. subset of 39.65M MSMEs)</td><td><span class="pill pill-ok">High</span></td></tr>
+              <tr><td><strong>Lawyers &amp; Law Firms</strong></td><td>210k+ cumulative roll (active BPF lower)</td><td><span class="pill pill-ok">High</span></td></tr>
+              <tr><td><strong>Law &amp; Uni Students</strong></td><td>Large annual Law School + uni cohorts</td><td><span class="pill pill-val">Volume</span></td></tr>
+              <tr><td><strong>Professionals / Tenants</strong></td><td>Urban salaried &amp; digitally active adults</td><td><span class="pill pill-val">Medium</span></td></tr>
+              <tr><td><strong>NGOs / Legal Aid / Hubs</strong></td><td>Targeted institutional licence cohorts</td><td><span class="pill pill-part">Partner</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card-paper">
+        <div class="kicker">Sizing Assumptions &amp; Methodology (Honest Disclosure)</div>
+        <p style="font-size:7.9pt; line-height:1.45;"><strong>TAM (~USD 85M–160M/yr illustrative):</strong> Combines estimated digital legal research spend, SME compliance/contract self-service, and consumer legal-info subscriptions across Nigeria’s connected base. <strong>SAM (~USD 18M–42M/yr illustrative):</strong> Narrowed to digitally reachable formal SMEs, active legal practitioners, university/law students, and urban professionals. <strong>SOM (~USD 0.4M–1.5M/yr, 3–5 yr target):</strong> Requires converting ~0.5%–1.5% of reachable SMEs/individuals or ~1%–3% of the active Bar at proposed blended pricing. <em>All TAM/SAM/SOM figures are analytical estimates, not booked forecasts.</em></p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 12 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 13: AFRICA & INTERNATIONAL ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>10 · Market Opportunity — Africa &amp; Global</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 07 (Continued) · Regional &amp; Global Context</div>
+        <h1 class="page-title">Africa &amp; International Expansion</h1>
+        <p class="lead">Global LegalTech growth validates the category, while African common-law neighbours represent disciplined, medium-term expansion options.</p>
+      </div>
+
+      <div class="g3">
+        <div class="kpi"><div class="num">USD 28.7B</div><div class="lbl">Global LegalTech (2025)</div><div class="src">Grand View Research</div></div>
+        <div class="kpi"><div class="num">12.2%</div><div class="lbl">LegalTech CAGR (2026–33)</div><div class="src">Projected USD 69.7B by 2033</div></div>
+        <div class="kpi"><div class="num">17.3%</div><div class="lbl">Legal AI CAGR (to 2030)</div><div class="src">$1.4B (2024) → $3.9B (2030)</div></div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:6px;">Priority African Expansion Candidates (Phase 4 · <span class="pill pill-plan">Planned</span>)</h2>
+        <table>
+          <thead>
+            <tr><th style="width:14%;">Market</th><th style="width:20%;">Legal System</th><th style="width:18%;">Bar / Scale</th><th style="width:24%;">Feasibility &amp; Synergy</th><th style="width:24%;">Localisation Required</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Ghana</strong></td><td>English common law + customary</td><td>~11k–12k called; ~8k active (GBA/GLC est.)</td><td>High: closest ECOWAS neighbour, English drafting, similar commercial statutes.</td><td>Full Ghanaian corpus, local Bar review, Data Protection Act alignment.</td></tr>
+            <tr><td><strong>Kenya</strong></td><td>Mixed common law, statutory, customary</td><td>23,000–27,000+ advocates (LSK)</td><td>High: strong tech ecosystem, English official legal language, active SME base.</td><td>Kenyan Acts, case law, Data Protection Act 2019, Swahili consideration.</td></tr>
+            <tr><td><strong>South Africa</strong></td><td>Hybrid Roman-Dutch + English common</td><td>80k+ LPC profiles; ~22k attorneys</td><td>Medium: mature legal market with deeper incumbent competition &amp; POPIA rules.</td><td>Distinct Roman-Dutch doctrine, POPIA compliance, Afrikaans/local nuances.</td></tr>
+            <tr><td><strong>Rwanda</strong></td><td>Civil heritage integrating common law</td><td>1,500–1,800+ advocates (RBA)</td><td>Medium: pro-digital government, growing EAC/Commonwealth legal alignment.</td><td>Bilingual/trilingual corpus (EN/FR/RW), distinct civil-code structure.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">International Opportunities (Long-Term)</h2>
+          <p><strong>United Kingdom &amp; Common-Law Markets:</strong> Longer term, LegalLens’s core technology — grounded hybrid RAG, private document intelligence, and plain-language explanation — could serve niche legal-literacy, student, or cross-border diaspora communities in the UK and Commonwealth jurisdictions.</p>
+          <p style="margin-top:5px;">However, incumbent density (Westlaw, Lexis+ AI, Harvey) makes broad head-on entry capital-intensive. Winning globally would require focused vertical positioning (e.g., UK–Nigeria cross-border trade/compliance or diaspora legal navigation).</p>
+        </div>
+        <div class="card-seal-left">
+          <div class="kicker" style="color:#8C3B2E;">No Copy-Paste Rule for Expansion</div>
+          <p style="font-size:8.2pt; margin-bottom:5px;"><strong>Nigerian legal content cannot be reused directly in other countries.</strong> Even within common-law jurisdictions, statutes, court hierarchies, limitation periods, privacy laws, and amendment histories differ substantially.</p>
+          <p style="font-size:8.2pt;">Every new market requires: (1) official primary source licensing/ingestion, (2) local qualified legal review, (3) jurisdiction-specific data-protection compliance, and (4) local language and currency validation.</p>
+        </div>
+      </div>
+
+      <div class="card-tint">
+        <div class="kicker">Open-Source Data Ecosystem Synergy</div>
+        <p style="font-size:8.1pt;">Organisations like <strong>Laws.Africa</strong> and <strong>AfricanLII</strong> provide open, machine-readable public legislation across multiple African countries. LegalLens’s architecture already includes a server-side Laws.Africa Content API v3 adapter (currently optional, PII-redacted) — creating a potential future pathway for compliant, attributed multi-country statutory ingestion subject to licensing terms and local legal verification.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 13 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 14: BUSINESS MODEL ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>10B · Business Model &amp; Revenue Opportunities</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 08 · Commercial Model (Proposed)</div>
+        <h1 class="page-title">Business Model &amp; Monetisation</h1>
+        <p class="lead">A hybrid B2C + B2B + institutional subscription model designed around recurring utility and strict AI unit-cost discipline.</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/diagram-business-model-tiers.svg" alt="Proposed 5-tier monetisation architecture" />
+        <div class="fig-cap">Figure 4: Proposed 5-tier pricing architecture. All figures are indicative NGN monthly equivalents subject to willingness-to-pay research and FX review — NO live billing gateway is currently integrated.</div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">9 Potential Revenue Streams</h2>
+          <ol style="padding-left:16px; font-size:8.1pt; line-height:1.5; color:var(--ink);">
+            <li><strong>Freemium Access</strong> — trust-building funnel with hard daily token caps.</li>
+            <li><strong>Individual Subscriptions</strong> — higher quotas, 5 languages, doc Q&amp;A.</li>
+            <li><strong>Professional / Researcher Plans</strong> — deep issue analysis, 10 agents, exports.</li>
+            <li><strong>SME / Business Plans</strong> — multi-seat vault, NDPA kit, contract review.</li>
+            <li><strong>Institutional Licensing</strong> — annual campus, NGO, &amp; agency seats.</li>
+            <li><strong>University Partnerships</strong> — law-faculty &amp; clinic cohorts.</li>
+            <li><strong>Document Intelligence Add-Ons</strong> — high-volume OCR &amp; batch review.</li>
+            <li><strong>Enterprise API Access</strong> (future) — grounded citation lookup endpoints.</li>
+            <li><strong>Specialised Research Modules</strong> — sector compliance packs (fintech, HR, real estate).</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2 class="sec">Unit Economics &amp; Cost Controls Built In</h2>
+          <p style="margin-bottom:5px;">AI SaaS margins depend on controlling token, embedding, and OCR spend per user. LegalLens already embeds cost-governance primitives directly in the backend:</p>
+          <ul class="clean">
+            <li><strong>Per-User Daily Token Caps:</strong> <span class="mono">check_ai_token_budget()</span> enforces server-side <span class="mono">bigint</span> quotas.</li>
+            <li><strong>Usage Telemetry:</strong> <span class="mono">ai_usage_events</span> tracks provider, model, prompt/completion tokens, latency, and estimated USD cost per feature.</li>
+            <li><strong>Model Tiering:</strong> Cheap/fast models handle guard checks &amp; query rewrites; stronger models serve complex legal questions.</li>
+            <li><strong>Quota Bounds:</strong> 20-document cap and 10-page OCR limit protect against runaway processing bills.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="g3">
+        <div class="card-paper">
+          <div class="kicker">Acquisition Strategy</div>
+          <p style="font-size:8pt;">SEO-indexed legal guides, free Rights Centre &amp; Constitution tools, WhatsApp-friendly sharing, university law clinics, and SME hub workshops.</p>
+        </div>
+        <div class="card-paper">
+          <div class="kicker">Retention Drivers</div>
+          <p style="font-size:8pt;">Persistent chat history, private document vaults, ongoing matter/task tracking, NDPA compliance checklists, and multi-language usability.</p>
+        </div>
+        <div class="card-paper">
+          <div class="kicker">Scalability &amp; Payments</div>
+          <p style="font-size:8pt;">Planned Phase 3 billing via <strong>Paystack</strong> with signed webhook verification, idempotency, and server-side entitlement checks (currently <em>not implemented</em>).</p>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 14 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 15: COMPETITIVE LANDSCAPE ======================== -->
+  <section class="page tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>11 · Competitive Landscape</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 09 · Market Benchmarks</div>
+        <h1 class="page-title">Competitive Landscape</h1>
+        <p class="lead">Honest comparison against Nigerian incumbents, open-access repositories, and global enterprise legal AI leaders — without claiming to be “first” or “only.”</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/chart-competitive-positioning.svg" alt="Competitive positioning quadrant map" style="max-height:60mm; width:auto; margin:0 auto;" />
+        <div class="fig-cap">Figure 5: Illustrative positioning across accessibility (public/SME vs. pro/enterprise) and workflow depth (static search vs. integrated AI + doc review).</div>
+      </div>
+
+      <table class="compact">
+        <thead>
+          <tr><th style="width:16%;">Platform</th><th style="width:15%;">Target Market</th><th style="width:13%;">Jurisdiction</th><th style="width:16%;">Pricing (Verified)</th><th style="width:18%;">AI &amp; Doc Analysis</th><th style="width:22%;">Differentiation / Gap</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>LawPavilion</strong><br/><span class="muted">Direct</span></td><td>Lawyers, firms, students</td><td>Nigeria</td><td>PrimSol: ₦40k–₦110k/yr (NBA BPF: ₦35k/yr); Case Mgr ₦60k/yr</td><td>Analytics, electronic law reports, Case Mgr</td><td>Market leader in deep case law; primarily practitioner-centric &amp; higher annual cost.</td></tr>
+          <tr><td><strong>Legalpedia</strong><br/><span class="muted">Direct</span></td><td>Lawyers, firms, academia</td><td>Nigeria</td><td>Custom / modular tiered subscriptions</td><td>AI Counsel + law reports &amp; statutes</td><td>Strong Nigerian jurisprudence library; aimed mainly at trained legal users.</td></tr>
+          <tr><td><strong>Judy Legal</strong><br/><span class="muted">Direct</span></td><td>Lawyers, firms, students</td><td>Pan-African (NG, GH, KE+)</td><td>~USD $20–$50/mo (DB+); LAWSAN partner</td><td>BriefBot AI + multi-country index</td><td>Strong pan-African breadth &amp; student reach; USD-linked pricing may stretch everyday users.</td></tr>
+          <tr><td><strong>NigeriaLII / Laws.Africa</strong><br/><span class="muted">Indirect / Open</span></td><td>Public, courts, researchers</td><td>Nigeria / Africa</td><td>Free / Open Access</td><td>Keyword browse; no guided AI Q&amp;A</td><td>Vital public primary texts; raw statutory reading without plain-language guidance.</td></tr>
+          <tr><td><strong>CoCounsel / Lexis+ / Harvey</strong><br/><span class="muted">Global Ref.</span></td><td>Large firms, corporate legal</td><td>US, UK, global</td><td>Enterprise per-seat / high minimums</td><td>RAG over Westlaw/Lexis, multi-agent CLM</td><td>Category benchmarks for accuracy &amp; UX; not localised for Nigerian law or local pricing.</td></tr>
+          <tr><td><strong>LegalLens AI</strong><br/><span class="muted">Emerging</span></td><td>Citizens, SMEs, students, pros</td><td>Nigeria (initial)</td><td>Proposed ₦0 / ₦3.5k–₦85k/mo (not live)</td><td>Grounded RAG, 5 langs, 6 doc modes, 10 agents</td><td>Bridges public accessibility &amp; verified citations; <em>smaller corpus today</em> vs. incumbents.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g2">
+        <div class="card-tint">
+          <h3 class="sub">Where LegalLens Must Win</h3>
+          <ul class="clean">
+            <li>Plain-language explanations grounded in verified passages.</li>
+            <li>Accessible Nigerian-currency pricing &amp; low-friction onboarding.</li>
+            <li>Everyday usability in English, Pidgin, Yoruba, Igbo, and Hausa.</li>
+            <li>Fast private document Q&amp;A integrated into the same workspace.</li>
+          </ul>
+        </div>
+        <div class="card-paper">
+          <h3 class="sub">Honest Incumbent Advantages to Respect</h3>
+          <ul class="clean">
+            <li>LawPavilion &amp; Legalpedia hold decades of digitised Supreme/Appellate reports.</li>
+            <li>Judy Legal already operates across multiple African jurisdictions with LAWSAN reach.</li>
+            <li>LegalLens will <strong>not</strong> out-publish incumbents overnight — it wins through accessibility, trust UX, and progressive corpus depth.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 15 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 16: CURRENT STATUS ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>12 · Current Status: What We Have On Ground</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 10 · Audited Repository Reality (Dec 2026)</div>
+        <h1 class="page-title">What Is Built &amp; Verified Today</h1>
+        <p class="lead">Transparent breakdown of existing infrastructure, code, local corpus files, verification runs, and outstanding pre-launch items.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">A &amp; B. Infrastructure &amp; Product Code</h2>
+          <ul class="clean">
+            <li><strong>Web App:</strong> Next.js 16.4.6 (<span class="mono">apps/web</span>), 30 compiled routes (15 dashboard workspaces, auth, <span class="mono">/privacy</span>, <span class="mono">/terms</span>, <span class="mono">/api/health</span>). <span class="pill pill-ok">Verified Build</span></li>
+            <li><strong>Edge Backend:</strong> 9 Deno Edge Functions + shared PII, CORS, consent, rate-limit &amp; AI routing libraries. <span class="pill pill-val">Deploy Pending</span></li>
+            <li><strong>Database Schema:</strong> 11 root SQL migrations + v3 rollback + CI <span class="mono">pg17</span> workflow. <span class="pill pill-val">CI/Staging Pending</span></li>
+            <li><strong>OCR Service:</strong> Python 3.12 PyMuPDF non-root Docker gateway. <span class="pill pill-ok">12/12 Tests</span></li>
+            <li><strong>Quality Gates:</strong> 89/89 Node tests, 50/50 offline AI eval, <span class="mono">tsc</span> &amp; <span class="mono">eslint</span> 0 errors / 0 warnings.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="sec">C. Local Legal Corpus Files (<span class="mono" style="font-size:8.4pt;">legal corpus/</span>)</h2>
+          <p class="muted" style="font-size:7.6pt; margin-bottom:4px;">9 local PDF files present (raw PDFs excluded from git via <span class="mono">.gitignore</span>):</p>
+          <ul class="clean" style="font-size:7.7pt;">
+            <li>Constitution of the Federal Republic of Nigeria 1999 (Updated) — 8.2 MB</li>
+            <li>Police Act 2020 — 7.7 MB (+ PLAC copy, 2.6 MB; metadata entry added)</li>
+            <li>Federal Competition &amp; Consumer Protection Act 2018 — 7.5 MB</li>
+            <li>Labour Act — 2.2 MB · Lagos State Road Traffic Law — 579 KB</li>
+            <li>DCRMA Compendium 2022 · RC Compendium 2024</li>
+            <li>Roles, Rights &amp; Responsibilities Under New Police Act — 1.6 MB</li>
+          </ul>
+          <p style="font-size:7.2pt; color:#8C3B2E; margin-top:4px;"><strong>Note:</strong> Live hosted DB verification status (<span class="mono">verified = true</span> row counts) must be confirmed in Supabase SQL Editor prior to investor demos.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:5px;">Audit &amp; Remediation Progress (<span class="mono" style="font-size:8.3pt;">docs/testing/MASTER_FINDINGS_REGISTER.md</span>)</h2>
+        <div class="g4" style="margin-bottom:6px;">
+          <div class="kpi"><div class="num">53</div><div class="lbl">Total Audit Findings</div><div class="src">3 CRIT · 19 HIGH · 21 MED · 10 LOW</div></div>
+          <div class="kpi"><div class="num">15</div><div class="lbl">Verified Locally</div><div class="src">Unit tests, PoCs, next start</div></div>
+          <div class="kpi"><div class="num">32</div><div class="lbl">Fixed in Code/SQL</div><div class="src">Awaiting CI/staging run</div></div>
+          <div class="kpi"><div class="num">4 + 2</div><div class="lbl">Open / Deferred</div><div class="src">External ops &amp; pkg cleanup</div></div>
+        </div>
+        <p style="font-size:8pt; color:var(--ink-400);"><strong>Key verified fixes:</strong> Private document PII redaction bypass (<span class="mono">LL-CRIT-02</span>), fail-closed CORS (<span class="mono">LL-HIGH-10</span>), JSON <span class="mono">null/[]</span> 400 validation (<span class="mono">LL-MED-06</span>), 6-slice injection guard (<span class="mono">LL-HIGH-08</span>), stricter statutory citation checking (<span class="mono">LL-MED-04</span>), voice dictation Permissions-Policy &amp; strict CSP (<span class="mono">LL-HIGH-15</span>), <span class="mono">/privacy</span>, <span class="mono">/terms</span>, <span class="mono">/robots.txt</span>, <span class="mono">/sitemap.xml</span>, <span class="mono">/api/health</span>, and WCAG 2.2 AA structural fixes.</p>
+      </div>
+
+      <div class="g3">
+        <div class="card-paper">
+          <div class="kicker">D &amp; E. Outstanding Pre-Launch</div>
+          <ul class="clean" style="font-size:7.6pt;">
+            <li>Rotate keys &amp; set OpenRouter spend cap.</li>
+            <li>Apply v3 SQL &amp; deploy all 9 Edge Functions.</li>
+            <li>Mirror Auth rules &amp; admin MFA in dashboard.</li>
+            <li>Counsel review of <span class="mono">/privacy</span> &amp; <span class="mono">/terms</span>.</li>
+            <li>Enable Sentry/APM, uptime &amp; PITR backups.</li>
+          </ul>
+        </div>
+        <div class="card-paper">
+          <div class="kicker">F. Next Milestones</div>
+          <ul class="clean" style="font-size:7.6pt;">
+            <li>Run 2-account live staging E2E &amp; load tests.</li>
+            <li>Ingest NDPA 2023, CAMA 2020 &amp; ACJA 2015.</li>
+            <li>Execute live LLM legal accuracy benchmark.</li>
+            <li>Launch closed pilot cohort &amp; collect UX metrics.</li>
+          </ul>
+        </div>
+        <div class="card-paper">
+          <div class="kicker">G. Commercial Traction</div>
+          <ul class="clean" style="font-size:7.6pt;">
+            <li><strong>Active users:</strong> Not disclosed / pre-launch.</li>
+            <li><strong>Paying customers:</strong> None (no live billing).</li>
+            <li><strong>Revenue:</strong> Pre-revenue.</li>
+            <li><strong>Partnerships:</strong> None claimed as signed.</li>
+            <li><strong>Certifications:</strong> None claimed.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 16 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 17: TEAM & ORG STRUCTURE ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>13 · Team &amp; Organisational Structure</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 11 · People &amp; Governance</div>
+        <h1 class="page-title">Team &amp; Organisational Structure</h1>
+        <p class="lead">Functional blueprint separating confirmed founder/ownership placeholders from future hires and essential Nigerian legal advisers. GitHub commit history is not treated as an employment roster.</p>
+      </div>
+
+      <div class="card-brass-left">
+        <p style="font-size:8.2pt;"><strong>Transparency Notice:</strong> No formal team roster, employee contracts, or named external advisory board are stored in the LegalLens repository. The table below serves as the structured organisational template to be completed with verified individuals prior to formal investor due diligence.</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:26%;">Organisational Function</th><th style="width:21%;">Current Classification</th><th style="width:26%;">Name / Status</th><th style="width:27%;">Primary Accountability</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Founder / Chief Executive Officer</strong></td><td><span class="pill pill-val">Current · Confirm</span></td><td><em>[Insert Founder Name]</em></td><td>Vision, strategy, fundraising, partnerships, governance.</td></tr>
+          <tr><td><strong>Product &amp; Technology Lead</strong></td><td><span class="pill pill-part">Active / Proposed</span></td><td><em>[Confirm Role Allocation]</em></td><td>Product roadmap, architecture, UX coherence, quality gates.</td></tr>
+          <tr><td><strong>Software Engineering</strong></td><td><span class="pill pill-plan">Proposed Hire</span></td><td><em>[To Recruit / Contractor]</em></td><td>Next.js frontend, Supabase Edge Functions, CI/CD, mobile web.</td></tr>
+          <tr><td><strong>AI &amp; Machine Learning</strong></td><td><span class="pill pill-plan">Proposed Hire</span></td><td><em>[To Recruit / Advisor]</em></td><td>Hybrid RAG tuning, multilingual evals, citation accuracy, OCR.</td></tr>
+          <tr><td><strong>Legal Research &amp; Verification</strong></td><td><span class="pill pill-plan">Priority Hire</span></td><td><em>[Qualified NG Lawyer(s)]</em></td><td>Corpus curation, amendment tracking, human verification sign-off.</td></tr>
+          <tr><td><strong>Legal Advisory (External)</strong></td><td><span class="pill pill-plan">To Appoint</span></td><td><em>[Advisory Panel TBD]</em></td><td>NDPA 2023, UPL boundaries, ToS/Privacy review, ethics.</td></tr>
+          <tr><td><strong>Business Dev &amp; Partnerships</strong></td><td><span class="pill pill-plan">Proposed Hire</span></td><td><em>[Phase 2–3 Role]</em></td><td>University clinics, SME hubs, bar associations, B2B sales.</td></tr>
+          <tr><td><strong>Marketing &amp; Communications</strong></td><td><span class="pill pill-plan">Proposed Hire</span></td><td><em>[Phase 2–3 Role]</em></td><td>Legal literacy content, SEO, community trust, user growth.</td></tr>
+          <tr><td><strong>Operations &amp; Administration</strong></td><td><span class="pill pill-plan">Proposed Hire</span></td><td><em>[Phase 3 Role]</em></td><td>Finance, compliance, customer support, vendor management.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="g2" style="margin-top:4px;">
+        <div class="card-ink">
+          <div class="kicker">Why Legal Reviewers Are Non-Negotiable</div>
+          <p style="font-size:8.4pt; line-height:1.5;">Software engineers alone cannot guarantee legal accuracy. Before scaling to public paying users, LegalLens must embed <strong>qualified Nigerian legal practitioners</strong> directly into three operational loops:</p>
+          <ul class="clean" style="margin-top:5px;">
+            <li>Pre-publication verification of every ingested statute and version.</li>
+            <li>Periodic red-team evaluation of AI answers across English &amp; local languages.</li>
+            <li>Oversight of legal-information disclaimers, licensing, and NDPA 2023 obligations.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2 class="sec">Lean Build-to-Scale Hiring Sequence</h2>
+          <p style="font-size:8.2pt; margin-bottom:5px;">To protect capital efficiency, LegalLens proposes adding roles sequentially only after passing phase gates:</p>
+          <ul class="clean">
+            <li><strong>Stage 1 (Validation):</strong> Founder + part-time Nigerian legal reviewer + contract security/DevOps support.</li>
+            <li><strong>Stage 2 (Maturity):</strong> Full-stack/AI engineer + dedicated legal research analyst.</li>
+            <li><strong>Stage 3 (Commercial):</strong> Partnerships/growth lead + customer operations + formal advisory panel.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 17 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 18: ROADMAP ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>14 · Phased Growth &amp; Product Roadmap</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 12 · Gate-Driven Execution Plan</div>
+        <h1 class="page-title">Product &amp; Growth Roadmap</h1>
+        <p class="lead">Four sequential phases governed by verifiable technical, legal, and commercial gates — deliberately avoiding arbitrary calendar promises.</p>
+      </div>
+
+      <div class="fig">
+        <img src="../assets/diagram-phased-roadmap.svg" alt="4-phase LegalLens roadmap" />
+        <div class="fig-cap">Figure 6: Gate-driven roadmap. Progression to each subsequent phase requires meeting objective readiness KPIs rather than calendar dates alone.</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:15%;">Phase</th><th style="width:33%;">Key Deliverables</th><th style="width:28%;">Practical KPIs</th><th style="width:24%;">Exit / Readiness Gate</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Phase 1</strong><br/><span class="muted">Foundation &amp; Validation</span></td>
+            <td>Apply v3 SQL &amp; deploy all 9 Edge Functions; key rotation &amp; spend cap; counsel sign-off on <span class="mono">/privacy</span> &amp; <span class="mono">/terms</span>; usability testing; closed pilot cohort.</td>
+            <td>• 0 unresolved critical/high bugs<br/>• 100% 2-account RLS isolation<br/>• Citation grounding rate &amp; refusal accuracy tracked on eval set</td>
+            <td>Staging E2E green, DPO/counsel sign-off, pilot feedback logged.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 2</strong><br/><span class="muted">Product Maturity</span></td>
+            <td>Ingest &amp; verify NDPA 2023, CAMA 2020, ACJA 2015; deploy live OCR GPU host; Sentry/APM + PITR backups; refine 5-language quality; validate WTP pricing.</td>
+            <td>• Expanded verified statute count<br/>• p95 Q&amp;A latency target &lt;6s<br/>• Repeat 30-day pilot retention &amp; AI cost per active user measured</td>
+            <td>Predictable unit economics &amp; lawyer-reviewed accuracy score.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 3</strong><br/><span class="muted">Commercialisation</span></td>
+            <td>Integrate Paystack + signed webhooks; launch Individual, Pro &amp; SME tiers; run campus/legal-aid pilots; onboard verified lawyer directory; customer support.</td>
+            <td>• Free-to-paid conversion %<br/>• Monthly Recurring Revenue (MRR)<br/>• Churn, NPS &amp; support SLA<br/>• Verified partner referrals</td>
+            <td>Positive contribution margin per paid tier &amp; scalable support.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 4</strong><br/><span class="muted">Expansion</span></td>
+            <td>Add Nigerian state laws &amp; curated case law; pilot Ghana &amp; Kenya corpora; launch Enterprise API &amp; licensing; explore WhatsApp/mobile/offline modes.</td>
+            <td>• Active jurisdictions with verified corpora<br/>• Institutional contract ARR<br/>• Multi-country retention</td>
+            <td>Dedicated local legal verification &amp; privacy compliance per market.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="g2">
+        <div class="card">
+          <h3 class="sub">Immediate 90-Day Technical Focus (Post-Funding / Resource Ready)</h3>
+          <ul class="clean">
+            <li>Execute CI/CD pipeline on GitHub Actions with <span class="mono">pgvector:pg17</span> and Deno checks.</li>
+            <li>Run formal two-account staging penetration &amp; isolation testing.</li>
+            <li>Build a human-graded Nigerian legal Q&amp;A benchmark (EN, PCM, YO, IG, HA).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 class="sub">Deferred Until Proven Demand</h3>
+          <ul class="clean">
+            <li>Native iOS/Android mobile apps (responsive web PWA covers early use).</li>
+            <li>Custom fine-tuned foundation models (RAG over verified text wins first).</li>
+            <li>Court-pleading automation or regulated legal-representation workflows.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 18 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 19: PARTNERSHIPS ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>15 · Partnership &amp; Investment Opportunities</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 13 · Strategic Collaboration</div>
+        <h1 class="page-title">Partnership &amp; Investment Opportunities</h1>
+        <p class="lead">Five structured pathways for capital, technology, legal expertise, and market-access partners to accelerate LegalLens responsibly.</p>
+      </div>
+
+      <div class="card-seal-left">
+        <p style="font-size:8pt;"><strong style="color:#8C3B2E;">Status Clarification:</strong> None of the partnership categories below imply that any named institution, law firm, university, or technology provider has already agreed to partner with LegalLens.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <span class="pill pill-dark" style="margin-bottom:5px;">01 · Capital</span>
+          <h3 class="sub">Financial Investment</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:4px;">Pre-seed / seed &amp; catalytic LegalTech/access-to-justice grant capital.</p>
+          <ul class="clean">
+            <li><strong>Contribution:</strong> Capital, governance discipline, investor network.</li>
+            <li><strong>Value Created:</strong> Accelerates corpus verification, security hardening, and commercial launch.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill pill-ok" style="margin-bottom:5px;">02 · Infrastructure</span>
+          <h3 class="sub">Technology Partnerships</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:4px;">Cloud hosting, AI inference, GPU OCR, cybersecurity &amp; payment infrastructure.</p>
+          <ul class="clean">
+            <li><strong>Contribution:</strong> Startup credits, ZDR inference SLAs, GPU OCR hosting, security testing.</li>
+            <li><strong>Value Created:</strong> Lower unit costs, higher reliability, faster document OCR latency.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill pill-val" style="margin-bottom:5px;">03 · Trust &amp; Corpus</span>
+          <h3 class="sub">Legal &amp; Institutional Partners</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:4px;">Law firms, NBA branches, universities, legal-aid groups &amp; open-law initiatives.</p>
+          <ul class="clean">
+            <li><strong>Contribution:</strong> Domain verification, statutory licensing guidance, pilot review workflows.</li>
+            <li><strong>Value Created:</strong> Higher accuracy, credible brand trust, structured lawyer referral pipeline.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill pill-part" style="margin-bottom:5px;">04 · Distribution</span>
+          <h3 class="sub">Market Access Partnerships</h3>
+          <p class="muted" style="font-size:7.9pt; margin-bottom:4px;">SME associations, fintechs, coworking hubs, HR platforms &amp; campus networks.</p>
+          <ul class="clean">
+            <li><strong>Contribution:</strong> Bundled access, workshops, co-branded legal-literacy campaigns.</li>
+            <li><strong>Value Created:</strong> Lower customer acquisition cost (CAC) and trusted user onboarding.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-tint">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h2 class="sec" style="margin:0;">05 · Research &amp; Responsible AI Innovation</h2>
+          <span class="pill pill-plan">Open Collaboration</span>
+        </div>
+        <p style="font-size:8.2pt;">Collaboration with academic researchers, NLP groups, and civil-society organisations focused on <strong>Nigerian-language legal NLP (Yoruba, Igbo, Hausa, Pidgin)</strong>, hallucination evaluation benchmarks, plain-language legal readability, and responsible AI governance under NDPA 2023.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:5px;">Mutual Value Matrix</h2>
+        <table>
+          <thead><tr><th style="width:24%;">Partner Type</th><th style="width:38%;">What LegalLens Offers in Return</th><th style="width:38%;">Low-Risk Pilot Entry Point</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Law Firms / Practitioners</strong></td><td>Better-briefed client referrals, research workflow feedback, thought-leadership visibility.</td><td>Co-review 1–2 statutory modules &amp; test brief-intake quality.</td></tr>
+            <tr><td><strong>Universities / Law Clinics</strong></td><td>Subsidised student access, citation-grounded research literacy tools, applied AI studies.</td><td>One-semester clinic pilot with 50–100 students &amp; feedback loop.</td></tr>
+            <tr><td><strong>SME Hubs &amp; Fintechs</strong></td><td>Value-added contract review &amp; NDPA 2023 literacy resources for member businesses.</td><td>Co-hosted compliance webinar + limited workspace trial.</td></tr>
+            <tr><td><strong>Tech / Cloud Providers</strong></td><td>Showcase African responsible-AI workload using ZDR &amp; verifiable RAG patterns.</td><td>Credit program + architecture &amp; GPU OCR benchmark.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 19 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 20: FUNDING & RESOURCES ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>16 · Funding &amp; Resource Requirements</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 14 · Capital Allocation Framework</div>
+        <h1 class="page-title">Funding &amp; Resource Requirements</h1>
+        <p class="lead">Strategic deployment areas where investment or partner resources convert directly into trust, reliability, and commercial readiness. No valuation, equity %, or guaranteed return is invented here.</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:26%;">Deployment Area</th><th style="width:14%;">Priority</th><th style="width:60%;">Strategic Purpose &amp; Measurable Output</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Legal Data &amp; Verification</strong></td><td><span class="pill pill-risk">Critical</span></td><td>Acquire clean primary texts, pay qualified Nigerian lawyers to review/verify statutes, track amendments, and confirm licensing rights.</td></tr>
+          <tr><td><strong>Software Engineering</strong></td><td><span class="pill pill-risk">Critical</span></td><td>Harden staging/prod deployments, add Paystack billing/webhooks, improve mobile UX, and maintain Next.js + Edge Functions.</td></tr>
+          <tr><td><strong>AI &amp; OCR Infrastructure</strong></td><td><span class="pill pill-val">High</span></td><td>OpenRouter ZDR token budget, embeddings, dedicated GPU host for scanned-PDF OCR, and multilingual evaluation runs.</td></tr>
+          <tr><td><strong>Product Security &amp; Compliance</strong></td><td><span class="pill pill-val">High</span></td><td>External penetration test, automated CI/SAST/DAST, Sentry/APM, Supabase PITR backups, and NDPA 2023 compliance review.</td></tr>
+          <tr><td><strong>Legal &amp; Regulatory Review</strong></td><td><span class="pill pill-val">High</span></td><td>Nigerian legal counsel finalisation of Privacy Policy, Terms of Service, UPL disclaimers, corporate incorporation &amp; DPO setup.</td></tr>
+          <tr><td><strong>Cloud Hosting &amp; Tooling</strong></td><td><span class="pill pill-part">Medium</span></td><td>Production &amp; staging Supabase tiers, Vercel hosting, domain/email infrastructure, backup retention, uptime monitoring.</td></tr>
+          <tr><td><strong>UX Research &amp; Pilot Design</strong></td><td><span class="pill pill-part">Medium</span></td><td>Structured usability testing across students, SMEs, and non-English speakers to refine chat clarity and pricing fit.</td></tr>
+          <tr><td><strong>Talent Recruitment</strong></td><td><span class="pill pill-part">Medium</span></td><td>Transitioning from solo/lean execution to dedicated engineering, AI eval, legal-research, and partnership roles post-gate.</td></tr>
+          <tr><td><strong>Marketing &amp; Acquisition</strong></td><td><span class="pill pill-plan">Phase 2–3</span></td><td>Legal-literacy content, campus outreach, SME partner activations, and SEO once core accuracy and billing are live.</td></tr>
+          <tr><td><strong>Operations &amp; Admin</strong></td><td><span class="pill pill-plan">Phase 3</span></td><td>Accounting, customer support tooling, statutory filings, insurance, and recurring vendor governance.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:6px;">Financial Information Required Before a Formal Investment Proposal</h2>
+        <p class="muted" style="font-size:8pt; margin-bottom:6px;">To move from this strategic blueprint to a term-sheet-ready funding memo, LegalLens will prepare and verify the following financial package with founder input:</p>
+        <div class="g2">
+          <ul class="clean">
+            <li>Confirmed corporate entity, incorporation docs &amp; cap table.</li>
+            <li>Historical development expenditure (bootstrapped costs to date).</li>
+            <li>Detailed 18–24 month use-of-funds budget &amp; burn-rate schedule.</li>
+            <li>Measured AI unit cost per 1,000 queries &amp; per OCR’d document.</li>
+          </ul>
+          <ul class="clean">
+            <li>Validated subscription pricing from pilot willingness-to-pay tests.</li>
+            <li>Bottom-up 3-year P&amp;L scenarios (Conservative / Base / Upside).</li>
+            <li>Chosen financing instrument (grant, SAFE, convertible note, equity).</li>
+            <li>CAC, payback period &amp; gross-margin sensitivity to FX &amp; LLM pricing.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-paper">
+        <div class="kicker">Discipline Principle</div>
+        <p style="font-size:8.2pt;">LegalLens intentionally omits speculative funding asks, inflated pre-revenue valuations, or projected return multiples. Specific capital amounts and terms will be issued in a separate, founder-approved financial appendix backed by measured pilot unit economics.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 20 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 21: RISK MANAGEMENT ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>17 · Risk Management &amp; Responsible AI</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 15 · Trust, Safety &amp; Governance</div>
+        <h1 class="page-title">Risk Management &amp; Responsible AI</h1>
+        <p class="lead">Legal accuracy and user trust are existential in LegalTech. Every material failure mode is mapped to technical and human-governance mitigations.</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr><th style="width:20%;">Risk Area</th><th style="width:10%;">Level</th><th style="width:31%;">Failure Scenario</th><th style="width:39%;">Mitigation Strategy (Built + Planned)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>AI Hallucinations</strong></td><td><span class="pill pill-risk">High</span></td><td>Fabricating plausible Nigerian laws, penalties, or procedures not in law.</td><td>Verified-only RAG, strict prompt boundaries, zero-evidence refusal, human-graded eval suite (Phase 2).</td></tr>
+          <tr><td><strong>Incorrect Citations</strong></td><td><span class="pill pill-risk">High</span></td><td>Citing nonexistent sections or repealed laws (e.g., old Police Act Cap P19).</td><td>Chunk-ID allowlist, deterministic section-context check, 1-shot citation repair, DB FK constraints.</td></tr>
+          <tr><td><strong>Outdated Legislation</strong></td><td><span class="pill pill-risk">High</span></td><td>Serving superseded rules after amendments or new Acts pass.</td><td>Versioned <span class="mono">legal_source_versions</span> table, <span class="mono">status='current'</span> filter, scheduled legal review cadence.</td></tr>
+          <tr><td><strong>Jurisdiction Confusion</strong></td><td><span class="pill pill-val">Med</span></td><td>Applying Lagos State rules nationally or mixing foreign law.</td><td>Mandatory <span class="mono">jurisdiction</span> prompt attribute + explicit state-law qualification rules.</td></tr>
+          <tr><td><strong>OCR Extraction Errors</strong></td><td><span class="pill pill-val">Med</span></td><td>Misreading numbers, dates, or scanned tables in contracts/statutes.</td><td>PyMuPDF text check, 10-page OCR limit, user review prompt, human verification for corpus PDFs.</td></tr>
+          <tr><td><strong>Data Privacy (NDPA)</strong></td><td><span class="pill pill-risk">High</span></td><td>Sending NIN/BVN/account numbers or private docs to external AI.</td><td>Pre-LLM PII redaction, OpenRouter ZDR lock, versioned consent, DSAR export &amp; Storage deletion func.</td></tr>
+          <tr><td><strong>Confidential Docs</strong></td><td><span class="pill pill-risk">High</span></td><td>Cross-user document leakage in multi-tenant storage or vectors.</td><td>Private bucket, owner-scoped RLS, signed upload URLs, 2-account staging isolation test gate.</td></tr>
+          <tr><td><strong>Security Vulns</strong></td><td><span class="pill pill-val">Med</span></td><td>Prompt injection, zip bombs, rate-limit abuse, exposed keys.</td><td>6-slice guard, streaming DOCX limits, <span class="mono">service_role</span> RPCs, key rotation &amp; external pen test.</td></tr>
+          <tr><td><strong>Copyright &amp; Licensing</strong></td><td><span class="pill pill-val">Med</span></td><td>Reproducing copyrighted commentary or law-report headnotes.</td><td>Focus on public statutes; verify licensing of secondary compendiums before commercial launch.</td></tr>
+          <tr><td><strong>Regulatory / UPL</strong></td><td><span class="pill pill-risk">High</span></td><td>Being construed as unauthorised practice of law / legal advice.</td><td>Prominent non-lawyer disclaimers, no court-pleading generation, lawyer review of ToS &amp; product copy.</td></tr>
+          <tr><td><strong>User Overreliance</strong></td><td><span class="pill pill-val">Med</span></td><td>Acting on AI output without checking primary text or counsel.</td><td>Verification badges, uncertainty notes, high-risk emergency escalation, “Prepare a lawyer brief” CTA.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="card-ink">
+        <div class="kicker">Responsible AI Covenant</div>
+        <div class="g3" style="margin-top:4px;">
+          <div>
+            <h3 class="sub" style="color:#C7A968;">1. Never Bluff</h3>
+            <p style="font-size:7.9pt;">An honest “I do not have verified evidence for this yet” beats a confident wrong answer in every legal context.</p>
+          </div>
+          <div>
+            <h3 class="sub" style="color:#C7A968;">2. Human Accountability</h3>
+            <p style="font-size:7.9pt;">No statute becomes visible to users until a human reviewer flips verification status with recorded notes and timestamps.</p>
+          </div>
+          <div>
+            <h3 class="sub" style="color:#C7A968;">3. Continuous Testing</h3>
+            <p style="font-size:7.9pt;">Offline deterministic evals, CI schema tests, and planned Nigerian-lawyer red-team audits run continuously as the corpus grows.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 21 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 22: FOUNDER PROFILE ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>18 · Founder &amp; Leadership Profile</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 16 · Leadership Template</div>
+        <h1 class="page-title">Founder &amp; Leadership Profile</h1>
+        <p class="lead">Verified placeholder template awaiting founder-supplied biography, photograph, and credentials. No qualifications, legal licences, or titles have been assumed or fabricated.</p>
+      </div>
+
+      <div class="g-1-2" style="margin-top:4px;">
+        <div style="display:flex; flex-direction:column; gap:9px;">
+          <div class="avatar-ph">
+            <div style="font-family:'IBM Plex Mono',monospace; font-size:7pt; color:#785D16; font-weight:600; margin-bottom:4px;">[ FOUNDER PHOTO ]</div>
+            <div>Insert high-resolution<br/>portrait (PNG / JPEG)<br/>min. 800 × 1000 px</div>
+          </div>
+          <div class="card-paper">
+            <div class="kicker">Quick Facts (To Complete)</div>
+            <p style="font-size:7.9pt; margin-bottom:3px;"><strong>Full Name:</strong> <em>[Insert Full Name]</em></p>
+            <p style="font-size:7.9pt; margin-bottom:3px;"><strong>Title:</strong> <em>[Founder / Product Lead]</em></p>
+            <p style="font-size:7.9pt; margin-bottom:3px;"><strong>Location:</strong> <em>[City, Nigeria]</em></p>
+            <p style="font-size:7.9pt; margin-bottom:3px;"><strong>GitHub:</strong> <span class="mono" style="font-size:7.2pt;">github.com/Dammyy-22</span></p>
+            <p style="font-size:7.9pt;"><strong>LinkedIn:</strong> <em>[Insert Profile URL]</em></p>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:9px;">
+          <div class="card">
+            <h2 class="sec">Professional Biography</h2>
+            <p class="muted" style="font-size:8.2pt; font-style:italic; line-height:1.55;">[Placeholder: Provide a concise 120–180 word biography describing the founder’s real background, domains worked in, technical or operational strengths, and track record executing projects. Avoid implying legal bar admission unless confirmed.]</p>
+          </div>
+          <div class="card">
+            <h2 class="sec">Education &amp; Relevant Experience</h2>
+            <ul class="clean">
+              <li><strong>Education:</strong> <em>[Degree, Institution, Year — or relevant self-taught / technical track]</em></li>
+              <li><strong>Prior Roles / Builds:</strong> <em>[List verified roles, notable products shipped, or research]</em></li>
+              <li><strong>Leadership Experience:</strong> <em>[Teams, communities, student bodies, or initiatives led]</em></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2 class="sec">Motivation Behind LegalLens</h2>
+            <p class="muted" style="font-size:8.2pt; font-style:italic; line-height:1.55;">[Placeholder: Describe the personal insight or lived Nigerian experience that motivated building LegalLens — why accessible, verifiable legal knowledge matters and the long-term commitment behind the platform.]</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-tint" style="margin-top:4px;">
+        <div class="kicker">Independent Advisory Support (To Appoint)</div>
+        <div class="g3" style="margin-top:4px;">
+          <div style="background:#FFFFFF; border:1px dashed #C7A968; border-radius:6px; padding:8px 10px;">
+            <div style="font-size:8.1pt; font-weight:700; color:#14261E;">Nigerian Legal Counsel</div>
+            <div style="font-size:7.5pt; color:#3C5A4C; margin-top:2px;"><em>[Name TBD]</em> · Corpus accuracy, UPL boundary &amp; NDPA 2023 compliance.</div>
+          </div>
+          <div style="background:#FFFFFF; border:1px dashed #C7A968; border-radius:6px; padding:8px 10px;">
+            <div style="font-size:8.1pt; font-weight:700; color:#14261E;">AI &amp; Security Advisor</div>
+            <div style="font-size:7.5pt; color:#3C5A4C; margin-top:2px;"><em>[Name TBD]</em> · Eval methodology, threat modeling &amp; RAG architecture.</div>
+          </div>
+          <div style="background:#FFFFFF; border:1px dashed #C7A968; border-radius:6px; padding:8px 10px;">
+            <div style="font-size:8.1pt; font-weight:700; color:#14261E;">Commercial / Growth Advisor</div>
+            <div style="font-size:7.5pt; color:#3C5A4C; margin-top:2px;"><em>[Name TBD]</em> · B2B/SME distribution, pricing &amp; institutional sales.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <p style="font-size:8pt;"><strong>Verified Repository Fact:</strong> The LegalLens repository demonstrates disciplined engineering habits — comprehensive technical decision logs (<span class="mono">DECISIONS.md</span>), automated test suites, RLS security design, and willingness to commission and act upon skeptical internal security audits rather than concealing defects.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens</span><span class="pg">Page 22 of 24</span></div>
+  </section>
+
+  <!-- ======================== PAGE 23: CONCLUSION ======================== -->
+  <section class="page" style="background:var(--ink); color:var(--white); padding:18mm 18mm 15mm 18mm;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-top:2px solid var(--brass); padding-top:7px; padding-bottom:10px; border-bottom:1px solid rgba(199,169,104,0.3); font-family:'IBM Plex Mono',monospace; font-size:7pt; letter-spacing:0.1em; text-transform:uppercase; color:#C7A968;">
+      <span>LEGALLENS</span><span>19 · Conclusion &amp; Next Steps</span>
+    </div>
+
+    <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px;">
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:8pt; letter-spacing:0.14em; text-transform:uppercase; color:#C7A968; margin-bottom:6px;">Closing Statement</div>
+        <h1 style="font-family:'Space Grotesk',sans-serif; font-size:28pt; font-weight:600; line-height:1.12; letter-spacing:-0.03em; color:#FFFFFF; max-width:162mm;">
+          Building trusted, accessible legal knowledge infrastructure — one verified statute at a time.
+        </h1>
+        <p style="font-size:10pt; color:#D5DFDA; line-height:1.6; max-width:155mm; margin-top:10px;">
+          LegalLens addresses a durable, real-world gap across Nigeria: helping citizens, students, employees, entrepreneurs, and small businesses understand the law clearly, review everyday documents safely, and prepare smarter questions before engaging qualified legal counsel.
+        </p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.32); border-radius:8px; padding:12px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:6.8pt; color:#C7A968; letter-spacing:0.08em;">01 · GROUNDED TODAY</div>
+          <p style="font-size:8.4pt; color:#EEF2F0; margin-top:5px; line-height:1.48;">A working Next.js 16 + Supabase + <span class="mono">pgvector</span> platform with 15 routes, 9 Edge Functions, 11 SQL migrations, ZDR AI routing, and passing local test suites.</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.32); border-radius:8px; padding:12px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:6.8pt; color:#C7A968; letter-spacing:0.08em;">02 · HONEST &amp; RIGOROUS</div>
+          <p style="font-size:8.4pt; color:#EEF2F0; margin-top:5px; line-height:1.48;">Zero invented traction, clear pre-launch security gates, NDPA 2023 privacy-by-design, and unwavering respect for the legal profession’s boundary.</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(199,169,104,0.32); border-radius:8px; padding:12px;">
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:6.8pt; color:#C7A968; letter-spacing:0.08em;">03 · READY TO COLLABORATE</div>
+          <p style="font-size:8.4pt; color:#EEF2F0; margin-top:5px; line-height:1.48;">Structured pilot, advisory, technology, and early investment tracks aligned around measurable quality and sustainable unit economics.</p>
+        </div>
+      </div>
+
+      <div style="background:var(--paper); color:var(--ink); border-radius:9px; padding:16px 18px; border-left:4px solid var(--brass);">
+        <div class="kicker">Invitation to Investors &amp; Strategic Partners</div>
+        <p style="font-size:9.3pt; line-height:1.55; margin-bottom:10px;">We invite <strong>early-stage investors, legal practitioners, academic institutions, SME ecosystem leaders, and technology partners</strong> to explore:</p>
+        <div class="g2" style="gap:6px 16px;">
+          <ul class="clean">
+            <li><strong>Closed Pilot Programmes</strong> with student, clinic, or SME cohorts.</li>
+            <li><strong>Legal Verification Advisory</strong> to expand and audit the Nigerian corpus.</li>
+          </ul>
+          <ul class="clean">
+            <li><strong>Technology &amp; Cloud Collaboration</strong> (ZDR AI, GPU OCR, security).</li>
+            <li><strong>Pre-Seed / Strategic Funding</strong> following live staging demonstration.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; border-top:1px solid rgba(199,169,104,0.35); padding-top:12px; font-size:8.3pt;">
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:6.8pt; color:#C7A968; letter-spacing:0.08em;">CONTACT (CONFIRM BEFORE DISTRIBUTION)</div>
+          <div style="color:#FFFFFF; margin-top:4px;">Website: <em>[Confirm domain, e.g. legallens.ng]</em></div>
+          <div style="color:#D5DFDA; margin-top:2px;">Email: <em>[Insert founder / partnerships email]</em></div>
+          <div style="color:#D5DFDA; margin-top:2px;">Repository: github.com/Dammyy-22/legal_lens</div>
+        </div>
+        <div>
+          <div style="font-family:'IBM Plex Mono',monospace; font-size:6.8pt; color:#C7A968; letter-spacing:0.08em;">NEXT MEETING DELIVERABLES</div>
+          <div style="color:#D5DFDA; margin-top:4px;">• Live staging walkthrough of LegalLens workspace</div>
+          <div style="color:#D5DFDA; margin-top:2px;">• Security &amp; QA remediation audit summary</div>
+          <div style="color:#D5DFDA; margin-top:2px;">• Founder-approved financial &amp; milestone schedule</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding-top:8px; border-top:1px solid rgba(199,169,104,0.3); display:flex; justify-content:space-between; font-family:'IBM Plex Mono',monospace; font-size:6.9pt; color:#C7A968;">
+      <span>Confidential Business Information · LegalLens</span><span style="color:#FFFFFF; font-weight:600;">Page 23 of 24</span>
+    </div>
+  </section>
+
+  <!-- ======================== PAGE 24: REFERENCES ======================== -->
+  <section class="page grain tight">
+    <div class="r-head"><span class="brand">LEGALLENS</span><span>20 · References &amp; Methodology</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Section 20 · Sources &amp; Audit Basis</div>
+        <h1 class="page-title">References &amp; Evidence Register</h1>
+        <p class="lead">External institutional sources and verified internal repository records underpinning every factual statement in this blueprint.</p>
+      </div>
+
+      <table class="compact" style="font-size:7pt;">
+        <thead>
+          <tr><th style="width:5%;">#</th><th style="width:32%;">Source / Institution</th><th style="width:45%;">Key Data Point Referenced</th><th style="width:18%;">Type</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">01</td><td><strong>World Justice Project (WJP)</strong><br/>Rule of Law Index 2024 &amp; 2025</td><td>Nigeria overall rank 120/142 (2024, 0.40) &amp; 120/143 (2025, ~0.40–0.41); Sub-Saharan Africa 23/34.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">02</td><td><strong>World Justice Project (WJP)</strong><br/>Civil Justice (Factor 7), 2024/25</td><td>Nigeria ranked 106/142 globally, 18/34 regionally, score 0.44 (2025 near 0.44–0.45).</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">03</td><td><strong>SMEDAN &amp; NBS</strong><br/>2021 MSME Survey Summary</td><td>39,654,385 MSMEs (~39.65M); 96.9% micro/nano; ~46.3% of GDP; 87–88% employment.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">04</td><td><strong>Nigerian Communications Comm.</strong><br/>Industry Statistics 2024 &amp; 2025</td><td>Active internet subscriptions: 139.28M (Dec 2024, 44.43% broadband) → 148.17M (Dec 2025, 51.97%).</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">05</td><td><strong>World Bank / ITU</strong><br/>Internet Users (% of population)</td><td>Distinct individuals using the Internet in Nigeria: 39.21% (2023) → 41.21% (2024).</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">06</td><td><strong>UN / World Bank Estimates</strong><br/>Demographic Projections</td><td>Nigeria population ~229.1–232.7M (2024) → ~234.6–237.5M (2025 est.); ~70% under age 30.</td><td><span class="pill pill-val">Estimate</span></td></tr>
+          <tr><td class="mono">07</td><td><strong>Federal Republic of Nigeria</strong><br/>NDPA 2023 &amp; NDPC</td><td>Enacted June 2023; establishes NDPC, consent rules, DSARs, cross-border safeguards &amp; DPO duties.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">08</td><td><strong>Supreme Court Roll / NBA</strong><br/>Bar Enrolment Reporting</td><td>210,000+ cumulative lawyers called to Nigerian Bar since 1963; active BPF base notably lower.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">09</td><td><strong>Grand View Research</strong><br/>LegalTech &amp; Legal AI Reports</td><td>LegalTech: $28.7B (2025) → $69.7B (2033, 12.2% CAGR). Legal AI: $1.4B (2024) → $3.9B (2030, 17.3%).</td><td><span class="pill pill-val">Estimate</span></td></tr>
+          <tr><td class="mono">10</td><td><strong>African Bar Bodies</strong><br/>LSK, GBA/GLC, LPC, RBA</td><td>Kenya 23–27k+; Ghana 11–12k called / ~8k active; South Africa 80k+ profiles / ~22k attorneys; Rwanda 1.5–1.8k+.</td><td><span class="pill pill-val">Est./Ver.</span></td></tr>
+          <tr><td class="mono">11</td><td><strong>LawPavilion &amp; Legalpedia</strong><br/>Published Pricing &amp; Product Pages</td><td>PrimSol ₦40k–₦110k/yr (NBA BPF ₦35k/yr); Case Mgr ₦60k/user/yr; Legalpedia AI Counsel.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">12</td><td><strong>Judy Legal, Laws.Africa &amp; LII</strong><br/>Official Product / Open Access</td><td>Judy DB+ (~$20–$50/mo, BriefBot, LAWSAN); NigeriaLII &amp; Laws.Africa free public legislation.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+          <tr><td class="mono">13</td><td><strong>Global Legal AI Benchmarks</strong><br/>CoCounsel, Harvey, Lexis+ AI</td><td>Westlaw/Lexis-integrated RAG and enterprise multi-agent legal workflow positioning references.</td><td><span class="pill pill-ok">Verified</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Internal Repository Sources Audited</h2>
+          <ul class="clean" style="font-size:7.6pt;">
+            <li><span class="mono">README.md</span>, <span class="mono">PROJECT_SPEC.md</span>, <span class="mono">SECURITY.md</span>, <span class="mono">DECISIONS.md</span></li>
+            <li><span class="mono">apps/web/</span> (Next.js 16, Tailwind design tokens, 15 dashboard routes)</li>
+            <li><span class="mono">supabase/functions/</span> (9 Edge Functions &amp; <span class="mono">_shared/</span> security libs)</li>
+            <li><span class="mono">database/</span> (11 SQL migrations, v3 rollback, test scripts)</li>
+            <li><span class="mono">services/unlimited-ocr-gateway/</span> (Python PyMuPDF adapter)</li>
+            <li><span class="mono">docs/testing/</span> (21 QA/security assessment reports &amp; register)</li>
+            <li><span class="mono">docs/legal/</span> (draft Privacy Policy &amp; Terms of Service)</li>
+          </ul>
+        </div>
+        <div class="card-paper">
+          <h2 class="sec">Methodological Commitments</h2>
+          <ul class="clean" style="font-size:7.6pt;">
+            <li>Zero fabricated traction, customers, revenue, team bios, or signed LOIs.</li>
+            <li>All TAM/SAM/SOM ranges and NGN pricing tiers explicitly marked <em>illustrative / proposed</em>.</li>
+            <li>No raw API keys, private credentials, or internal secrets disclosed anywhere in this document.</li>
+            <li>See <span class="mono">UNRESOLVED_FOUNDER_ITEMS.md</span> for the complete pre-distribution checklist required before external circulation.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <p style="font-size:7.8pt;"><strong>Deliverable Package (<span class="mono">docs/company-blueprint/</span>):</strong> <span class="mono">LegalLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf</span> · <span class="mono">source/blueprint.html</span> · <span class="mono">source/LegalLens_Company_Blueprint.md</span> · <span class="mono">assets/*.svg</span> (6 diagrams/charts + official logo) · <span class="mono">RESEARCH_REFERENCES.md</span> · <span class="mono">UNRESOLVED_FOUNDER_ITEMS.md</span> · <span class="mono">build-pdf.ps1</span>.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Confidential Business Information · LegalLens · Prepared December 2026</span><span class="pg">Page 24 of 24</span></div>
+  </section>
+
+</body>
+</html>

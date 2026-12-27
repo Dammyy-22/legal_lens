@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 232" width="920" height="232" font-family="'Plus Jakarta Sans', system-ui, sans-serif">
+  <rect x="0" y="0" width="920" height="232" rx="10" fill="#F5F1E7" stroke="#D5DFDA" stroke-width="1.2"/>
+  <text x="26" y="28" font-family="'IBM Plex Mono', monospace" font-size="9.2" font-weight="600" fill="#785D16" letter-spacing="0.8">END-TO-END USER JOURNEY INSIDE LEGALENS</text>
+
+  <!-- Row 1: Steps 1 -> 2 -> 3 -> 4 -->
+  <!-- Step 1 -->
+  <rect x="26" y="46" width="194" height="72" rx="7" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <rect x="26" y="46" width="194" height="20" rx="7" fill="#14261E"/>
+  <rect x="26" y="59" width="194" height="7" fill="#14261E"/>
+  <text x="37" y="59.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#C7A968">STEP 01 · ENTRY</text>
+  <text x="37" y="83" font-size="10.5" font-weight="700" fill="#14261E">Visit Legalens</text>
+  <text x="37" y="98" font-size="8.4" fill="#3C5A4C">Read overview, sample statute</text>
+  <text x="37" y="109" font-size="8.4" fill="#3C5A4C">&amp; daily legal fact preview.</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="222" y1="82" x2="246" y2="82" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="246,77.5 254,82 246,86.5" fill="#B08D3E"/>
+
+  <!-- Step 2 -->
+  <rect x="256" y="46" width="194" height="72" rx="7" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <rect x="256" y="46" width="194" height="20" rx="7" fill="#14261E"/>
+  <rect x="256" y="59" width="194" height="7" fill="#14261E"/>
+  <text x="267" y="59.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#C7A968">STEP 02 · ACCESS</text>
+  <text x="267" y="83" font-size="10.5" font-weight="700" fill="#14261E">Sign Up or Sign In</text>
+  <text x="267" y="98" font-size="8.4" fill="#3C5A4C">Email/password or Google;</text>
+  <text x="267" y="109" font-size="8.4" fill="#3C5A4C">opens private workspace.</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="452" y1="82" x2="476" y2="82" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="476,77.5 484,82 476,86.5" fill="#B08D3E"/>
+
+  <!-- Step 3 -->
+  <rect x="486" y="46" width="194" height="72" rx="7" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <rect x="486" y="46" width="194" height="20" rx="7" fill="#14261E"/>
+  <rect x="486" y="59" width="194" height="7" fill="#14261E"/>
+  <text x="497" y="59.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#C7A968">STEP 03 · HOME BASE</text>
+  <text x="497" y="83" font-size="10.5" font-weight="700" fill="#14261E">Open Dashboard</text>
+  <text x="497" y="98" font-size="8.4" fill="#3C5A4C">Quick-ask bar, recent chats,</text>
+  <text x="497" y="109" font-size="8.4" fill="#3C5A4C">docs, matters &amp; alerts.</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="682" y1="82" x2="706" y2="82" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="706,77.5 714,82 706,86.5" fill="#B08D3E"/>
+
+  <!-- Step 4 -->
+  <rect x="716" y="46" width="178" height="72" rx="7" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <rect x="716" y="46" width="178" height="20" rx="7" fill="#14261E"/>
+  <rect x="716" y="59" width="178" height="7" fill="#14261E"/>
+  <text x="727" y="59.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#C7A968">STEP 04 · CHOOSE TOOL</text>
+  <text x="727" y="83" font-size="10.5" font-weight="700" fill="#14261E">Select a Feature</text>
+  <text x="727" y="98" font-size="8.4" fill="#3C5A4C">AI Assistant, Research, Docs,</text>
+  <text x="727" y="109" font-size="8.4" fill="#3C5A4C">Rights, Drafting or Intake.</text>
+
+  <!-- Connector curve Row 1 -> Row 2 -->
+  <path d="M805 118 L805 133 L123 133 L123 142" stroke="#B08D3E" stroke-width="1.6" stroke-dasharray="4 3" fill="none"/>
+  <polygon points="118.5,140 123,147 127.5,140" fill="#B08D3E"/>
+
+  <!-- Row 2: Steps 5 -> 6 -> 7 -> 8 -->
+  <!-- Step 5 -->
+  <rect x="26" y="148" width="194" height="68" rx="7" fill="#FFFFFF" stroke="#1F4D3D" stroke-width="1.2"/>
+  <rect x="26" y="148" width="194" height="20" rx="7" fill="#1F4D3D"/>
+  <rect x="26" y="161" width="194" height="7" fill="#1F4D3D"/>
+  <text x="37" y="161.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#E7D8B4">STEP 05 · INPUT</text>
+  <text x="37" y="185" font-size="10.5" font-weight="700" fill="#14261E">Ask, Search or Upload</text>
+  <text x="37" y="200" font-size="8.4" fill="#3C5A4C">Pick language, filters, or</text>
+  <text x="37" y="210" font-size="8.4" fill="#3C5A4C">attach PDF/DOCX/photo.</text>
+
+  <!-- Arrow 5->6 -->
+  <line x1="222" y1="182" x2="246" y2="182" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="246,177.5 254,182 246,186.5" fill="#B08D3E"/>
+
+  <!-- Step 6 -->
+  <rect x="256" y="148" width="194" height="68" rx="7" fill="#FFFFFF" stroke="#1F4D3D" stroke-width="1.2"/>
+  <rect x="256" y="148" width="194" height="20" rx="7" fill="#1F4D3D"/>
+  <rect x="256" y="161" width="194" height="7" fill="#1F4D3D"/>
+  <text x="267" y="161.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#E7D8B4">STEP 06 · PROCESSING</text>
+  <text x="267" y="185" font-size="10.5" font-weight="700" fill="#14261E">Checks Verified Sources</text>
+  <text x="267" y="200" font-size="8.4" fill="#3C5A4C">Matches legal texts or your</text>
+  <text x="267" y="210" font-size="8.4" fill="#3C5A4C">uploaded pages directly.</text>
+
+  <!-- Arrow 6->7 -->
+  <line x1="452" y1="182" x2="476" y2="182" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="476,177.5 484,182 476,186.5" fill="#B08D3E"/>
+
+  <!-- Step 7 -->
+  <rect x="486" y="148" width="194" height="68" rx="7" fill="#FFFFFF" stroke="#1F4D3D" stroke-width="1.2"/>
+  <rect x="486" y="148" width="194" height="20" rx="7" fill="#1F4D3D"/>
+  <rect x="486" y="161" width="194" height="7" fill="#1F4D3D"/>
+  <text x="497" y="161.5" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#E7D8B4">STEP 07 · OUTPUT</text>
+  <text x="497" y="185" font-size="10.5" font-weight="700" fill="#14261E">Review Cited Result</text>
+  <text x="497" y="200" font-size="8.4" fill="#3C5A4C">Plain-language explanation,</text>
+  <text x="497" y="210" font-size="8.4" fill="#3C5A4C">section citations &amp; limits.</text>
+
+  <!-- Arrow 7->8 -->
+  <line x1="682" y1="182" x2="706" y2="182" stroke="#B08D3E" stroke-width="1.8"/>
+  <polygon points="706,177.5 714,182 706,186.5" fill="#B08D3E"/>
+
+  <!-- Step 8 -->
+  <rect x="716" y="148" width="178" height="68" rx="7" fill="#14261E" stroke="#B08D3E" stroke-width="1.4"/>
+  <text x="727" y="165" font-family="'IBM Plex Mono', monospace" font-size="8.2" font-weight="600" fill="#C7A968">STEP 08 · NEXT ACTION</text>
+  <text x="727" y="186" font-size="10.5" font-weight="700" fill="#FFFFFF">Save, Draft or Escalate</text>
+  <text x="727" y="201" font-size="8.4" fill="#E5ECE8">Track tasks, export drafts,</text>
+  <text x="727" y="211" font-size="8.4" fill="#E5ECE8">or brief a Nigerian lawyer.</text>
+</svg>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 260" width="920" height="260" font-family="'Plus Jakarta Sans', system-ui, sans-serif">
+  <defs>
+    <marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#B08D3E"/>
+    </marker>
+    <marker id="pr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#8C3B2E"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="920" height="260" rx="10" fill="#F5F1E7" stroke="#D5DFDA" stroke-width="1.2"/>
+  <text x="24" y="29" font-family="'IBM Plex Mono', monospace" font-size="9.5" font-weight="500" fill="#785D16" letter-spacing="0.8">VERIFIED-ONLY GROUNDED Q&amp;A PIPELINE (POST /FUNCTIONS/V1/ASK)</text>
+
+  <!-- Step 1 -->
+  <rect x="20" y="48" width="114" height="106" rx="8" fill="#14261E"/>
+  <text x="32" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#C7A968">STEP 01</text>
+  <text x="32" y="88" font-size="11" font-weight="700" fill="#FFFFFF">User Query</text>
+  <text x="32" y="106" font-size="9" fill="#D5DFDA">English, Pidgin,</text>
+  <text x="32" y="119" font-size="9" fill="#D5DFDA">Yoruba, Igbo,</text>
+  <text x="32" y="132" font-size="9" fill="#D5DFDA">or Hausa</text>
+
+  <line x1="134" y1="101" x2="148" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 2 -->
+  <rect x="150" y="48" width="116" height="106" rx="8" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <text x="162" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#785D16">STEP 02</text>
+  <text x="162" y="88" font-size="11" font-weight="700" fill="#14261E">Safety Gates</text>
+  <text x="162" y="106" font-size="9" fill="#3C5A4C">JWT &amp; consent</text>
+  <text x="162" y="119" font-size="9" fill="#3C5A4C">Atomic rate limit</text>
+  <text x="162" y="132" font-size="9" fill="#3C5A4C">Token cap check</text>
+
+  <line x1="266" y1="101" x2="280" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 3 -->
+  <rect x="282" y="48" width="118" height="106" rx="8" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <text x="294" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#785D16">STEP 03</text>
+  <text x="294" y="88" font-size="11" font-weight="700" fill="#14261E">Guard &amp; Intent</text>
+  <text x="294" y="106" font-size="9" fill="#3C5A4C">Injection guard</text>
+  <text x="294" y="119" font-size="9" fill="#3C5A4C">High-risk triage</text>
+  <text x="294" y="132" font-size="9" fill="#3C5A4C">EN query rewrite</text>
+
+  <line x1="400" y1="101" x2="414" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 4 -->
+  <rect x="416" y="48" width="118" height="106" rx="8" fill="#EEF2F0" stroke="#1F4D3D" stroke-width="1.4"/>
+  <text x="428" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#1F4D3D">STEP 04</text>
+  <text x="428" y="88" font-size="11" font-weight="700" fill="#14261E">Hybrid Search</text>
+  <text x="428" y="106" font-size="9" fill="#3C5A4C">pgvector cosine</text>
+  <text x="428" y="119" font-size="9" fill="#3C5A4C">+ GIN full-text</text>
+  <text x="428" y="132" font-size="8.6" font-weight="600" fill="#1F4D3D">verified &amp; current</text>
+
+  <line x1="534" y1="101" x2="548" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 5 -->
+  <rect x="550" y="48" width="116" height="106" rx="8" fill="#FFFFFF" stroke="#B08D3E" stroke-width="1.4"/>
+  <text x="562" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#785D16">STEP 05</text>
+  <text x="562" y="88" font-size="11" font-weight="700" fill="#14261E">ZDR Generation</text>
+  <text x="562" y="106" font-size="9" fill="#3C5A4C">PII masked first</text>
+  <text x="562" y="119" font-size="9" fill="#3C5A4C">Source-only ctx</text>
+  <text x="562" y="132" font-size="9" fill="#3C5A4C">[[cite:REF]] tags</text>
+
+  <line x1="666" y1="101" x2="680" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 6 -->
+  <rect x="682" y="48" width="112" height="106" rx="8" fill="#FFFFFF" stroke="#14261E" stroke-width="1.2"/>
+  <text x="694" y="70" font-family="'IBM Plex Mono', monospace" font-size="9" fill="#785D16">STEP 06</text>
+  <text x="694" y="88" font-size="11" font-weight="700" fill="#14261E">Verify &amp; Repair</text>
+  <text x="694" y="106" font-size="9" fill="#3C5A4C">ID allowlist check</text>
+  <text x="694" y="119" font-size="9" fill="#3C5A4C">Leakage screen</text>
+  <text x="694" y="132" font-size="9" fill="#3C5A4C">1-shot cite repair</text>
+
+  <line x1="794" y1="101" x2="808" y2="101" stroke="#B08D3E" stroke-width="1.8" marker-end="url(#pa)"/>
+
+  <!-- Step 7 -->
+  <rect x="810" y="48" width="90" height="106" rx="8" fill="#1F4D3D"/>
+  <text x="820" y="70" font-family="'IBM Plex Mono', monospace" font-size="8.5" fill="#C7A968">OUTPUT</text>
+  <text x="820" y="88" font-size="10.5" font-weight="700" fill="#FFFFFF">Cited</text>
+  <text x="820" y="102" font-size="10.5" font-weight="700" fill="#FFFFFF">Answer</text>
+  <text x="820" y="121" font-size="8.5" fill="#D5DFDA">+ Source</text>
+  <text x="820" y="133" font-size="8.5" fill="#D5DFDA">provenance</text>
+
+  <!-- Fail-Closed Branch Bar -->
+  <line x1="475" y1="154" x2="475" y2="184" stroke="#8C3B2E" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#pr)"/>
+  <line x1="738" y1="154" x2="738" y2="184" stroke="#8C3B2E" stroke-width="1.3" stroke-dasharray="3,2" marker-end="url(#pr)"/>
+
+  <rect x="20" y="187" width="880" height="52" rx="7" fill="#FFFFFF" stroke="#8C3B2E" stroke-width="1.1"/>
+  <text x="38" y="208" font-family="'IBM Plex Mono', monospace" font-size="9" font-weight="600" fill="#8C3B2E">FAIL-CLOSED SAFETY INVARIANTS:</text>
+  <text x="235" y="208" font-size="9.5" fill="#14261E">No verified source above threshold → Honest refusal (never guess).</text>
+  <text x="38" y="226" font-size="9.5" fill="#3C5A4C">Urgent emergency (arrest/abuse/self-harm) → Immediate safety-first helpline guidance.  |  Missing valid citation → Fallback to verbatim verified excerpts only.</text>
+</svg>

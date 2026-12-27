@@ -1,3 +1,17 @@
+function loopbackTwin(origin) {
+  const match = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.exec(origin)
+  if (!match) return null
+  const host = match[1].toLowerCase() === 'localhost' ? '127.0.0.1' : 'localhost'
+  return `http://${host}${match[2] ?? ''}`
+}
+
+function isAllowedOrigin(requestOrigin, allowedOrigins) {
+  if (!requestOrigin) return false
+  if (allowedOrigins.includes(requestOrigin)) return true
+  const twin = loopbackTwin(requestOrigin)
+  return Boolean(twin && allowedOrigins.includes(twin))
+}
+
 export function buildCorsHeaders(request, methods = 'POST, OPTIONS', allowedOriginsOverride = undefined) {
   const rawAllowed = allowedOriginsOverride !== undefined
     ? allowedOriginsOverride
@@ -14,7 +28,7 @@ export function buildCorsHeaders(request, methods = 'POST, OPTIONS', allowedOrig
   const requestOrigin = request?.headers?.get('Origin')?.trim() ?? ''
 
   if (allowedOrigins.length > 0) {
-    const matchedOrigin = requestOrigin && allowedOrigins.includes(requestOrigin)
+    const matchedOrigin = isAllowedOrigin(requestOrigin, allowedOrigins)
       ? requestOrigin
       : null
 

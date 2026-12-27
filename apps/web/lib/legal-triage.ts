@@ -155,7 +155,7 @@ export function getClarifyingSuggestions(
     }
   }
 
-  if (!hasState && /\b(court|small\s+claims|magistrate|high\s+court|probate|land|c\s+of\s+o|deed)\b/i.test(combined)) {
+  if (!hasState && /\b(small\s+claims|magistrate|high\s+court|probate|land|c\s+of\s+o|deed)\b/i.test(combined)) {
     return {
       prompt: 'Procedures differ across Nigeria. Which state court applies?',
       chips: [

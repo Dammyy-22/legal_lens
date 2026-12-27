@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" width="420" height="420" fill="none">
+  <!-- Subtle concentric knowledge rings -->
+  <circle cx="210" cy="210" r="188" stroke="#B08D3E" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="4 6"/>
+  <circle cx="210" cy="210" r="150" stroke="#C7A968" stroke-opacity="0.30" stroke-width="1"/>
+  <circle cx="210" cy="210" r="108" stroke="#EEF2F0" stroke-opacity="0.16" stroke-width="1"/>
+
+  <!-- Geometric AI citation constellation lines -->
+  <g stroke="#C7A968" stroke-opacity="0.36" stroke-width="1.1">
+    <line x1="210" y1="60" x2="316" y2="112"/>
+    <line x1="210" y1="60" x2="104" y2="112"/>
+    <line x1="316" y1="112" x2="360" y2="210"/>
+    <line x1="104" y1="112" x2="60" y2="210"/>
+    <line x1="360" y1="210" x2="316" y2="308"/>
+    <line x1="60" y1="210" x2="104" y2="308"/>
+    <line x1="316" y1="308" x2="210" y2="360"/>
+    <line x1="104" y1="308" x2="210" y2="360"/>
+    <line x1="104" y1="112" x2="210" y2="148"/>
+    <line x1="316" y1="112" x2="210" y2="148"/>
+    <line x1="104" y1="308" x2="210" y2="278"/>
+    <line x1="316" y1="308" x2="210" y2="278"/>
+  </g>
+
+  <!-- Central Legalens shield / lens aperture -->
+  <path d="M210 106L294 146V214C294 268 256 306 210 326C164 306 126 268 126 214V146L210 106Z" fill="#1F4D3D" fill-opacity="0.52" stroke="#C7A968" stroke-width="1.8"/>
+  <path d="M210 124L276 156V212C276 256 245 288 210 305C175 288 144 256 144 212V156L210 124Z" fill="#14261E" fill-opacity="0.72" stroke="#B08D3E" stroke-opacity="0.45" stroke-width="1"/>
+
+  <!-- Refined balanced scales of justice inside shield -->
+  <g stroke="#E7D8B4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="210" y1="162" x2="210" y2="262"/>
+    <line x1="184" y1="262" x2="236" y2="262"/>
+    <line x1="164" y1="184" x2="256" y2="184"/>
+    <!-- Left pan -->
+    <line x1="166" y1="184" x2="152" y2="220" stroke-width="1.4"/>
+    <line x1="166" y1="184" x2="180" y2="220" stroke-width="1.4"/>
+    <path d="M148 220C148 231 184 231 184 220Z" fill="#B08D3E" fill-opacity="0.28" stroke="#E7D8B4" stroke-width="1.5"/>
+    <!-- Right pan -->
+    <line x1="254" y1="184" x2="240" y2="220" stroke-width="1.4"/>
+    <line x1="254" y1="184" x2="268" y2="220" stroke-width="1.4"/>
+    <path d="M236 220C236 231 272 231 272 220Z" fill="#B08D3E" fill-opacity="0.28" stroke="#E7D8B4" stroke-width="1.5"/>
+  </g>
+  <circle cx="210" cy="160" r="4.5" fill="#C7A968"/>
+  <circle cx="210" cy="184" r="3.5" fill="#E7D8B4"/>
+
+  <!-- Outer citation & AI nodes -->
+  <g fill="#C7A968">
+    <circle cx="210" cy="60" r="5"/>
+    <circle cx="316" cy="112" r="4"/>
+    <circle cx="104" cy="112" r="4"/>
+    <circle cx="360" cy="210" r="4.5"/>
+    <circle cx="60" cy="210" r="4.5"/>
+    <circle cx="316" cy="308" r="4"/>
+    <circle cx="104" cy="308" r="4"/>
+    <circle cx="210" cy="360" r="5"/>
+  </g>
+  <g fill="#14261E" stroke="#E7D8B4" stroke-width="1.2">
+    <circle cx="210" cy="60" r="2.2"/>
+    <circle cx="210" cy="360" r="2.2"/>
+    <circle cx="360" cy="210" r="2"/>
+    <circle cx="60" cy="210" r="2"/>
+  </g>
+
+  <!-- Subtle document/section pill accents -->
+  <g font-family="'IBM Plex Mono', monospace" font-size="8.5" fill="#E7D8B4" fill-opacity="0.78" letter-spacing="0.6">
+    <text x="210" y="42" text-anchor="middle">VERIFIED LAW</text>
+    <text x="210" y="384" text-anchor="middle">PLAIN LANGUAGE</text>
+  </g>
+</svg>

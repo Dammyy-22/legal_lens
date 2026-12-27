@@ -182,22 +182,99 @@ export type AgentRunResponse = {
   latency_ms: number
 }
 
-async function getAccessToken(): Promise<string> {
-  const supabase = createClient()
-  const {
-    data: { session },
-    error,
-  } = await supabase.auth.getSession()
+const EDGE_CLIENT_TIMEOUT_MS = 60_000
+const SESSION_EXPIRY_LEEWAY_SEC = 60
 
-  if (error) throw error
-  if (!session?.access_token) throw new Error('No authenticated Supabase session')
-  return session.access_token
+async function getAccessToken(forceRefresh = false): Promise<string> {
+  const supabase = createClient()
+  if (!forceRefresh) {
+    const {
+      data: { session },
+      error,
+    } = await supabase.auth.getSession()
+
+    if (error) throw new Error('Your session could not be verified. Please sign in again.')
+
+    const nowSec = Math.floor(Date.now() / 1000)
+    const expiresAt = session?.expires_at ?? 0
+    if (session?.access_token && (!expiresAt || expiresAt - nowSec > SESSION_EXPIRY_LEEWAY_SEC)) {
+      return session.access_token
+    }
+  }
+
+  const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession()
+  if (refreshError || !refreshed.session?.access_token) {
+    throw new Error('Your session has expired. Please sign in again.')
+  }
+  return refreshed.session.access_token
 }
 
-function functionsUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL
-  if (!base) throw new Error('NEXT_PUBLIC_SUPABASE_URL is not set')
-  return `${base}/functions/v1/${path}`
+function edgeProxyUrl(fn: string, params?: URLSearchParams): string {
+  const query = params && params.toString() ? `?${params.toString()}` : ''
+  return `/api/edge/${fn}${query}`
+}
+
+async function callEdgeFunction<T>(
+  fn: string,
+  options: {
+    method?: 'GET' | 'POST'
+    params?: URLSearchParams
+    body?: Record<string, unknown>
+    fallbackError: string
+    notFoundMessage?: string
+  },
+): Promise<T> {
+  const method = options.method ?? 'POST'
+  const url = edgeProxyUrl(fn, options.params)
+
+  async function execute(token: string): Promise<Response> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), EDGE_CLIENT_TIMEOUT_MS)
+    try {
+      return await fetch(url, {
+        method,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(method === 'POST' ? { 'Content-Type': 'application/json' } : {}),
+        },
+        body: method === 'POST' ? JSON.stringify(options.body ?? {}) : undefined,
+        cache: 'no-store',
+        signal: controller.signal,
+      })
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  let response: Response
+  try {
+    let token = await getAccessToken(false)
+    response = await execute(token)
+
+    if (response.status === 401) {
+      token = await getAccessToken(true)
+      response = await execute(token)
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('The request timed out. Please try again.')
+    }
+    if (err instanceof TypeError || (err instanceof Error && /Failed to fetch|Load failed|NetworkError/i.test(err.message))) {
+      throw new Error('Could not reach LegalLens right now. Check your internet connection and tap Retry.')
+    }
+    throw err
+  }
+
+  const parsed = (await response.json().catch(() => ({}))) as Record<string, unknown>
+  if (!response.ok) {
+    if (response.status === 404 && options.notFoundMessage) {
+      throw new Error(options.notFoundMessage)
+    }
+    const serverError = typeof parsed.error === 'string' && parsed.error.trim() ? parsed.error : null
+    throw new Error(serverError || `${options.fallbackError} (${response.status})`)
+  }
+
+  return parsed as T
 }
 
 export async function searchLegalSources(
@@ -220,90 +297,56 @@ export async function searchLegalSourcesDetailed(
   external_results?: ExternalLegalReference[]
   external_error?: string
 }> {
-  const token = await getAccessToken()
   const params = new URLSearchParams({ mode: 'search', q: query, limit: String(limit) })
   if (filters.jurisdiction) params.set('jurisdiction', filters.jurisdiction)
   if (filters.documentType) params.set('document_type', filters.documentType)
   if (filters.authorityLevel) params.set('authority_level', filters.authorityLevel)
   if (options.includeExternal) params.set('include_external', 'true')
-  const response = await fetch(`${functionsUrl('legal')}?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  return await callEdgeFunction('legal', {
+    method: 'GET',
+    params,
+    fallbackError: 'Legal search failed',
   })
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `Legal search failed (${response.status})`)
-  }
-
-  return (await response.json()) as {
-    results: LegalSearchResult[]
-    external_configured?: boolean
-    external_results?: ExternalLegalReference[]
-    external_error?: string
-  }
 }
 
 export async function searchCaseLaw(query = '', limit = 20): Promise<LegalSearchResult[]> {
-  const token = await getAccessToken()
   const params = new URLSearchParams({ mode: 'case_law', limit: String(limit) })
   if (query.trim()) params.set('q', query.trim())
-  const response = await fetch(`${functionsUrl('legal')}?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  const body = await callEdgeFunction<{ results: LegalSearchResult[] }>('legal', {
+    method: 'GET',
+    params,
+    fallbackError: 'Case-law search failed',
   })
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `Case-law search failed (${response.status})`)
-  }
-  const body = (await response.json()) as { results: LegalSearchResult[] }
   return body.results
 }
 
 export async function getAmendmentsHistory(): Promise<LegalAmendmentEntry[]> {
-  const token = await getAccessToken()
   const params = new URLSearchParams({ mode: 'amendments' })
-  const response = await fetch(`${functionsUrl('legal')}?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  const body = await callEdgeFunction<{ amendments: LegalAmendmentEntry[] }>('legal', {
+    method: 'GET',
+    params,
+    fallbackError: 'Amendments lookup failed',
   })
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `Amendments lookup failed (${response.status})`)
-  }
-  const body = (await response.json()) as { amendments: LegalAmendmentEntry[] }
   return body.amendments
 }
 
 export async function getIntegrationStatuses(): Promise<Record<string, IntegrationStatusItem>> {
-  const token = await getAccessToken()
   const params = new URLSearchParams({ mode: 'integrations' })
-  const response = await fetch(`${functionsUrl('legal')}?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  const body = await callEdgeFunction<{ integrations: Record<string, IntegrationStatusItem> }>('legal', {
+    method: 'GET',
+    params,
+    fallbackError: 'Integration status failed',
   })
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `Integration status failed (${response.status})`)
-  }
-  const body = (await response.json()) as { integrations: Record<string, IntegrationStatusItem> }
   return body.integrations
 }
 
 export async function getConstitution(): Promise<LegalSearchResult[]> {
-  const token = await getAccessToken()
   const params = new URLSearchParams({ mode: 'constitution' })
-  const response = await fetch(`${functionsUrl('legal')}?${params}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: 'no-store',
+  return await callEdgeFunction<LegalSearchResult[]>('legal', {
+    method: 'GET',
+    params,
+    fallbackError: 'Constitution load failed',
   })
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}))
-    throw new Error(body.error || `Constitution load failed (${response.status})`)
-  }
-
-  return (await response.json()) as LegalSearchResult[]
 }
 
 export async function askLegalQuestion(
@@ -311,48 +354,28 @@ export async function askLegalQuestion(
   conversationId?: string,
   options: { language?: SupportedLanguage; mode?: 'assistant' | 'issue_analysis'; plainLanguage?: boolean } = {},
 ): Promise<AskResponse> {
-  const token = await getAccessToken()
-  const response = await fetch(functionsUrl('ask'), {
+  return await callEdgeFunction<AskResponse>('ask', {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
+    body: {
       question,
       conversation_id: conversationId,
       language: options.language ?? 'en',
       mode: options.mode ?? 'assistant',
       plain_language: Boolean(options.plainLanguage),
-    }),
-    cache: 'no-store',
+    },
+    fallbackError: 'Question failed',
   })
-
-  const body = await response.json().catch(() => ({}))
-  if (!response.ok) {
-    throw new Error(body.error || `Question failed (${response.status})`)
-  }
-  return body as AskResponse
 }
 
 export async function askAboutUserDocument(
   documentId: string,
   question: string,
 ): Promise<UserDocumentAnswer> {
-  const supabase = createClient()
-  const { data, error } = await supabase.functions.invoke('ask-user-document', {
+  return await callEdgeFunction<UserDocumentAnswer>('ask-user-document', {
+    method: 'POST',
     body: { document_id: documentId, question },
+    fallbackError: 'Document question failed',
   })
-
-  if (error) {
-    if (error.context instanceof Response) {
-      const body = await error.context.json().catch(() => ({}))
-      throw new Error(body.error || `Document question failed (${error.context.status})`)
-    }
-    throw new Error(error.message || 'Document question failed')
-  }
-
-  return data as UserDocumentAnswer
 }
 
 export async function analyzeUserDocument(
@@ -360,29 +383,17 @@ export async function analyzeUserDocument(
   analysisType: DocumentAnalysisType,
   comparedDocumentId?: string,
 ): Promise<DocumentAnalysisResponse> {
-  const supabase = createClient()
-  const { data, error } = await supabase.functions.invoke('analyze-document', {
+  return await callEdgeFunction<DocumentAnalysisResponse>('analyze-document', {
+    method: 'POST',
     body: {
       document_id: documentId,
       analysis_type: analysisType,
       ...(comparedDocumentId ? { compared_document_id: comparedDocumentId } : {}),
     },
+    fallbackError: 'Document analysis failed',
+    notFoundMessage:
+      'The analyze-document Edge Function is not deployed on this Supabase project yet (HTTP 404). Deploy it with `supabase functions deploy analyze-document`.',
   })
-
-  if (error) {
-    if (error.context instanceof Response) {
-      if (error.context.status === 404) {
-        throw new Error(
-          'The analyze-document Edge Function is not deployed on this Supabase project yet (HTTP 404). Deploy it with `supabase functions deploy analyze-document`.',
-        )
-      }
-      const body = await error.context.json().catch(() => ({}))
-      throw new Error(body.error || `Document analysis failed (${error.context.status})`)
-    }
-    throw new Error(error.message || 'Document analysis failed')
-  }
-
-  return data as DocumentAnalysisResponse
 }
 
 export async function draftCorrespondence(
@@ -405,20 +416,11 @@ export async function generateLegalDocument(payload: {
   structured_inputs?: Record<string, string>
   save?: boolean
 }): Promise<DraftDocumentResponse> {
-  const supabase = createClient()
-  const { data, error } = await supabase.functions.invoke('draft-document', {
+  return await callEdgeFunction<DraftDocumentResponse>('draft-document', {
+    method: 'POST',
     body: payload,
+    fallbackError: 'Draft generation failed',
   })
-
-  if (error) {
-    if (error.context instanceof Response) {
-      const body = await error.context.json().catch(() => ({}))
-      throw new Error(body.error || `Draft generation failed (${error.context.status})`)
-    }
-    throw new Error(error.message || 'Draft generation failed')
-  }
-
-  return data as DraftDocumentResponse
 }
 
 export async function runLegalAgent(
@@ -432,41 +434,23 @@ export async function runLegalAgent(
     compliance_profile?: Record<string, unknown>
   },
 ): Promise<AgentRunResponse> {
-  const supabase = createClient()
-  const { data, error } = await supabase.functions.invoke('run-agent', {
+  return await callEdgeFunction<AgentRunResponse>('run-agent', {
+    method: 'POST',
     body: {
       agent_type: agentType,
       ...inputPayload,
     },
+    fallbackError: 'Agent execution failed',
+    notFoundMessage:
+      'The run-agent Edge Function is not deployed on this Supabase project yet (HTTP 404). Deploy it with `supabase functions deploy run-agent`.',
   })
-
-  if (error) {
-    if (error.context instanceof Response) {
-      if (error.context.status === 404) {
-        throw new Error(
-          'The run-agent Edge Function is not deployed on this Supabase project yet (HTTP 404). Deploy it with `supabase functions deploy run-agent`.',
-        )
-      }
-      const body = await error.context.json().catch(() => ({}))
-      throw new Error(body.error || `Agent execution failed (${error.context.status})`)
-    }
-    throw new Error(error.message || 'Agent execution failed')
-  }
-
-  return data as AgentRunResponse
 }
 
 export async function deleteAccount(confirmText: string): Promise<{ deleted: boolean }> {
-  const supabase = createClient()
-  const { data, error } = await supabase.functions.invoke('delete-account', {
+  const data = await callEdgeFunction<{ deleted?: boolean }>('delete-account', {
+    method: 'POST',
     body: { confirm: confirmText },
+    fallbackError: 'Account deletion failed',
   })
-  if (error) {
-    if (error.context instanceof Response) {
-      const body = await error.context.json().catch(() => ({}))
-      throw new Error(body.error || `Account deletion failed (${error.context.status})`)
-    }
-    throw new Error(error.message || 'Account deletion failed')
-  }
-  return (data ?? { deleted: true }) as { deleted: boolean }
+  return { deleted: data.deleted ?? true }
 }

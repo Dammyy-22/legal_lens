@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Legalens — Product Overview and User Experience Guide</title>
+  <style>
+    /* Embedded local brand fonts from workspace @fontsource packages */
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 400;
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 500;
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 600;
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-600-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Space Grotesk';
+      font-style: normal;
+      font-weight: 700;
+      src: url('../../../apps/web/node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: normal;
+      font-weight: 400;
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: italic;
+      font-weight: 400;
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-italic.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: normal;
+      font-weight: 500;
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: normal;
+      font-weight: 600;
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Plus Jakarta Sans';
+      font-style: normal;
+      font-weight: 700;
+      src: url('../../../apps/web/node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-style: normal;
+      font-weight: 400;
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-style: normal;
+      font-weight: 500;
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'IBM Plex Mono';
+      font-style: normal;
+      font-weight: 600;
+      src: url('../../../apps/web/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+    }
+
+    :root {
+      --ink: #14261E;
+      --ink-600: #1F4D3D;
+      --ink-400: #3C5A4C;
+      --ink-100: #D5DFDA;
+      --ink-50: #EEF2F0;
+      --canvas: #F8F7F4;
+      --paper: #F5F1E7;
+      --paper-200: #E7D8B4;
+      --brass: #B08D3E;
+      --brass-400: #C7A968;
+      --brass-600: #785D16;
+      --seal: #8C3B2E;
+      --white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    html, body {
+      width: 210mm;
+      background: #E8E5DD;
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 8.6pt;
+      line-height: 1.46;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .page {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      background: var(--canvas);
+      page-break-after: always;
+      break-after: page;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+
+    .grain {
+      background-color: var(--canvas);
+      background-image:
+        radial-gradient(rgba(20, 38, 30, 0.03) 0.55px, transparent 0.55px);
+      background-size: 11px 11px;
+    }
+
+    /* Running Header & Footer */
+    .r-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11mm 15mm 3mm 15mm;
+      border-bottom: 1px solid rgba(20, 38, 30, 0.12);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.9pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-400);
+      flex-shrink: 0;
+    }
+    .r-head .brand { color: var(--ink); font-weight: 600; }
+
+    .r-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3.5mm 15mm 9.5mm 15mm;
+      border-top: 1px solid rgba(20, 38, 30, 0.12);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.9pt;
+      color: var(--ink-400);
+      flex-shrink: 0;
+    }
+    .r-foot .pg { color: var(--ink); font-weight: 600; }
+
+    .content {
+      flex: 1;
+      padding: 6mm 15mm 4mm 15mm;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    /* Typography */
+    .kicker {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.9pt;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--brass-600);
+      margin-bottom: 2.5px;
+    }
+    h1.page-title {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 19pt;
+      font-weight: 600;
+      letter-spacing: -0.028em;
+      line-height: 1.13;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+    h2.sec {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 10.6pt;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 3px;
+      letter-spacing: -0.01em;
+    }
+    h3.sub {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 8.8pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    p.lead {
+      font-size: 9.1pt;
+      color: var(--ink-400);
+      line-height: 1.44;
+      margin-bottom: 2px;
+    }
+    p {
+      font-size: 8.2pt;
+      line-height: 1.44;
+      color: var(--ink);
+    }
+    .muted { color: var(--ink-400); }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+
+    /* Cards & Panels */
+    .card {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+    .card-paper {
+      background: var(--paper);
+      border: 1px solid var(--paper-200);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+    .card-tint {
+      background: var(--ink-50);
+      border: 1px solid var(--ink-100);
+      border-radius: 7px;
+      padding: 9px 11px;
+    }
+    .card-ink {
+      background: var(--ink);
+      color: var(--white);
+      border-radius: 7px;
+      padding: 10px 12px;
+    }
+    .card-ink p, .card-ink li, .card-ink ul.clean li { color: #E5ECE8; }
+    .card-ink strong { color: var(--white); }
+    .card-ink h2, .card-ink h3 { color: var(--white); }
+    .card-ink .kicker { color: var(--brass-400); }
+
+    .card-brass-left {
+      border-left: 3px solid var(--brass);
+      background: var(--paper);
+      padding: 7px 11px;
+      border-radius: 0 6px 6px 0;
+    }
+    .card-seal-left {
+      border-left: 3px solid var(--seal);
+      background: #FAF3F1;
+      padding: 7px 11px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* Grids */
+    .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
+    /* Lists */
+    ul.clean { list-style: none; padding: 0; margin: 0; }
+    ul.clean li {
+      position: relative;
+      padding-left: 10px;
+      font-size: 7.9pt;
+      line-height: 1.4;
+      margin-bottom: 3px;
+      color: var(--ink);
+    }
+    ul.clean li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 5.5px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--brass);
+    }
+
+    /* Compact Fact Strips */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+      margin-top: 4px;
+    }
+    .spec-item {
+      border-top: 1px solid rgba(20, 38, 30, 0.08);
+      padding-top: 3.5px;
+    }
+    .spec-lbl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.2pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--brass-600);
+    }
+    .spec-val {
+      font-size: 7.6pt;
+      line-height: 1.36;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 7.4pt;
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    th {
+      background: var(--ink);
+      color: var(--white);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.4pt;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 5px 7px;
+    }
+    td {
+      padding: 4px 7px;
+      border-bottom: 1px solid rgba(20, 38, 30, 0.09);
+      vertical-align: top;
+      line-height: 1.34;
+    }
+    tr:nth-child(even) td { background: #FAF9F5; }
+    tr:last-child td { border-bottom: none; }
+    .compact td { padding: 3px 6px; font-size: 7pt; line-height: 1.3; }
+    .compact th { padding: 4px 6px; font-size: 6.1pt; }
+    .tight .content { gap: 6.5px; }
+    .tight .card, .tight .card-paper, .tight .card-tint, .tight .card-ink { padding: 7.5px 10px; }
+
+    /* Pills */
+    .pill {
+      display: inline-block;
+      padding: 1.5px 5.5px;
+      border-radius: 999px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 5.9pt;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .pill-ok { background: #E4F0E9; color: #14261E; border: 1px solid #9CB9AA; }
+    .pill-val { background: #F5EED8; color: #785D16; border: 1px solid #C7A968; }
+    .pill-plan { background: #F2EFE8; color: #3C5A4C; border: 1px dashed #785D16; }
+    .pill-dark { background: var(--ink); color: var(--brass-400); }
+
+    /* Screenshot Figures */
+    .fig {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.16);
+      border-radius: 7px;
+      padding: 5px;
+      box-shadow: 0 2px 8px rgba(20, 38, 30, 0.05);
+    }
+    .fig-inner {
+      position: relative;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(20, 38, 30, 0.08);
+      background: var(--canvas);
+    }
+    .fig-inner img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .fig-svg img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .fig-cap {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.45pt;
+      line-height: 1.38;
+      color: var(--ink-400);
+      margin-top: 4px;
+      padding: 0 2px;
+    }
+    .fig-cap strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Callout markers over screenshots */
+    .pin {
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--brass-400);
+      border: 1.5px solid var(--brass-400);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.2pt;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    }
+    .callout-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-top: 4px;
+      padding: 4px 6px;
+      background: var(--paper);
+      border: 1px solid var(--paper-200);
+      border-radius: 5px;
+      font-size: 6.9pt;
+      color: var(--ink);
+    }
+    .callout-legend span b {
+      display: inline-flex;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--brass-400);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.2pt;
+      align-items: center;
+      justify-content: center;
+      margin-right: 3px;
+    }
+
+    /* Placeholder box for pending founder screenshots */
+    .pending-slot {
+      border: 1px dashed rgba(120, 93, 22, 0.55);
+      background: var(--paper);
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 7pt;
+      color: var(--ink-400);
+    }
+    .pending-slot strong {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.3pt;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brass-600);
+    }
+
+    /* Problem number badge */
+    .p-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      background: var(--ink);
+      color: var(--brass-400);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7.4pt;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    /* Cover Page */
+    .cover {
+      background: var(--ink);
+      color: var(--white);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18mm 18mm 15mm 18mm;
+    }
+    .cover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 82% 28%, rgba(176, 141, 62, 0.16), transparent 44%),
+        radial-gradient(circle at 14% 88%, rgba(31, 77, 61, 0.58), transparent 48%);
+      pointer-events: none;
+    }
+    .cover-top, .cover-mid, .cover-bot { position: relative; z-index: 2; }
+    .cover-lockup {
+      display: inline-flex;
+      background: var(--paper);
+      border-radius: 10px;
+      padding: 8px 14px;
+      border: 1px solid var(--paper-200);
+      align-items: center;
+      height: 54px;
+    }
+    .cover-lockup img { height: 38px; width: auto; display: block; }
+    .cover-mid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 10mm;
+      margin-bottom: 8mm;
+    }
+    .cover-title {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 46pt;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 0.98;
+      color: var(--white);
+      margin-top: 6px;
+    }
+    .cover-sub {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-size: 15.5pt;
+      font-weight: 400;
+      color: var(--brass-400);
+      line-height: 1.28;
+      margin-top: 10px;
+    }
+    .cover-rule {
+      width: 58px;
+      height: 3px;
+      background: var(--brass);
+      margin: 14px 0;
+    }
+    .cover-desc {
+      font-size: 9.8pt;
+      line-height: 1.56;
+      color: #DCE6E0;
+      max-width: 96mm;
+    }
+    .cover-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      border-top: 1px solid rgba(231, 216, 180, 0.25);
+      border-bottom: 1px solid rgba(231, 216, 180, 0.25);
+      padding: 10px 0;
+      margin-bottom: 10px;
+    }
+    .cover-strip .lbl {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 6.2pt;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--brass-400);
+    }
+    .cover-strip .val {
+      font-size: 8.6pt;
+      font-weight: 600;
+      color: var(--white);
+      margin-top: 2px;
+    }
+    .cover-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 7pt;
+      color: #C4D2CA;
+    }
+    .journey-card {
+      background: var(--white);
+      border: 1px solid rgba(20, 38, 30, 0.12);
+      border-left: 3.5px solid var(--ink-600);
+      border-radius: 0 7px 7px 0;
+      padding: 8px 11px;
+    }
+    .journey-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .j-step {
+      background: var(--canvas);
+      border: 1px solid rgba(20, 38, 30, 0.08);
+      border-radius: 5px;
+      padding: 5px 6px;
+    }
+    .j-step .k {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 5.8pt;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--brass-600);
+    }
+    .j-step .v {
+      font-size: 7pt;
+      line-height: 1.32;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ======================== PAGE 1: COVER ======================== -->
+  <section class="page cover">
+    <div class="cover-top" style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="cover-lockup">
+        <img src="../assets/legalens-lockup.png" alt="Legalens official logo" />
+      </div>
+      <div style="text-align:right; font-family:'IBM Plex Mono',monospace; font-size:7pt; letter-spacing:0.1em; text-transform:uppercase; color:#C7A968;">
+        Product Brief · User Guide<br/>
+        <span style="color:#DCE6E0;">Version 1.0 · December 2026</span>
+      </div>
+    </div>
+
+    <div class="cover-mid">
+      <div>
+        <div style="font-family:'IBM Plex Mono',monospace; font-size:7.6pt; letter-spacing:0.14em; text-transform:uppercase; color:#C7A968;">
+          AI-Powered Nigerian Legal Information Platform
+        </div>
+        <div class="cover-title">LEGALENS</div>
+        <div class="cover-sub">Product Overview and<br/>User Experience Guide</div>
+        <div class="cover-rule"></div>
+        <p class="cover-desc">
+          A clear, visual walkthrough of the actual Legalens application — what it does, who it helps, how each workspace operates, and what users can accomplish without requiring a live demonstration.
+        </p>
+      </div>
+      <div style="display:flex; justify-content:center; align-items:center;">
+        <img src="../assets/cover-legaltech-motif.svg" alt="Legalens LegalTech and AI visual motif" style="width:100%; max-width:86mm; height:auto;" />
+      </div>
+    </div>
+
+    <div class="cover-bot">
+      <div class="cover-strip">
+        <div>
+          <div class="lbl">Product</div>
+          <div class="val">Legalens</div>
+        </div>
+        <div>
+          <div class="lbl">Founder</div>
+          <div class="val">Oluwadamilare Adeosun</div>
+        </div>
+        <div>
+          <div class="lbl">Primary Focus</div>
+          <div class="val">Nigerian Law &amp; Rights</div>
+        </div>
+        <div>
+          <div class="lbl">Document Edition</div>
+          <div class="val">v1.0 · December 2026</div>
+        </div>
+      </div>
+      <div class="cover-meta-row">
+        <span>Visual Evidence: Live public captures + verified AI Assistant screens</span>
+        <span>Legal information only — not legal advice</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== PAGE 2: WHAT IS LEGALENS? ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>01 · What Is Legalens?</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Product Introduction</div>
+        <h1 class="page-title">What Is Legalens?</h1>
+        <p class="lead">An AI-powered LegalTech platform built to make Nigerian legal information, research, and everyday rights assistance simple to find and understand.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <h2 class="sec">Plain-Language Explanation</h2>
+          <p>Legalens helps everyday people, students, workers, business owners, and researchers get clear answers to legal questions without wrestling with dense statutory wording or guessing from unreliable sources online.</p>
+          <p style="margin-top:4px;">Inside one calm web workspace, users can ask questions in plain language, search verified Nigerian laws, read the 1999 Constitution directly, review uploaded contracts or notices, draft preliminary letters, explore everyday rights, and prepare organised notes before speaking with a lawyer.</p>
+        </div>
+        <div class="card-paper">
+          <h2 class="sec">Why It Exists</h2>
+          <p>Most legal questions appear far from a courtroom — during a roadside stop, when a landlord sends a notice, after a job dispute, over a faulty purchase, or right before signing a contract.</p>
+          <p style="margin-top:4px;">Legalens exists so people can see <strong>what the law actually says</strong> first, separate verified legal rules from general commentary, and make calmer, better-prepared decisions.</p>
+        </div>
+      </div>
+
+      <div class="g4">
+        <div class="card-tint">
+          <div class="kicker">What It Is</div>
+          <p style="font-size:7.6pt;">A focused digital workspace for Nigerian legal information, research, and document clarity.</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">What It Does</div>
+          <p style="font-size:7.6pt;">Finds relevant laws, explains rights plainly, reviews uploaded files, and structures first drafts.</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">How It Speaks</div>
+          <p style="font-size:7.6pt;">Clear everyday English, Nigerian Pidgin, Yoruba, Igbo, and Hausa with voice support.</p>
+        </div>
+        <div class="card-tint">
+          <div class="kicker">What You Achieve</div>
+          <p style="font-size:7.6pt;">Faster clarity, saved citations, tidy records, and sharper conversations with legal counsel.</p>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div class="fig-inner">
+          <img src="../screenshots/fig-01-landing-hero.png" alt="Live Legalens landing page hero and sample verified statutory record" />
+          <div class="pin" style="top:15%; left:29%;">1</div>
+          <div class="pin" style="top:63%; left:8%;">2</div>
+          <div class="pin" style="top:18%; left:52%;">3</div>
+          <div class="pin" style="top:46%; left:52%;">4</div>
+        </div>
+        <div class="callout-legend">
+          <span><b>1</b>Clear everyday promise &amp; navigation</span>
+          <span><b>2</b>One-click entry to create an account or sign in</span>
+          <span><b>3</b>Live sample verified statutory record (1999 Constitution)</span>
+          <span><b>4</b>Exact source text shown alongside authority &amp; retrieval rule</span>
+        </div>
+        <div class="fig-cap">
+          <strong>Figure 1 — Legalens Landing Page (Live Capture):</strong> Visitors immediately see what Legalens does and how it anchors answers in unmodified Nigerian primary text — here showing Chapter IV, Section 36(1) (right to fair hearing) from the 1999 Constitution.
+        </div>
+      </div>
+
+      <div class="card-ink">
+        <div class="kicker">Core Product Promise</div>
+        <p style="font-size:8.2pt; line-height:1.46;">Legalens keeps <strong>verified Nigerian law at the centre</strong> of every answer. It explains legal rules in plain language, points directly to the source wording, and plainly admits when verified text is unavailable — helping you understand your position before deciding whether to engage a qualified Nigerian lawyer.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 2 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 3: THE PROBLEM ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">Legalens</span><span>02 · The Problem It Addresses</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">User Challenges</div>
+        <h1 class="page-title">The Problem It Addresses</h1>
+        <p class="lead">Everyday legal questions feel stressful because reliable, readable legal information is rarely close at hand when people actually need it.</p>
+      </div>
+
+      <div class="g3">
+        <div class="card">
+          <div class="p-num">01</div>
+          <h3 class="sub">Hard to Find Applicable Laws</h3>
+          <p style="font-size:7.6pt;">Statutes, regulations, and agency guides sit scattered across separate sites and bulky files. Most people do not know which law applies to their situation.</p>
+        </div>
+        <div class="card">
+          <div class="p-num">02</div>
+          <h3 class="sub">Complex Legal Language</h3>
+          <p style="font-size:7.6pt;">Formal drafting style, cross-references, and unfamiliar legal phrases stop ordinary readers from understanding rights or obligations hidden in plain sight.</p>
+        </div>
+        <div class="card">
+          <div class="p-num">03</div>
+          <h3 class="sub">Difficult Legislative Research</h3>
+          <p style="font-size:7.6pt;">Distinguishing federal Acts from state laws, confirming current versions, and finding exact section wording takes patience and specialist familiarity.</p>
+        </div>
+        <div class="card">
+          <div class="p-num">04</div>
+          <h3 class="sub">Confusion About Everyday Rights</h3>
+          <p style="font-size:7.6pt;">During police stops, workplace disputes, tenancy notices, or faulty-product complaints, people often turn to hearsay or unverified social-media posts.</p>
+        </div>
+        <div class="card">
+          <div class="p-num">05</div>
+          <h3 class="sub">Time-Consuming Searches</h3>
+          <p style="font-size:7.6pt;">Students, founders, and researchers lose hours scrolling through long documents just to check one definition, deadline, or statutory rule.</p>
+        </div>
+        <div class="card">
+          <div class="p-num">06</div>
+          <h3 class="sub">Dense Contracts &amp; Notices</h3>
+          <p style="font-size:7.6pt;">Offer letters, leases, and vendor agreements frequently bury notice periods, deposits, fees, and one-sided clauses inside long paragraphs.</p>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div class="fig-inner">
+          <img src="../screenshots/fig-02-landing-outcomes.png" alt="Live Legalens problem statement and three core outcome cards" />
+        </div>
+        <div class="fig-cap">
+          <strong>Figure 2 — Problem &amp; Three Core Outcomes (Live Capture):</strong> From the public homepage, Legalens frames three practical outcomes directly addressing the friction above: finding exact Nigerian law fast, spotting contract risks before signing, and staying organised on every matter.
+        </div>
+      </div>
+
+      <div class="card-brass-left">
+        <h3 class="sub" style="color:#785D16;">Why Generic Web Searches Are Not Enough</h3>
+        <p style="font-size:7.9pt;">Ordinary search results frequently mix laws from other countries, outdated rules, or opinion blogs without separating official wording from commentary. Legalens solves this by organising verified Nigerian legal information alongside plain-language explanations and structured document tools in one calm place.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 3 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 4: HOW LEGALENS WORKS ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>03 · How Legalens Works</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">End-to-End User Experience</div>
+        <h1 class="page-title">How Legalens Works</h1>
+        <p class="lead">Eight simple steps take a user from visiting the homepage to reviewing cited answers, inspecting documents, or preparing for a lawyer meeting.</p>
+      </div>
+
+      <div class="fig fig-svg" style="padding:7px;">
+        <img src="../assets/diagram-user-journey.svg" alt="Legalens 8-step user journey diagram" />
+        <div class="fig-cap">
+          <strong>Workflow Diagram — Complete User Journey:</strong> Every workspace feature follows the same predictable pattern — clear input, grounded checking of verified texts or your uploaded file, readable output with sources, and a practical next action.
+        </div>
+      </div>
+
+      <div class="g2">
+        <div class="fig">
+          <div class="fig-inner">
+            <img src="../screenshots/fig-04-auth-login.png" alt="Live Legalens sign-in screen" />
+            <div class="pin" style="top:22%; left:44%;">1</div>
+            <div class="pin" style="top:63%; left:44%;">2</div>
+          </div>
+          <div class="fig-cap">
+            <strong>Figure 3 — Sign-In Screen (Live Capture):</strong> Returning users enter email and password or continue with Google. The notice on the left reminds users that Legalens provides legal information, not legal advice.
+          </div>
+        </div>
+        <div class="fig">
+          <div class="fig-inner">
+            <img src="../screenshots/fig-05-auth-register.png" alt="Live Legalens registration screen" />
+            <div class="pin" style="top:37%; left:43%;">3</div>
+            <div class="pin" style="top:66%; left:43%;">4</div>
+          </div>
+          <div class="fig-cap">
+            <strong>Figure 4 — Create Account Screen (Live Capture):</strong> New users provide name, email, optional Nigerian state and city (for local context), and accept the Terms of Service &amp; Privacy Policy before opening their private workspace.
+          </div>
+        </div>
+      </div>
+
+      <div class="callout-legend">
+        <span><b>1</b>Email &amp; password sign-in card</span>
+        <span><b>2</b>Optional Google sign-in &amp; password recovery</span>
+        <span><b>3</b>Optional Nigerian state &amp; city context</span>
+        <span><b>4</b>Explicit Terms &amp; Privacy consent checkbox</span>
+      </div>
+
+      <div class="card">
+        <h2 class="sec">What Happens After You Sign In?</h2>
+        <div class="g3">
+          <div>
+            <h3 class="sub">Research &amp; AI</h3>
+            <p style="font-size:7.6pt;">Overview dashboard, AI Assistant, 10 specialized AI agents, Legal Research, Case Law, and the 1999 Constitution reader.</p>
+          </div>
+          <div>
+            <h3 class="sub">Documents &amp; Matters</h3>
+            <p style="font-size:7.6pt;">Guided Case Intake brief-builder, Document Workspace (upload &amp; review), 16-template Document Generator, and Matters &amp; Cases tracker.</p>
+          </div>
+          <div>
+            <h3 class="sub">Rights &amp; Governance</h3>
+            <p style="font-size:7.6pt;">Rights Centre (8 everyday situations), Business Compliance checklist, Lawyer Directory with official verification links, and Notifications.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="muted" style="font-size:6.8pt; text-align:right;">Note: Figures 3 and 4 were captured live in local development mode (small corner indicator visible at bottom-left of local build).</p>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 4 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 5: FEATURE A — AI ASSISTANT (PART 1) ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">Legalens</span><span>04 · Feature A — AI Legal Assistant</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · A</div>
+        <h1 class="page-title">AI Legal Assistant</h1>
+        <p class="lead">A calm, conversational legal workspace modelled on familiar messaging apps — built to give clear, cited answers in everyday Nigerian languages.</p>
+      </div>
+
+      <div class="card">
+        <div class="spec-grid" style="margin-top:0;">
+          <div class="spec-item" style="border-top:none; padding-top:0;">
+            <div class="spec-lbl">What It Does</div>
+            <div class="spec-val">Lets users ask legal questions naturally, switch between five Nigerian languages, toggle simple explanations, dictate questions aloud, listen to answers, and manage saved chat threads.</div>
+          </div>
+          <div class="spec-item" style="border-top:none; padding-top:0;">
+            <div class="spec-lbl">Problem It Solves</div>
+            <div class="spec-val">Eliminates intimidating legal jargon and reduces guesswork by pairing plain-language explanations with verifiable Nigerian legal passages.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-lbl">Who Uses It</div>
+            <div class="spec-val">Individuals checking everyday rights, students studying provisions, employees, tenants, consumers, and small business owners.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-lbl">What Users Do</div>
+            <div class="spec-val">Choose a response language, confirm AI processing consent once, click a starter topic or type/speak a question, and expand source passages to verify citations.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-lbl">How It Works</div>
+            <div class="spec-val">Understands casual phrasing and typos, searches verified Nigerian legal texts first, separates statutory wording from practical context, and flags urgent safety situations.</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-lbl">Result Received</div>
+            <div class="spec-val">Structured plain-language answer with a clear verification badge, expandable source excerpts, follow-up suggestions, and audio playback support.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fig">
+        <div class="fig-inner">
+          <img src="../screenshots/fig-06-ai-assistant-welcome.png" alt="Real Legalens AI Assistant welcome screen with starter prompt cards and composer" />
+          <div class="pin" style="top:28%; left:10%;">1</div>
+          <div class="pin" style="top:28%; left:51.5%;">2</div>
+          <div class="pin" style="top:66%; left:5%;">3</div>
+          <div class="pin" style="top:91%; left:29%;">4</div>
+          <div class="pin" style="top:91%; left:42%;">5</div>
+        </div>
+        <div class="callout-legend">
+          <span><b>1</b>One-click starter cards (police stop, tenancy)</span>
+          <span><b>2</b>Work &amp; consumer rights quick starts</span>
+          <span><b>3</b>Clear withdrawable AI consent notice</span>
+          <span><b>4</b>5-language selector (English, Pidgin, Yoruba, Igbo, Hausa)</span>
+          <span><b>5</b>Simple-language mode toggle</span>
+        </div>
+        <div class="fig-cap">
+          <strong>Figure 5 — AI Legal Assistant Welcome Screen (Actual App Capture):</strong> Users can launch straight into common Nigerian legal scenarios via four starter cards, review the consent notice reminding them not to share personal names or account numbers, and pick their preferred language before sending a message.
+        </div>
+      </div>
+
+      <div class="g3">
+        <div class="card-tint">
+          <h3 class="sub">Chat History Management</h3>
+          <p style="font-size:7.6pt;">Search past conversations, bookmark important threads, rename titles, start fresh chats, or delete older conversations anytime.</p>
+        </div>
+        <div class="card-tint">
+          <h3 class="sub">Voice Input &amp; Read-Aloud</h3>
+          <p style="font-size:7.6pt;">Dictate questions using the microphone button and click <strong>Listen</strong> on any reply to hear the answer spoken back in supported browsers.</p>
+        </div>
+        <div class="card-tint">
+          <h3 class="sub">Privacy &amp; Safety Reminders</h3>
+          <p style="font-size:7.6pt;">Consent is withdrawable in Settings, users are advised not to include personal names or account numbers, and urgent risks trigger calm safety reminders.</p>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 5 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 6: FEATURE A — AI ASSISTANT (PART 2) ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>04 · Feature A — Cited Responses &amp; Languages</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · A (Continued)</div>
+        <h1 class="page-title">Cited Responses, Nigerian Languages &amp; Honest Fallbacks</h1>
+        <p class="lead">Every response shows its verification status plainly — separating grounded answers from excerpt-only fallbacks when live explanation is unavailable.</p>
+      </div>
+
+      <div class="fig">
+        <div class="fig-inner">
+          <img src="../screenshots/fig-07-ai-assistant-response.png" alt="Real Legalens AI Assistant response showing Verified in corpus badge and Listen button" />
+          <div class="pin" style="top:17.5%; left:34%;">1</div>
+          <div class="pin" style="top:17.5%; left:79%;">2</div>
+          <div class="pin" style="top:69%; left:2%;">3</div>
+        </div>
+        <div class="callout-legend">
+          <span><b>1</b><strong>Verified in corpus</strong> status badge</span>
+          <span><b>2</b><strong>Listen</strong> Read-Aloud audio button</span>
+          <span><b>3</b>Practical bullet-point action steps</span>
+        </div>
+        <div class="fig-cap">
+          <strong>Figure 6 — Example Assistant Response (Actual App Capture):</strong> Answering <em>&ldquo;I am stopped by the police, what should I do?&rdquo;</em> — presenting constitutional context alongside calm, practical steps. Note: Example question shown for product demonstration.
+        </div>
+      </div>
+
+      <div class="g2" style="align-items:start;">
+        <div class="fig">
+          <div class="fig-inner">
+            <img src="../screenshots/fig-08-ai-assistant-languages.png" alt="Real Legalens AI Assistant showing 5-language dropdown and Source excerpts only fallback" />
+          </div>
+          <div class="fig-cap">
+            <strong>Figure 7 — Language Selector &amp; Excerpt-Only Safety Mode (Actual App Capture):</strong> Users can switch seamlessly between English, Pidgin, Yoruba, Igbo, and Hausa. When live explanation is temporarily unavailable, Legalens displays direct verified passages instead of guessing.
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <div class="card">
+            <h2 class="sec">Built for Transparency</h2>
+            <ul class="clean">
+              <li><strong>Verified Status Labels:</strong> Every reply clearly states whether it is grounded in verified passages or showing direct source excerpts only.</li>
+              <li><strong>No Made-Up Answers:</strong> If Legalens cannot confirm a provision, it tells you honestly rather than fabricating a section number.</li>
+              <li><strong>Readable Formatting:</strong> Answers break complex rules into short paragraphs, bullet points, and clear practical takeaways.</li>
+            </ul>
+          </div>
+          <div class="card-paper">
+            <h2 class="sec">Five Supported Languages</h2>
+            <p style="font-size:7.6pt; margin-bottom:4px;">Choose the language that feels most natural for everyday understanding:</p>
+            <div style="display:flex; flex-wrap:wrap; gap:4px;">
+              <span class="pill pill-ok">English</span>
+              <span class="pill pill-ok">Nigerian Pidgin</span>
+              <span class="pill pill-val">Yoruba</span>
+              <span class="pill pill-val">Igbo</span>
+              <span class="pill pill-val">Hausa</span>
+            </div>
+            <p class="muted" style="font-size:6.9pt; margin-top:4px;">Note: Recent improvements to Yoruba, Igbo, and Hausa replies and more natural scenario-based explanations are under final rollout validation (see Page 13).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 6 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 7: DASHBOARD & LEGAL RESEARCH ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">Legalens</span><span>05 · Dashboard &amp; Legal Research</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · B &amp; C</div>
+        <h1 class="page-title">User Dashboard &amp; Legal Research</h1>
+        <p class="lead">One central home screen to resume work quickly, paired with dedicated tools for searching verified Nigerian legislation and court judgments.</p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+          <h2 class="sec" style="margin:0;">B. User Dashboard Overview</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <p>The dashboard greets signed-in users with a clean command banner and quick-launch panels across their entire legal workspace.</p>
+        <div class="spec-grid">
+          <div class="spec-item"><div class="spec-lbl">What It Does</div><div class="spec-val">Displays a quick-ask bar, starter legal-question chips, an urgent detention-rights shortcut, and snapshot cards for recent chats, documents, open matters, upcoming tasks, saved searches, and unread alerts.</div></div>
+          <div class="spec-item"><div class="spec-lbl">Problem It Solves</div><div class="spec-val">Keeps ongoing questions, deadlines, and uploaded documents visible in one place instead of scattered across browser tabs and folders.</div></div>
+          <div class="spec-item"><div class="spec-lbl">What Users Do</div><div class="spec-val">Type a question straight into the quick-ask bar, rename recent chat titles inline, jump into an open matter, or click the urgent rights shortcut.</div></div>
+          <div class="spec-item"><div class="spec-lbl">Result Received</div><div class="spec-val">Immediate jump to cited answers or active records with a persistent collapsible sidebar organised into three logical tool groups.</div></div>
+        </div>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <h2 class="sec" style="margin:0;">C1. Legal Research &amp; Search</h2>
+            <span class="pill pill-ok">Available</span>
+          </div>
+          <p style="font-size:7.7pt;">Focused keyword search across verified Nigerian legal materials with structured tabs for organised research.</p>
+          <ul class="clean" style="margin-top:5px;">
+            <li><strong>Document Filters:</strong> Narrow by jurisdiction (Nigeria), type (Constitution, Legislation, Regulation, Case law, Agency guidance, Commentary), and authority level (Primary, Institutional, Secondary).</li>
+            <li><strong>Saved Searches:</strong> Bookmark recurring queries with custom titles and toggle alerts for updates.</li>
+            <li><strong>Research History:</strong> Revisit past search queries and result counts automatically.</li>
+            <li><strong>Side-by-Side Comparison:</strong> Select multiple retrieved passages to compare wording directly.</li>
+            <li><strong>Amendments History:</strong> Review recorded updates and version changes for legal texts.</li>
+            <li><strong>Export &amp; External Lookup:</strong> Export results cleanly or optionally include external public legislation references.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <h2 class="sec" style="margin:0;">C2. Case Law Research</h2>
+            <span class="pill pill-ok">Available</span>
+          </div>
+          <p style="font-size:7.7pt;">Search indexed Nigerian court judgments and move effortlessly from passage preview to wider public reading.</p>
+          <ul class="clean" style="margin-top:5px;">
+            <li><strong>Targeted Search:</strong> Look up judgments by party name, legal principle, court, or topic.</li>
+            <li><strong>Side-by-Side Reader:</strong> Select any result from the list to inspect the full indexed passage immediately.</li>
+            <li><strong>On-Demand Summary:</strong> With AI consent confirmed, request a structured summary highlighting the holding, procedural facts, and key Nigerian legal principles.</li>
+            <li><strong>Direct Public Links:</strong> Jump straight to NigeriaLII's public judgments portal using your active search term when broader case reading is needed.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-paper">
+        <div class="kicker">Who Benefits Most</div>
+        <div class="g3" style="margin-top:3px;">
+          <div><h3 class="sub">Students &amp; Academics</h3><p style="font-size:7.5pt;">Build organised reading lists with saved searches and inspect primary wording rather than paraphrased notes.</p></div>
+          <div><h3 class="sub">Legal Researchers</h3><p style="font-size:7.5pt;">Filter by authority level, compare statutory wording side by side, and review amendments history cleanly.</p></div>
+          <div><h3 class="sub">Everyday Users</h3><p style="font-size:7.5pt;">Use the dashboard quick-ask bar to jump straight into a cited answer without learning complex search syntax.</p></div>
+        </div>
+      </div>
+
+      <div class="pending-slot">
+        <strong>Screenshot Note — Founder Review Queue:</strong> Live authenticated screenshots for the <em>Dashboard Overview</em>, <em>Legal Research</em>, and <em>Case Law</em> views require signing in to a test account and are intentionally not mocked here. See Page 13 for the exact capture checklist to drop into the next PDF rebuild.
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 7 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 8: CONSTITUTION, RIGHTS & INTAKE ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>06 · Constitution, Rights &amp; Case Intake</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · D &amp; E</div>
+        <h1 class="page-title">Legal Library, Rights Centre &amp; Case Intake</h1>
+        <p class="lead">Direct access to verified constitutional wording, eight practical Nigerian rights guides, and a structured tool to prepare for speaking with a lawyer.</p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+          <h2 class="sec" style="margin:0;">D. Legal Information Library — 1999 Constitution Reader</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <p>Read verified text from the <strong>Constitution of the Federal Republic of Nigeria 1999 (as altered)</strong> directly inside Legalens — organised into expandable chapters with wording preserved verbatim.</p>
+        <div class="spec-grid">
+          <div class="spec-item"><div class="spec-lbl">What Users Do</div><div class="spec-val">Expand any chapter accordion to browse parts and provisions, or type a keyword (such as <em>fair hearing</em> or <em>privacy</em>) to filter matching chapters instantly.</div></div>
+          <div class="spec-item"><div class="spec-lbl">Result Received</div><div class="spec-val">Clean, comfortably formatted constitutional text marked as verified and current — avoiding cluttered scans and mismatched pages.</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h2 class="sec" style="margin:0;">E1. Rights Centre — Eight Everyday Nigerian Situations</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <p style="font-size:7.6pt; margin-bottom:6px;">Selecting any situation opens a calm overview, practical step-by-step actions, relevant jurisdiction cautions (such as Lagos-specific rules), and direct links to official legislation, courts, or regulators.</p>
+        <table class="compact">
+          <thead><tr><th style="width:27%;">Situation Guide</th><th style="width:37%;">Topics Covered</th><th style="width:36%;">Linked Official Sources</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Stopped by police</strong></td><td>Traffic stops, ID checks, searches, receipts</td><td>Nigeria Police Act 2020 · Constitution ss. 34 &amp; 35</td></tr>
+            <tr><td><strong>2. Tenant &amp; landlord</strong></td><td>Notices, deposits, repairs, eviction timelines</td><td>State tenancy guidance (Lagos note) · Const. ss. 43–44</td></tr>
+            <tr><td><strong>3. The workplace</strong></td><td>Termination, wages, contracts, employment disputes</td><td>Labour Act · National Industrial Court of Nigeria</td></tr>
+            <tr><td><strong>4. Consumer rights</strong></td><td>Refunds, faulty goods, warranties, seller letters</td><td>FCCPA 2018 · FCCPC complaint portal</td></tr>
+            <tr><td><strong>5. Arrest &amp; detention</strong></td><td>Rights during &amp; after arrest, safety, station records</td><td>Constitution s. 35 · Nigeria Police Act 2020</td></tr>
+            <tr><td><strong>6. Civil procedure</strong></td><td>Small claims, filing steps, deadlines, jurisdiction</td><td>Lagos State Judiciary note · Constitution s. 36</td></tr>
+            <tr><td><strong>7. Data protection (NDPA)</strong></td><td>Consent, data requests, breaches, complaints</td><td>Nigeria Data Protection Commission · Const. s. 37</td></tr>
+            <tr><td><strong>8. Digital rights &amp; cybercrime</strong></td><td>Online harassment, device searches, expression</td><td>Constitution ss. 37 &amp; 39 · Cybercrime reporting note</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+          <h2 class="sec" style="margin:0;">E2. Guided Case Intake (Lawyer-Brief Builder)</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <div class="spec-grid" style="margin-top:2px;">
+          <div class="spec-item" style="border-top:none; padding-top:0;"><div class="spec-lbl">What It Does</div><div class="spec-val">Walks users step by step through describing an issue across <strong>all 36 Nigerian states plus the FCT</strong> and 8 matter categories (tenancy, employment, police/criminal, consumer, data protection, corporate, family, other).</div></div>
+          <div class="spec-item" style="border-top:none; padding-top:0;"><div class="spec-lbl">Problem It Solves</div><div class="spec-val">Helps people stop showing up to consultations overwhelmed or missing critical receipts, notices, or timeline dates.</div></div>
+          <div class="spec-item"><div class="spec-lbl">What Users Do</div><div class="spec-val">Select state, legal area, and current stage; tick off recommended evidence documents; review suggested questions to ask a lawyer.</div></div>
+          <div class="spec-item"><div class="spec-lbl">Result Received</div><div class="spec-val">A clean, copyable and downloadable structured brief — ready to hand to a lawyer, save as a Matter, or pass directly into the Document Generator or Lawyer Directory.</div></div>
+        </div>
+      </div>
+
+      <div class="pending-slot">
+        <strong>Screenshot Note — Founder Review Queue:</strong> Live authenticated captures for <em>1999 Constitution Reader</em>, <em>Rights Centre</em> (with a guide open), and <em>Guided Case Intake</em> are listed on Page 13 for insertion once signed in.
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 8 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 9: DOCUMENT WORKSPACE & GENERATOR ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">Legalens</span><span>07 · Document Workspace &amp; Generator</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · F</div>
+        <h1 class="page-title">Document Workspace &amp; Document Generator</h1>
+        <p class="lead">Inspect real contracts, letters, and notices privately — or build clean first drafts from sixteen guided plain-language templates.</p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+          <h2 class="sec" style="margin:0;">F1. Document Workspace (Upload &amp; Analyse)</h2>
+          <span class="pill pill-val">Digital Files Ready · Scan OCR Pending</span>
+        </div>
+        <p>Users upload their own private files — <strong>PDF, DOCX, TXT, PNG, or JPEG</strong> up to <strong>15 MB</strong> each — and keep them strictly separate from public laws. Four workspace tabs guide every review:</p>
+        <div class="g4" style="margin-top:6px;">
+          <div class="card-tint" style="padding:6.5px 8px;">
+            <div class="kicker">Tab 1 · Q&amp;A</div>
+            <p style="font-size:7.2pt;">Ask direct questions or click quick prompts (<em>Summarize key terms</em>, <em>Find dates &amp; deadlines</em>, <em>Review payment terms</em>, <em>Questions for counsel</em>).</p>
+          </div>
+          <div class="card-tint" style="padding:6.5px 8px;">
+            <div class="kicker">Tab 2 · Analysis</div>
+            <p style="font-size:7.2pt;">Run 5 structured modes: Executive summary, Contract review, Clause extraction, Risk signals, and Missing clauses.</p>
+          </div>
+          <div class="card-tint" style="padding:6.5px 8px;">
+            <div class="kicker">Tab 3 · Compare</div>
+            <p style="font-size:7.2pt;">Pick a second uploaded document to compare two versions side by side and spot differences clearly.</p>
+          </div>
+          <div class="card-tint" style="padding:6.5px 8px;">
+            <div class="kicker">Tab 4 · Preview</div>
+            <p style="font-size:7.2pt;">Read the extracted text passages directly to confirm what Legalens is reviewing before acting on any summary.</p>
+          </div>
+        </div>
+        <p class="muted" style="font-size:7.1pt; margin-top:5px;"><strong>Honest limitation:</strong> Digital PDFs, Word (.docx), and plain-text files extract directly. Full high-volume reading of photographed/scanned PDFs relies on a dedicated document-scanning service currently being prepared (see Page 13).</p>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h2 class="sec" style="margin:0;">F2. Document Generator — 16 Guided Templates</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <p style="font-size:7.6pt; margin-bottom:6px;">Select a template, fill in simple guided fields, and receive a structured plain-language first draft with clear placeholders, clause explanations, copy/download actions, and a lawyer-review status label.</p>
+        <table class="compact">
+          <thead><tr><th style="width:24%;">Template Category</th><th style="width:76%;">Included Ready-to-Use Templates (16 Total)</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Correspondence</strong><br/><span class="muted">5 templates</span></td>
+              <td>Request information or records · Report a repair issue · Write to a seller or service provider · Request workplace records or clarification · Summarize a conversation</td>
+            </tr>
+            <tr>
+              <td><strong>Formal Letters</strong><br/><span class="muted">2 templates</span></td>
+              <td>Formal demand letter (preliminary) · Formal regulatory or service complaint letter</td>
+            </tr>
+            <tr>
+              <td><strong>Commercial Agreements</strong><br/><span class="muted">6 templates</span></td>
+              <td>Employment agreement (Nigeria) · Residential / commercial tenancy agreement · Service agreement · Independent consultancy agreement · Non-disclosure agreement (NDA) · Memorandum of understanding (MoU)</td>
+            </tr>
+            <tr>
+              <td><strong>Privacy &amp; Policies</strong><br/><span class="muted">3 templates</span></td>
+              <td>NDPA-aligned privacy policy draft · Website / platform terms &amp; conditions · Data processing agreement (DPA)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card-brass-left">
+        <h3 class="sub" style="color:#785D16;">Drafts Are Starting Points — Always Review Before Signing or Sending</h3>
+        <p style="font-size:7.7pt;">Every generated draft includes visible bracketed placeholders and plain-language notes explaining what each clause does. Users should treat generated documents as organised first drafts and ask a qualified Nigerian lawyer to review binding agreements before signing.</p>
+      </div>
+
+      <div class="pending-slot">
+        <strong>Screenshot Note — Founder Review Queue:</strong> Live authenticated screenshots for the <em>Document Workspace</em> and <em>Document Generator</em> screens are listed on Page 13 for insertion once captured from a signed-in test account.
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 9 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 10: MATTERS, COMPLIANCE, AGENTS & LAWYERS ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>08 · Matters, Compliance, Agents &amp; Lawyers</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Feature Spotlight · G</div>
+        <h1 class="page-title">Additional Workspace Tools</h1>
+        <p class="lead">Four companion modules help users stay organised over weeks, assess basic business privacy readiness, run focused tasks, and verify licensed lawyers.</p>
+      </div>
+
+      <div class="g2">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <h2 class="sec" style="margin:0;">Matters &amp; Cases Tracker</h2>
+            <span class="pill pill-ok">Available</span>
+          </div>
+          <p style="font-size:7.6pt;">Keep every personal or business issue organised in one dedicated folder instead of scattered emails and chats.</p>
+          <ul class="clean" style="margin-top:4px;">
+            <li>Tag matters by practice area (employment, tenancy, family, contracts, consumer, property, criminal) and open/closed status.</li>
+            <li>Track <strong>tasks with due dates</strong> and tick items off as completed.</li>
+            <li>Record structured <strong>notes</strong> and chronological <strong>timeline events</strong> (filings, hearings, deadlines, correspondence, evidence).</li>
+            <li>Link relevant uploaded documents with roles (evidence, contract, pleading, correspondence).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+            <h2 class="sec" style="margin:0;">Business Compliance (NDPA 2023)</h2>
+            <span class="pill pill-ok">Available</span>
+          </div>
+          <p style="font-size:7.6pt;">Practical self-assessment helping Nigerian startups and SMEs organise data-protection basics under the Nigeria Data Protection Act 2023.</p>
+          <ul class="clean" style="margin-top:4px;">
+            <li>Score <strong>8 weighted controls</strong> (privacy notice, lawful basis register, DPO designation, vendor DPAs, 72-hour breach plan, DSR workflow, cross-border safeguards, technical protection).</li>
+            <li>View a clear readiness score, risk tier, tailored findings, and practical recommendations.</li>
+            <li>Launch a 5-item starter compliance checklist with status and due-date tracking.</li>
+            <li>Export summaries or connect straight to privacy policy and DPA draft templates.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <h2 class="sec" style="margin:0;">10 Specialized AI Agents</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <p style="font-size:7.6pt; margin-bottom:5px;">Guided task workflows built for specific legal-information jobs — each showing clearly which steps it performs and requiring user consent before running.</p>
+        <div class="g2" style="gap:4px 12px;">
+          <ul class="clean">
+            <li><strong>Legal research agent:</strong> Searches verified statutes &amp; writes cited summaries.</li>
+            <li><strong>Legal assistant agent:</strong> Identifies issues &amp; outlines practical next steps.</li>
+            <li><strong>Document intelligence agent:</strong> Extracts obligations, dates &amp; risk signals.</li>
+            <li><strong>Contract review agent:</strong> Reviews clauses against statutory safeguards.</li>
+            <li><strong>Legal rights agent:</strong> Explains constitutional, workplace, tenant &amp; consumer rights.</li>
+          </ul>
+          <ul class="clean">
+            <li><strong>Scenario analysis agent:</strong> Breaks real-world facts into structured pathways.</li>
+            <li><strong>Case analysis agent:</strong> Organises matter timelines, notes &amp; linked records.</li>
+            <li><strong>Legal drafting agent:</strong> Guides first-draft creation with placeholder checks.</li>
+            <li><strong>Citation verification agent:</strong> Checks cited references against verified texts.</li>
+            <li><strong>Legal compliance agent:</strong> Evaluates NDPA 2023 readiness observations.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+          <h2 class="sec" style="margin:0;">Lawyer Directory &amp; Official Verification Links</h2>
+          <span class="pill pill-ok">Available</span>
+        </div>
+        <div class="spec-grid" style="margin-top:2px;">
+          <div class="spec-item" style="border-top:none; padding-top:0;"><div class="spec-lbl">What It Provides</div><div class="spec-val">Direct links to the official <strong>Nigerian Bar Association (NBA) Find-a-Lawyer</strong> directory, <strong>digital licence verification</strong> portal, court links (e.g., National Industrial Court), regulators (FCCPC), and legal-aid referrals (FIDA Nigeria state branches).</div></div>
+          <div class="spec-item" style="border-top:none; padding-top:0;"><div class="spec-lbl">How It Prepares Users</div><div class="spec-val">Includes state and practice-area checklists, suggested questions to ask a prospective lawyer, and a reminder of what records to bring to the consultation. Legalens does not fabricate unverified lawyer listings.</div></div>
+        </div>
+      </div>
+
+      <div class="card-tint">
+        <h3 class="sub">Notifications &amp; Account Settings</h3>
+        <p style="font-size:7.6pt;">Users also have a dedicated <strong>Notifications</strong> inbox for reminders and workspace updates, plus a <strong>Settings</strong> screen where they can manage profile details, review or withdraw AI processing consent, and control their personal account data.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 10 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 11: EXAMPLE USER JOURNEYS (1-3) ======================== -->
+  <section class="page">
+    <div class="r-head"><span class="brand">Legalens</span><span>09 · Example User Journeys (1–3)</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Practical Walkthroughs</div>
+        <h1 class="page-title">Example User Journeys (Part I)</h1>
+        <p class="lead">How real people use Legalens step by step to handle everyday legal questions, research assignments, and business obligations.</p>
+      </div>
+
+      <div class="card-paper" style="padding:6px 10px;">
+        <p style="font-size:7.4pt;"><strong>Illustrative Examples Notice:</strong> All five user journeys on Pages 11 and 12 are illustrative scenarios demonstrating verified Legalens workflows. They are <strong>not</strong> real user records or case outcomes.</p>
+      </div>
+
+      <div class="journey-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="sec" style="margin:0;">Journey 1 — An Individual Checking Police-Stop Rights</h2>
+          <span class="pill pill-val">Illustrative Example</span>
+        </div>
+        <div class="journey-grid">
+          <div class="j-step"><div class="k">1. Objective</div><div class="v">Understand calm, lawful steps and personal rights when stopped at a police checkpoint.</div></div>
+          <div class="j-step"><div class="k">2. Feature</div><div class="v">Rights Centre &amp; AI Legal Assistant.</div></div>
+          <div class="j-step"><div class="k">3. Actions</div><div class="v">Opens <em>Stopped by police</em> or clicks the starter prompt card (optionally choosing Pidgin, Yoruba, Igbo, or Hausa).</div></div>
+          <div class="j-step"><div class="k">4. Result</div><div class="v">Step-by-step guidance plus links to Police Act 2020 and Constitution ss. 34–35 (matching Figure 6).</div></div>
+          <div class="j-step"><div class="k">5. How It Helps</div><div class="v">Replaces panic and rumours with clear, calm orientation before the situation escalates.</div></div>
+        </div>
+      </div>
+
+      <div class="journey-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="sec" style="margin:0;">Journey 2 — A Student Researching a Nigerian Constitutional Provision</h2>
+          <span class="pill pill-val">Illustrative Example</span>
+        </div>
+        <div class="journey-grid">
+          <div class="j-step"><div class="k">1. Objective</div><div class="v">Locate exact wording of the right to fair hearing (Section 36) for a university essay.</div></div>
+          <div class="j-step"><div class="k">2. Feature</div><div class="v">1999 Constitution Reader &amp; Legal Research.</div></div>
+          <div class="j-step"><div class="k">3. Actions</div><div class="v">Filters <em>fair hearing</em> in the Constitution reader, opens Chapter IV, checks Case Law links, and saves the search.</div></div>
+          <div class="j-step"><div class="k">4. Result</div><div class="v">Exact preserved statutory wording plus a bookmarked query ready to revisit while writing.</div></div>
+          <div class="j-step"><div class="k">5. How It Helps</div><div class="v">Cuts reading friction and builds good habits of citing primary text instead of secondary blogs.</div></div>
+        </div>
+      </div>
+
+      <div class="journey-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="sec" style="margin:0;">Journey 3 — A Business Owner Checking Privacy Readiness</h2>
+          <span class="pill pill-val">Illustrative Example</span>
+        </div>
+        <div class="journey-grid">
+          <div class="j-step"><div class="k">1. Objective</div><div class="v">Understand basic data-protection duties under NDPA 2023 before launching an online store.</div></div>
+          <div class="j-step"><div class="k">2. Feature</div><div class="v">Business Compliance &amp; Document Generator.</div></div>
+          <div class="j-step"><div class="k">3. Actions</div><div class="v">Completes the 8-control assessment, loads the starter checklist, and opens the NDPA-aligned privacy policy template.</div></div>
+          <div class="j-step"><div class="k">4. Result</div><div class="v">Readiness score, risk tier, dated checklist tasks, and a structured first-draft privacy policy with placeholders.</div></div>
+          <div class="j-step"><div class="k">5. How It Helps</div><div class="v">Turns an unfamiliar compliance statute into concrete tasks to review with legal counsel before launch.</div></div>
+        </div>
+      </div>
+
+      <div class="card-ink">
+        <div class="kicker">One Consistent Design Principle Across Every Journey</div>
+        <p style="font-size:8.1pt; line-height:1.45;">Notice that Legalens never forces users to memorise section numbers or legal Latin first. Every journey starts with an everyday situation, connects the user to verified Nigerian sources, and finishes with an organised record or clear next step.</p>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 11 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 12: JOURNEYS (4-5) & WHO CAN USE ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>10 · Journeys (4–5) &amp; Who Can Use Legalens</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Walkthroughs &amp; Audiences</div>
+        <h1 class="page-title">Example User Journeys (Part II) &amp; Who Can Use Legalens?</h1>
+        <p class="lead">Two more practical scenarios followed by the seven groups who benefit most from Legalens's everyday tools.</p>
+      </div>
+
+      <div class="journey-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="sec" style="margin:0;">Journey 4 — Reviewing a Lease or Employment Contract Before Signing</h2>
+          <span class="pill pill-val">Illustrative Example</span>
+        </div>
+        <div class="journey-grid">
+          <div class="j-step"><div class="k">1. Objective</div><div class="v">Spot notice periods, payment terms, and unclear obligations in a new agreement PDF.</div></div>
+          <div class="j-step"><div class="k">2. Feature</div><div class="v">Document Workspace (Q&amp;A &amp; Analysis tabs).</div></div>
+          <div class="j-step"><div class="k">3. Actions</div><div class="v">Uploads the PDF/DOCX, clicks <em>Find dates &amp; deadlines</em>, runs <em>Contract review</em>, and opens <em>Questions for counsel</em>.</div></div>
+          <div class="j-step"><div class="k">4. Result</div><div class="v">Passage-anchored summary of stated fees, notice dates, and clauses worth clarifying before signing.</div></div>
+          <div class="j-step"><div class="k">5. How It Helps</div><div class="v">Replaces skimming blind paragraphs with targeted reading anchored directly to the uploaded pages.</div></div>
+        </div>
+      </div>
+
+      <div class="journey-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 class="sec" style="margin:0;">Journey 5 — Preparing a Complete Brief Before Meeting a Lawyer</h2>
+          <span class="pill pill-val">Illustrative Example</span>
+        </div>
+        <div class="journey-grid">
+          <div class="j-step"><div class="k">1. Objective</div><div class="v">Arrive organised for a paid consultation on a tenancy or unpaid-salary dispute.</div></div>
+          <div class="j-step"><div class="k">2. Feature</div><div class="v">Guided Case Intake, Matters &amp; Lawyer Directory.</div></div>
+          <div class="j-step"><div class="k">3. Actions</div><div class="v">Selects state and issue stage, gathers recommended receipts, saves a Matter timeline, and checks the official NBA licence portal.</div></div>
+          <div class="j-step"><div class="k">4. Result</div><div class="v">Structured one-page brief, linked document list, and verified lawyer-lookup links.</div></div>
+          <div class="j-step"><div class="k">5. How It Helps</div><div class="v">Saves valuable consultation time by turning scattered story details into clear chronological facts.</div></div>
+        </div>
+      </div>
+
+      <div style="margin-top:2px;">
+        <h2 class="sec" style="font-size:12pt; margin-bottom:4px;">Who Can Use Legalens?</h2>
+        <div class="g2" style="gap:6px;">
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">1. Individuals &amp; Everyday Citizens</h3>
+            <p style="font-size:7.4pt;">Quickly check rights during police stops, tenancy disagreements, workplace issues, or consumer refund complaints in plain language.</p>
+          </div>
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">2. Students</h3>
+            <p style="font-size:7.4pt;">Read the 1999 Constitution directly, save research queries, review verified passages, and build strong citation habits for coursework.</p>
+          </div>
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">3. Entrepreneurs</h3>
+            <p style="font-size:7.4pt;">Draft clean preliminary NDAs, service agreements, and complaint letters; understand key NDPA 2023 obligations early.</p>
+          </div>
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">4. Small &amp; Medium-Sized Businesses</h3>
+            <p style="font-size:7.4pt;">Review vendor contracts, track business compliance checklists, and keep ongoing disputes and documents neatly organised.</p>
+          </div>
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">5. Legal Researchers</h3>
+            <p style="font-size:7.4pt;">Filter Nigerian legislation by authority level, compare statutory wording side by side, and inspect amendment history records.</p>
+          </div>
+          <div class="card" style="padding:7px 9px;">
+            <h3 class="sub">6. Legal Practitioners</h3>
+            <p style="font-size:7.4pt;">Accelerate preliminary statutory lookups, check citations, and receive better-organised intake briefs from prospective clients.</p>
+          </div>
+        </div>
+        <div class="card-tint" style="margin-top:6px; padding:7px 10px;">
+          <h3 class="sub">7. Educational Institutions &amp; Legal-Literacy Clinics</h3>
+          <p style="font-size:7.4pt;">Use Legalens as a practical teaching aid demonstrating how to read primary Nigerian legislation, verify citations against source text, and distinguish general legal information from formal legal advice.</p>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 12 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 13: SCOPE, LIMITATIONS & REVIEW ======================== -->
+  <section class="page tight">
+    <div class="r-head"><span class="brand">Legalens</span><span>11 · Product Scope &amp; Limitations</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Transparency &amp; Boundaries</div>
+        <h1 class="page-title">Product Scope, Limitations &amp; Review Checklist</h1>
+        <p class="lead">An honest separation of what works today, what is actively being refined, and what is planned for future releases.</p>
+      </div>
+
+      <div class="g3">
+        <div class="card">
+          <div style="margin-bottom:4px;"><span class="pill pill-ok">Available Now</span></div>
+          <h3 class="sub">Verified Current Features</h3>
+          <ul class="clean" style="margin-top:3px;">
+            <li>Public overview &amp; sample statutory citation record.</li>
+            <li>Account sign-up, sign-in &amp; password recovery.</li>
+            <li>User Dashboard overview &amp; quick-ask bar.</li>
+            <li>AI Legal Assistant (chat, starter cards, voice, citations).</li>
+            <li>Legal Research &amp; Case Law search.</li>
+            <li>1999 Constitution chapter reader.</li>
+            <li>Rights Centre (8 everyday Nigerian guides).</li>
+            <li>Guided Case Intake (36 states + FCT).</li>
+            <li>Document Workspace (digital files, Q&amp;A, 5 analyses, compare).</li>
+            <li>Document Generator (16 guided templates).</li>
+            <li>Matters tracker, NDPA 2023 Compliance, 10 AI Agents &amp; Lawyer Directory links.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="margin-bottom:4px;"><span class="pill pill-val">Under Refinement</span></div>
+          <h3 class="sub">Active Improvements</h3>
+          <ul class="clean" style="margin-top:3px;">
+            <li><strong>Local-Language Polish:</strong> Ongoing rollout and quality review for Yoruba, Igbo, and Hausa replies and more natural scenario explanations.</li>
+            <li><strong>Scanned-PDF Reading:</strong> Dedicated scanning support for photographed or low-text PDFs is being prepared separately from digital uploads.</li>
+            <li><strong>Draft &amp; Citation Checks:</strong> Continuous testing of plain-language templates and citation wording clarity.</li>
+            <li><strong>Excerpt-Only Fallback UX:</strong> Ensuring smooth readability whenever live explanations are temporarily unavailable.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div style="margin-bottom:4px;"><span class="pill pill-plan">Planned Future</span></div>
+          <h3 class="sub">On the Horizon</h3>
+          <ul class="clean" style="margin-top:3px;">
+            <li><strong>Wider State Coverage:</strong> Broader verified collections of Nigerian state-level laws (beyond initial federal &amp; Lagos focus).</li>
+            <li><strong>Expanded Case-Law Library:</strong> Deeper indexed coverage of appellate judgments alongside public portal links.</li>
+            <li><strong>Participating Lawyers:</strong> Verified onboarding pathways for licensed Nigerian practitioners in future directories.</li>
+            <li><strong>Enhanced Mobile Flows:</strong> Continued comfort refinements for small phone screens and low-bandwidth connections.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-seal-left">
+        <h3 class="sub" style="color:#8C3B2E;">Important Legal-Information Disclaimer</h3>
+        <p style="font-size:7.8pt; line-height:1.42;">Legalens provides <strong>AI-assisted legal information, research tools, and document-organisation support only</strong>. It is <strong>not</strong> a law firm, court, licensed attorney, or substitute for formal legal advice. Nigerian laws change, state rules differ, and small factual details can change an outcome. Always verify cited provisions against primary official sources and consult a qualified Nigerian lawyer before taking consequential legal action.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="sec" style="margin-bottom:3px;">Authenticated Screenshots Pending Founder Review</h2>
+        <p style="font-size:7.4pt; margin-bottom:5px;">This edition includes genuine live captures of all public screens plus three verified AI Assistant views. To maintain strict visual honesty, no fictional mockups were substituted for signed-in workspace pages. The founder may capture and add the screens below to refresh this document:</p>
+        <table class="compact">
+          <thead><tr><th style="width:27%;">Workspace Screen</th><th style="width:25%;">Application Path</th><th style="width:32%;">Recommended State to Show</th><th style="width:16%;">Status</th></tr></thead>
+          <tbody>
+            <tr><td>Dashboard Overview</td><td class="mono">/dashboard</td><td>Welcome banner &amp; snapshot cards</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+            <tr><td>Legal Research &amp; Case Law</td><td class="mono">/dashboard/search · /cases</td><td>Active search with filtered results</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+            <tr><td>1999 Constitution Reader</td><td class="mono">/dashboard/constitution</td><td>Chapter IV expanded showing s. 36</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+            <tr><td>Rights Centre &amp; Case Intake</td><td class="mono">/dashboard/rights · /intake</td><td>&ldquo;Stopped by police&rdquo; guide open</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+            <tr><td>Document Workspace &amp; Drafting</td><td class="mono">/dashboard/documents · /drafting</td><td>Sample uploaded file / template view</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+            <tr><td>Matters, Compliance, Agents, Lawyers</td><td class="mono">/dashboard/matters · /compliance · /agents · /lawyers</td><td>Clean starter or sample records</td><td><span class="pill pill-plan">To Capture</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide</span><span class="pg">Page 13 of 14</span></div>
+  </section>
+
+  <!-- ======================== PAGE 14: QUICK REFERENCE & DOCUMENT INFO ======================== -->
+  <section class="page grain">
+    <div class="r-head"><span class="brand">Legalens</span><span>12 · Quick Reference &amp; Document Info</span></div>
+    <div class="content">
+      <div>
+        <div class="kicker">Summary &amp; Reference</div>
+        <h1 class="page-title">Quick Feature Reference</h1>
+        <p class="lead">At-a-glance map of every user-facing Legalens module and the simple three-step path to get started.</p>
+      </div>
+
+      <table class="compact">
+        <thead><tr><th style="width:24%;">Feature</th><th style="width:42%;">Primary User Benefit</th><th style="width:20%;">Best For</th><th style="width:14%;">Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>AI Legal Assistant</strong></td><td>Plain-language Q&amp;A in 5 languages with source badges &amp; audio</td><td>Everyone</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>User Dashboard</strong></td><td>Quick-ask bar and snapshot of recent chats, files, tasks &amp; alerts</td><td>All Users</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Legal Research</strong></td><td>Filtered statute search, saved queries, history, compare &amp; updates</td><td>Students, Researchers</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Case Law Research</strong></td><td>Indexed court judgments, summaries &amp; public portal links</td><td>Researchers, Lawyers</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>1999 Constitution Reader</strong></td><td>Chapter-by-chapter verified text with instant keyword filter</td><td>Students, Citizens</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Rights Centre</strong></td><td>8 everyday Nigerian guides with action steps &amp; official links</td><td>Individuals</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Guided Case Intake</strong></td><td>Structured lawyer-brief builder across 36 states + FCT</td><td>Consultation Prep</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Document Workspace</strong></td><td>Private file Q&amp;A, 5 analyses, comparison &amp; text preview</td><td>SMEs, Professionals</td><td><span class="pill pill-val">OCR Pending</span></td></tr>
+          <tr><td><strong>Document Generator</strong></td><td>16 guided plain-language templates across 4 categories</td><td>SMEs, Founders</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Matters &amp; Cases</strong></td><td>Tasks, due dates, notes, timeline events &amp; linked files</td><td>Individuals, SMEs</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Business Compliance</strong></td><td>NDPA 2023 8-control readiness check &amp; starter checklist</td><td>Startups, SMEs</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>10 AI Agents</strong></td><td>Focused guided workflows for research, review &amp; verification</td><td>Power Users</td><td><span class="pill pill-ok">Available</span></td></tr>
+          <tr><td><strong>Lawyer Directory</strong></td><td>Official NBA finder, licence verification &amp; prep checklists</td><td>All Users</td><td><span class="pill pill-ok">Available</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="fig">
+        <div class="fig-inner">
+          <img src="../screenshots/fig-03-landing-how-it-works.png" alt="Live Legalens three-step onboarding strip and closing banner" />
+        </div>
+        <div class="fig-cap">
+          <strong>Figure 8 — Getting Started in Three Steps (Live Capture):</strong> Closing section of the public Legalens homepage summarising onboarding: create a private account, search the law or upload a document, and act with verified sources in hand.
+        </div>
+      </div>
+
+      <div class="card-ink">
+        <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px; align-items:center;">
+          <div>
+            <div class="kicker">Document Information</div>
+            <h2 class="sec" style="font-size:12pt; margin-bottom:4px;">Legalens — Product Brief</h2>
+            <p style="font-size:7.9pt; line-height:1.46;">This document describes the real user-facing Legalens application as observed in December 2026. All public homepage, sign-in, registration, and AI Assistant visuals are genuine captures of the product.</p>
+          </div>
+          <div style="border-left:1px solid rgba(231,216,180,0.3); padding-left:14px; font-family:'IBM Plex Mono',monospace; font-size:7.3pt; line-height:1.75; color:#E5ECE8;">
+            <div><span style="color:#C7A968;">PRODUCT:</span> Legalens</div>
+            <div><span style="color:#C7A968;">FOUNDER:</span> Oluwadamilare Adeosun</div>
+            <div><span style="color:#C7A968;">EDITION:</span> Version 1.0</div>
+            <div><span style="color:#C7A968;">DATE:</span> December 2026</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="r-foot"><span>Legalens · Product Overview and User Experience Guide · Version 1.0</span><span class="pg">Page 14 of 14</span></div>
+  </section>
+
+</body>
+</html>

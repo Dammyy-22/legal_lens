@@ -192,6 +192,7 @@ function AskPageContent() {
   const [editingThreadId, setEditingThreadId] = useState<string | null>(null)
   const [threadTitleDraft, setThreadTitleDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [failedPrompt, setFailedPrompt] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   const [speechInSupported, setSpeechInSupported] = useState(false)
@@ -350,6 +351,7 @@ function AskPageContent() {
   const loadConversation = useCallback(async (targetId: string) => {
     setLoadingThread(true)
     setError(null)
+    setFailedPrompt(null)
     setThreadsOpen(false)
     try {
       const supabase = createClient()
@@ -480,6 +482,7 @@ function AskPageContent() {
     setTurns([])
     setExpandedSources({})
     setError(null)
+    setFailedPrompt(null)
     setThreadsOpen(false)
     setShowScrollDown(false)
     textareaRef.current?.focus()
@@ -634,6 +637,7 @@ function AskPageContent() {
     if (clearComposer) setQuestion('')
     setLoading(true)
     setError(null)
+    setFailedPrompt(null)
 
     try {
       await ensureConsent(CONSENT_PURPOSES.legalQa)
@@ -668,6 +672,7 @@ function AskPageContent() {
     } catch (submitError) {
       setTurns((prev) => prev.filter((t) => t.id !== optimisticId))
       if (clearComposer) setQuestion(trimmedQuestion)
+      setFailedPrompt(trimmedQuestion)
       setError(submitError instanceof Error ? submitError.message : 'Question failed. Please try again.')
     } finally {
       setLoading(false)
@@ -1000,7 +1005,7 @@ function AskPageContent() {
               <button
                 type="button"
                 onClick={startNewConversation}
-                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper"
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-white px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-paper xl:hidden"
               >
                 <MessageSquarePlus size={14} />
                 <span className="hidden sm:inline">New chat</span>
@@ -1104,8 +1109,9 @@ function AskPageContent() {
               }
 
               const priorUserTurn = [...turns.slice(0, turnIndex)].reverse().find((t) => t.role === 'user')
-              const conversationHistoryText = turns
+              const userConversationText = turns
                 .slice(0, turnIndex + 1)
+                .filter((t) => t.role === 'user')
                 .map((t) => t.content)
                 .join('\n')
               const badge = getAnswerVerificationBadge(turn, priorUserTurn?.content ?? '')
@@ -1119,7 +1125,7 @@ function AskPageContent() {
               const sourcesOpen = expandedSources[turn.id] ?? isLatestAssistant
               const clarifying =
                 isLatestAssistant && !loading && turn.risk_level !== 'high_risk'
-                  ? getClarifyingSuggestions(priorUserTurn?.content ?? '', conversationHistoryText)
+                  ? getClarifyingSuggestions(priorUserTurn?.content ?? '', userConversationText)
                   : null
 
               return (
@@ -1342,17 +1348,31 @@ function AskPageContent() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start justify-between gap-2 rounded-xl border border-seal/25 bg-seal/5 px-3.5 py-2 text-xs text-seal"
+                className="flex items-center justify-between gap-2 rounded-xl border border-seal/25 bg-seal/5 px-3.5 py-2 text-xs text-seal"
               >
-                <span className="leading-relaxed">{error}</span>
-                <button
-                  type="button"
-                  aria-label="Dismiss error"
-                  onClick={() => setError(null)}
-                  className="shrink-0 rounded p-0.5 hover:bg-seal/10"
-                >
-                  <X size={13} />
-                </button>
+                <span className="min-w-0 flex-1 leading-relaxed">{error}</span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {failedPrompt && !loading && (
+                    <button
+                      type="button"
+                      onClick={() => void submitQuestionText(failedPrompt, false)}
+                      className="rounded-full border border-seal/30 bg-white px-2.5 py-1 text-[11px] font-medium text-seal transition-colors hover:bg-seal/10"
+                    >
+                      Retry
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Dismiss error"
+                    onClick={() => {
+                      setError(null)
+                      setFailedPrompt(null)
+                    }}
+                    className="shrink-0 rounded p-0.5 hover:bg-seal/10"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
               </div>
             )}
 

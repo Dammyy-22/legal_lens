@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" width="920" height="340" font-family="'Plus Jakarta Sans', system-ui, sans-serif">
+  <rect x="0" y="0" width="920" height="340" rx="10" fill="#F5F1E7" stroke="#D5DFDA" stroke-width="1.2"/>
+
+  <!-- Left: Concentric TAM / SAM / SOM Diagram -->
+  <text x="28" y="30" font-family="'IBM Plex Mono', monospace" font-size="9.5" fill="#785D16" letter-spacing="0.8">ILLUSTRATIVE NIGERIA MARKET SIZING (ANNUAL REVENUE POTENTIAL)</text>
+
+  <!-- TAM Circle -->
+  <circle cx="195" cy="186" r="126" fill="#D5DFDA" stroke="#14261E" stroke-width="1.4"/>
+  <text x="195" y="90" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8.4" font-weight="600" fill="#14261E">TAM · ~USD 85M–160M / yr</text>
+  <text x="195" y="104" text-anchor="middle" font-size="7.7" fill="#3C5A4C">All digital legal research, info &amp; doc tools</text>
+
+  <!-- SAM Circle -->
+  <circle cx="195" cy="212" r="90" fill="#1F4D3D" stroke="#F5F1E7" stroke-width="1.6"/>
+  <text x="195" y="158" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8.0" font-weight="600" fill="#C7A968">SAM · ~USD 18M–42M / yr</text>
+  <text x="195" y="172" text-anchor="middle" font-size="7.7" fill="#EEF2F0">Active lawyers, formal SMEs, students</text>
+
+  <!-- SOM Circle -->
+  <circle cx="195" cy="248" r="46" fill="#B08D3E" stroke="#14261E" stroke-width="1.2"/>
+  <text x="195" y="239" text-anchor="middle" font-family="'IBM Plex Mono', monospace" font-size="8.5" font-weight="700" fill="#14261E">SOM</text>
+  <text x="195" y="253" text-anchor="middle" font-size="8.0" font-weight="700" fill="#14261E">USD 0.4M–1.5M</text>
+  <text x="195" y="266" text-anchor="middle" font-size="7.2" fill="#14261E">3–5 yr target*</text>
+
+  <!-- Right: Verified Macro Baseline Bars -->
+  <text x="385" y="64" font-size="12" font-weight="700" fill="#14261E">Verified Nigerian Baseline Drivers</text>
+  <text x="385" y="80" font-size="9.5" fill="#3C5A4C">External institutional metrics grounding segment estimates (see References)</text>
+
+  <!-- Metric Cards -->
+  <rect x="385" y="96" width="244" height="62" rx="7" fill="#FFFFFF" stroke="#D5DFDA"/>
+  <text x="401" y="118" font-family="'Space Grotesk', sans-serif" font-size="22" font-weight="700" fill="#14261E">234–237M</text>
+  <text x="401" y="135" font-size="9.5" font-weight="600" fill="#785D16">National Population (2025 est.)</text>
+  <text x="401" y="149" font-size="8.5" fill="#3C5A4C">UN / World Bank · ~70% under age 30</text>
+
+  <rect x="645" y="96" width="247" height="62" rx="7" fill="#FFFFFF" stroke="#D5DFDA"/>
+  <text x="661" y="118" font-family="'Space Grotesk', sans-serif" font-size="22" font-weight="700" fill="#14261E">148.17M</text>
+  <text x="661" y="135" font-size="9.5" font-weight="600" fill="#785D16">Active Internet Subscriptions</text>
+  <text x="661" y="149" font-size="8.5" fill="#3C5A4C">NCC (Dec 2025) · 51.97% broadband</text>
+
+  <rect x="385" y="172" width="244" height="62" rx="7" fill="#FFFFFF" stroke="#D5DFDA"/>
+  <text x="401" y="194" font-family="'Space Grotesk', sans-serif" font-size="22" font-weight="700" fill="#14261E">39.65M</text>
+  <text x="401" y="211" font-size="9.5" font-weight="600" fill="#785D16">MSMEs (96.9% micro/nano)</text>
+  <text x="401" y="225" font-size="8.5" fill="#3C5A4C">SMEDAN / NBS (2021) · 46.3% of GDP</text>
+
+  <rect x="645" y="172" width="247" height="62" rx="7" fill="#FFFFFF" stroke="#D5DFDA"/>
+  <text x="661" y="194" font-family="'Space Grotesk', sans-serif" font-size="22" font-weight="700" fill="#14261E">210,000+</text>
+  <text x="661" y="211" font-size="9.5" font-weight="600" fill="#785D16">Lawyers Called to Nigerian Bar</text>
+  <text x="661" y="225" font-size="8.5" fill="#3C5A4C">Supreme Court Roll (cumulative; active lower)</text>
+
+  <!-- Assumption Callout -->
+  <rect x="385" y="250" width="507" height="64" rx="7" fill="#EEF2F0" stroke="#1F4D3D" stroke-width="1"/>
+  <text x="401" y="270" font-family="'IBM Plex Mono', monospace" font-size="8.8" font-weight="600" fill="#14261E">*MODEL ASSUMPTION NOTICE (ILLUSTRATIVE, NOT REVENUE FORECAST):</text>
+  <text x="401" y="286" font-size="8.8" fill="#3C5A4C">Bottom-up assumptions use proposed tiers (USD $3–$50/mo equiv. depending on FX &amp; segment)</text>
+  <text x="401" y="300" font-size="8.8" fill="#3C5A4C">assuming 0.5%–1.5% paid conversion of digitally active SMEs/individuals &amp; 1%–3% active Bar.</text>
+</svg>
