@@ -60,7 +60,7 @@ export function AuthShell({
               Notice
             </p>
             <p className="mt-1">
-              LegalLens gives legal information, not legal advice or legal representation.{' '}
+              LegaLens gives legal information, not legal advice or legal representation.{' '}
               <Link href="/privacy" className="underline hover:text-white">
                 Privacy Policy
               </Link>

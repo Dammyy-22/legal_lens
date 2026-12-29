@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { AuthShell } from '@/components/AuthShell'
 import { PASSWORD_RULE_HINT, validatePassword } from '@/lib/password-policy'
+import { fetchPublicRuntimeConfig } from '@/lib/runtime-config'
 
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
@@ -26,8 +27,19 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [registrationEnabled, setRegistrationEnabled] = useState(true)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+
+  useEffect(() => {
+    let active = true
+    void fetchPublicRuntimeConfig().then((cfg) => {
+      if (active) setRegistrationEnabled(cfg.registration_enabled)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -35,6 +47,11 @@ export default function RegisterPage() {
     setError('')
     setSuccess('')
 
+    if (!registrationEnabled) {
+      setError('New registrations are temporarily paused by platform administrators.')
+      setLoading(false)
+      return
+    }
     if (!fullName.trim()) {
       setError('Full name is required')
       setLoading(false)
@@ -116,6 +133,17 @@ export default function RegisterPage() {
       {success && (
         <div role="status" className="mb-4 rounded-md border border-ink/15 bg-paper/60 p-3.5 text-sm text-ink">
           {success}
+        </div>
+      )}
+
+      {!registrationEnabled && (
+        <div role="status" className="mb-4 rounded-md border border-brass/35 bg-paper p-3.5 text-sm text-ink">
+          New account registrations are temporarily paused by platform administrators. If you
+          already have an account, please{' '}
+          <Link href="/auth/login" className="font-medium text-brass-600 underline">
+            sign in
+          </Link>
+          .
         </div>
       )}
 

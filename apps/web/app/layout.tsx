@@ -20,8 +20,8 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://legallens.ng',
   ),
   title: {
-    default: 'LegalLens AI | Nigerian legal information',
-    template: '%s | LegalLens AI',
+    default: 'LegaLens | Nigerian legal information',
+    template: '%s | LegaLens',
   },
   description:
     'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
@@ -31,14 +31,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_NG',
-    siteName: 'LegalLens AI',
-    title: 'LegalLens AI | Nigerian legal information',
+    siteName: 'LegaLens',
+    title: 'LegaLens | Nigerian legal information',
     description:
       'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LegalLens AI | Nigerian legal information',
+    title: 'LegaLens | Nigerian legal information',
     description:
       'Understand Nigerian law through clear explanations, searchable primary sources, and practical guides.',
   },

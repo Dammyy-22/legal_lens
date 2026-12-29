@@ -219,7 +219,7 @@ export function getAnswerVerificationBadge(
   return {
     tone: 'verified',
     label: 'Verified in corpus',
-    detail: 'All claims are linked to verified texts retrieved from the LegalLens database.',
+    detail: 'All claims are linked to verified texts retrieved from the LegaLens database.',
   }
 }
 

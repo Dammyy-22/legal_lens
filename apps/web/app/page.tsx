@@ -230,14 +230,14 @@ export default function Home() {
       <section className="mx-auto max-w-6xl space-y-6 px-5 py-10 sm:px-8">
         <div className="max-w-3xl">
  <p className="font-mono text-[10px] text-brass-600">
-            Why LegalLens
+            Why LegaLens
           </p>
           <h2 className="mt-1.5 font-display text-2xl font-medium text-ink">
             Built for clarity when the stakes are high.
           </h2>
           <p className="mt-2 text-sm leading-6 text-ink-400">
             Facing a legal dispute, contract, or compliance deadline is stressful when you do not
-            know where you stand. LegalLens checks verified Nigerian primary texts, cites exact
+            know where you stand. LegaLens checks verified Nigerian primary texts, cites exact
             sections, and tells you plainly when a rule is missing or unclear.
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function Home() {
           <BrandLogo compact />
           <div className="flex max-w-2xl flex-col gap-2 sm:items-end">
             <p className="text-xs leading-5 text-ink-400 sm:text-right">
-              LegalLens gives legal information, not legal advice. Speak with a qualified Nigerian
+              LegaLens gives legal information, not legal advice. Speak with a qualified Nigerian
               lawyer before relying on any document or analysis.
             </p>
             <div className="flex items-center gap-4 text-xs text-ink-400">

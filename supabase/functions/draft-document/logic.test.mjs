@@ -10,7 +10,7 @@ import {
 
 test('detectDraftPromptLeakage detects system prompt instructions and tags', () => {
   assert.equal(
-    detectDraftPromptLeakage('You are a writing assistant for LegalLens. Rules: ...'),
+    detectDraftPromptLeakage('You are a writing assistant for LegaLens. Rules: ...'),
     true,
   )
   assert.equal(

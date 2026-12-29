@@ -130,7 +130,7 @@ export default function CasesPage() {
       {loading ? (
         <div role="status" className="mb-6 flex items-center gap-2 rounded-lg border border-ink/10 bg-white p-5 text-sm text-ink-400">
           <LoaderCircle size={15} className="animate-spin" />
-          Checking LegalLens case-law index...
+          Checking LegaLens case-law index...
         </div>
       ) : results.length === 0 ? (
         <section className="mb-7 rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
@@ -140,7 +140,7 @@ export default function CasesPage() {
               : 'No verified case-law judgments are indexed in this deployment yet'}
           </h2>
           <p className="mt-1.5 text-sm leading-6 text-ink-400">
-            LegalLens admits case law only after human corpus verification rather than relying on unverified third-party scrapes. Verified{' '}
+            LegaLens admits case law only after human corpus verification rather than relying on unverified third-party scrapes. Verified{' '}
             <code className="rounded bg-paper px-1.5 py-0.5 text-xs">case_law</code> records ingested via Admin appear directly here.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
@@ -255,7 +255,7 @@ export default function CasesPage() {
             Secondary lookup on NigeriaLII <ArrowUpRight size={15} className="text-brass-600" />
           </h2>
           <p className="mt-1.5 text-xs leading-5 text-ink-400">
-            Open NigeriaLII&apos;s public court judgment index if a judgment is not yet verified in LegalLens.
+            Open NigeriaLII&apos;s public court judgment index if a judgment is not yet verified in LegaLens.
           </p>
         </a>
 

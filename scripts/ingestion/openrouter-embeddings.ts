@@ -30,7 +30,7 @@ async function embedWithOpenRouterBatch(
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
-          'X-OpenRouter-Title': 'LegalLens',
+          'X-OpenRouter-Title': 'LegaLens',
         },
         body: JSON.stringify({
           model,

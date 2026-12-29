@@ -3,7 +3,10 @@
 create schema if not exists auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text);
 create or replace function auth.uid() returns uuid as $$
-    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+    select coalesce(
+        nullif(current_setting('request.jwt.claim.sub', true), ''),
+        nullif(auth.jwt() ->> 'sub', '')
+    )::uuid
 $$ language sql stable;
 create or replace function auth.jwt() returns jsonb as $$
     select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)

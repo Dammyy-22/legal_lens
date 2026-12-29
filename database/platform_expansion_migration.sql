@@ -1,4 +1,4 @@
--- LegalLens Platform Feature Expansion Migration
+-- LegaLens Platform Feature Expansion Migration
 -- Apply after database/audit_hardening_v2_migration.sql. Safe to re-run (idempotent).
 
 -- ============================================================

@@ -269,7 +269,7 @@ function SearchPageContent() {
   function handleExportReport() {
     if (results.length === 0) return
     const lines: string[] = [
-      `# LegalLens Research Report`,
+      `# LegaLens Research Report`,
       `Query: ${query}`,
       `Date: ${new Date().toISOString()}`,
       `Filters: jurisdiction=${filters.jurisdiction || 'all'}, type=${filters.documentType || 'all'}, authority=${filters.authorityLevel || 'all'}`,
@@ -728,7 +728,7 @@ function SearchPageContent() {
           <div className="border-b border-ink/10 px-5 py-4">
             <h2 className="font-display text-lg font-medium text-ink">Amendments &amp; statutory currency</h2>
             <p className="mt-0.5 text-xs text-ink-400">
-              Current, amended, and superseded versions across LegalLens&apos;s verified legal source registry.
+              Current, amended, and superseded versions across LegaLens&apos;s verified legal source registry.
             </p>
           </div>
           {loadingAmendments ? (

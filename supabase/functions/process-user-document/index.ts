@@ -19,6 +19,12 @@ import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
 import { checkDailyTokenBudget, recordAiUsage } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+  resolveProviderPolicy,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -89,6 +95,25 @@ Deno.serve(async (request: Request) => {
   const service = createClient(supabaseUrl, serviceRoleKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   })
+
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const docFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'document_workspace' })
+  if (!docFlagCheck.allowed) {
+    return jsonResponse({ error: docFlagCheck.error, code: docFlagCheck.code, flag: docFlagCheck.flag }, docFlagCheck.status, corsHeaders)
+  }
+  const openRouterPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'openrouter', env: Deno.env.toObject() })
+  if (!openRouterPolicy.allowed) {
+    return jsonResponse(
+      { error: 'Primary AI provider is temporarily disabled by platform administrators.', code: 'provider_disabled' },
+      503,
+      corsHeaders,
+    )
+  }
 
   const rateLimit = await enforceRateLimit(
     service,

@@ -182,7 +182,7 @@ export function buildCitationVerificationMatrix(references = [], chunks = []) {
       status: found ? 'VERIFIED_IN_CORPUS' : 'NOT_FOUND_IN_CORPUS',
       note: found
         ? 'Matching provision context located in retrieved verified corpus passages.'
-        : 'Not located in the current verified LegalLens corpus; verify against primary official legislation.',
+        : 'Not located in the current verified LegaLens corpus; verify against primary official legislation.',
     }
   })
 }

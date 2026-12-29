@@ -163,7 +163,7 @@ const AGENTS: AgentMeta[] = [
     category: 'verification',
     consentPurpose: CONSENT_PURPOSES.legalQa,
     consentLabel: 'Legal Q&A zero-data-retention AI consent',
-    description: 'Extracts section references and checks them against verified statutes in LegalLens.',
+    description: 'Extracts section references and checks them against verified statutes in LegaLens.',
     allowedTools: ['reference_extractor', 'hybrid_corpus_search', 'deterministic_citation_matrix'],
     maxSteps: 3,
     placeholder: 'Paste legal text or citations (e.g. Section 36 Constitution, NDPA 2023, Police Act 2020)',

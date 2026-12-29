@@ -13,6 +13,12 @@ import {
 } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+  resolveProviderPolicy,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -60,6 +66,25 @@ Deno.serve(async (request: Request) => {
     error: authError,
   } = await supabase.auth.getUser()
   if (authError || !user) return jsonResponse({ error: 'Unauthorized' }, 401, corsHeaders)
+
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const draftFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'document_generator' })
+  if (!draftFlagCheck.allowed) {
+    return jsonResponse({ error: draftFlagCheck.error, code: draftFlagCheck.code, flag: draftFlagCheck.flag }, draftFlagCheck.status, corsHeaders)
+  }
+  const openRouterPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'openrouter', env: Deno.env.toObject() })
+  if (!openRouterPolicy.allowed) {
+    return jsonResponse(
+      { error: 'Primary AI provider is temporarily disabled by platform administrators.', code: 'provider_disabled' },
+      503,
+      corsHeaders,
+    )
+  }
 
   const consent = await checkConsent(supabase, CONSENT_PURPOSES.drafting)
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
@@ -165,6 +190,8 @@ Deno.serve(async (request: Request) => {
   const safeRecipient = escapeForPrompt(recipient || '[Party / Recipient name]')
   const safeFacts = escapeForPrompt(analysis.formattedFacts)
   const route = resolveModelRoute('drafting', DATA_CLASSES.C_USER_PII, Deno.env.toObject())
+  const effectiveModel = openRouterPolicy.model ?? route.model ?? undefined
+  const effectiveFallback = openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined
   const isCorrespondence = template.category === 'correspondence'
   const maxOutputChars = isCorrespondence ? 8000 : 16000
   const maxTokens = isCorrespondence ? 1400 : 2600
@@ -177,12 +204,12 @@ Deno.serve(async (request: Request) => {
     const draftResult = await generateWithOpenRouterResult(openRouterKey, {
       maxTokens,
       temperature: 0.2,
-      model: route.model ?? undefined,
-      fallbackModel: route.fallbackModel ?? undefined,
+      model: effectiveModel,
+      fallbackModel: effectiveFallback,
       messages: [
         {
           role: 'system',
-          content: `You are a writing assistant for LegalLens, a Nigerian legal-information service. Produce only a preliminary, plain-language ${template.category} draft (${template.label}). This feature does not provide legal advice, does not create court pleadings or affidavits, and does not constitute lawyer-reviewed legal work.
+          content: `You are a writing assistant for LegaLens, a Nigerian legal-information service. Produce only a preliminary, plain-language ${template.category} draft (${template.label}). This feature does not provide legal advice, does not create court pleadings or affidavits, and does not constitute lawyer-reviewed legal work.
 
 Task type: ${template.instruction}.${missingFieldPrompt}
 

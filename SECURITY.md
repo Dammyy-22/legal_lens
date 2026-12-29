@@ -2,7 +2,7 @@
 
 This is a code-and-configuration status map, not a certification or penetration
 test. Controls marked "partial" need staging evidence or additional engineering
-before production use. LegalLens uses Supabase Auth, Postgres RLS, and Edge
+before production use. LegaLens uses Supabase Auth, Postgres RLS, and Edge
 Functions; security claims from the retired FastAPI design do not describe the
 current implementation.
 

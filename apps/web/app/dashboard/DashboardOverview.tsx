@@ -537,7 +537,7 @@ export default function DashboardOverview({
       </div>
 
       <footer className="mt-8 border-t border-ink/10 pt-4 text-xs text-ink-400">
-        LegalLens provides Nigerian legal information and document organization tools, not legal advice.
+        LegaLens provides Nigerian legal information and document organization tools, not legal advice.
       </footer>
     </div>
   )

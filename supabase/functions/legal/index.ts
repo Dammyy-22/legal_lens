@@ -6,6 +6,8 @@ import { buildCorsHeaders } from '../_shared/cors.mjs'
 import { enforceRateLimit, rateLimitHeaders } from '../_shared/rate-limit.mjs'
 import { getIntegrationStatus } from '../_shared/integrations/registry.mjs'
 import { searchLawsAfricaNigeria } from '../_shared/integrations/laws-africa.ts'
+import { evaluateMaintenanceGuard, resolveProviderPolicy } from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
 
 const LEGAL_RATE_BUCKETS = new Map<string, { count: number; resetAt: number }>()
 const LEGAL_RATE_LIMIT = { maxRequests: 60, windowSeconds: 60 }
@@ -65,6 +67,14 @@ Deno.serve(async (req: Request) => {
   if (authError || !user) {
     return jsonResponse({ error: 'Unauthorized' }, 401, corsHeaders)
   }
+
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdminUser = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin: isAdminUser })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const lawsAfricaEnabled = resolveProviderPolicy({ config: runtimeConfig, providerId: 'laws_africa' }).allowed
 
   const rateLimit = await enforceRateLimit(
     service ?? supabase,
@@ -265,7 +275,7 @@ Deno.serve(async (req: Request) => {
           p_limit: limit,
           p_offset: offset,
         }),
-        includeExternal ? searchLawsAfricaNigeria(q, 5) : Promise.resolve(null),
+        includeExternal && lawsAfricaEnabled ? searchLawsAfricaNigeria(q, 5) : Promise.resolve(null),
       ])
 
       if (!rpcError && Array.isArray(rpcResults)) {

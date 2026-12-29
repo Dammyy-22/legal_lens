@@ -725,7 +725,7 @@ function AskPageContent() {
     activeConversation?.title?.trim() &&
     activeConversation.title.trim().toLowerCase() !== 'untitled conversation'
       ? activeConversation.title.trim()
-      : 'LegalLens AI'
+      : 'LegaLens'
 
   const renderThreadList = () => (
     <div className="flex h-full flex-col">
@@ -1420,7 +1420,7 @@ function AskPageContent() {
                 onKeyDown={handleComposerKeyDown}
                 placeholder={
                   turns.length > 0
-                    ? 'Message LegalLens AI... (Shift+Enter for new line)'
+                    ? 'Message LegaLens... (Shift+Enter for new line)'
                     : 'Ask a question about Nigerian law...'
                 }
                 rows={1}
@@ -1505,7 +1505,7 @@ function AskPageContent() {
             </form>
 
             <p className="text-center text-[11px] text-ink-400">
-              LegalLens provides legal information, not legal advice. Verify citations or consult a qualified Nigerian lawyer.
+              LegaLens provides legal information, not legal advice. Verify citations or consult a qualified Nigerian lawyer.
             </p>
           </div>
         </div>

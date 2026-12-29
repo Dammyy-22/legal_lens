@@ -27,6 +27,9 @@ jobs:
       - name: Lint
         working-directory: apps/web
         run: npm run lint
+      - name: TypeScript check
+        working-directory: apps/web
+        run: npm run typecheck
       - name: Audit production dependencies
         working-directory: apps/web
         run: npm audit --omit=dev --audit-level=moderate
@@ -59,6 +62,13 @@ jobs:
           deno check supabase/functions/analyze-document/index.ts
           deno check supabase/functions/run-agent/index.ts
           deno check supabase/functions/delete-account/index.ts
+      - name: Type-check admin, gateway, billing, paystack-webhook, and platform-config functions
+        run: |
+          deno check supabase/functions/admin/index.ts
+          deno check supabase/functions/admin-gateway/index.ts
+          deno check supabase/functions/billing/index.ts
+          deno check supabase/functions/paystack-webhook/index.ts
+          deno check supabase/functions/platform-config/index.ts
 
   ingestion-build:
     runs-on: ubuntu-latest
@@ -197,3 +207,38 @@ jobs:
         run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/security_hardening_test.sql
       - name: Platform expansion RLS & ownership tests (post-v3)
         run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/platform_expansion_test.sql
+      - name: Apply Super Admin RBAC migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/super_admin_rbac_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/super_admin_rbac_migration.sql
+      - name: Run Super Admin RBAC & RLS negative security tests
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/super_admin_rbac_test.sql
+      - name: Verify Super Admin RBAC rollback preserves unrelated data, then re-apply
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -c "insert into auth.users (id, email) values ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'rollback-canary@test.local') on conflict (id) do nothing; insert into public.conversations (id, user_id, title) values ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'Canary Thread') on conflict (id) do nothing;"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/rollbacks/super_admin_rbac_rollback.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -c "do \$\$ begin if not exists (select 1 from public.conversations where id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee') then raise exception 'FAIL: unrelated conversation lost on RBAC rollback'; end if; end \$\$;"
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/super_admin_rbac_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/super_admin_rbac_test.sql
+      - name: Apply Paystack billing migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/billing_paystack_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/billing_paystack_migration.sql
+      - name: Run Paystack billing RLS & idempotency SQL tests
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/billing_paystack_test.sql
+      - name: Verify Paystack billing rollback and re-apply
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/rollbacks/billing_paystack_rollback.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/billing_paystack_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/billing_paystack_test.sql
+      - name: Apply Super Admin Gateway migration (and verify idempotency)
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/admin_gateway_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/admin_gateway_migration.sql
+      - name: Run Super Admin Gateway security & RLS tests
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/admin_gateway_test.sql
+      - name: Verify Super Admin Gateway rollback and re-apply
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/rollbacks/admin_gateway_rollback.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/admin_gateway_migration.sql
+          PGPASSWORD=postgres psql -h localhost -U postgres -d legalens -v ON_ERROR_STOP=1 -f database/tests/admin_gateway_test.sql

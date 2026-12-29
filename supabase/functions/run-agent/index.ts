@@ -19,6 +19,13 @@ import {
 } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+  resolveAgentPolicy,
+  resolveProviderPolicy,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -84,6 +91,17 @@ Deno.serve(async (request: Request) => {
   } = await supabase.auth.getUser()
   if (authError || !user) return jsonResponse({ error: 'Unauthorized' }, 401, corsHeaders)
 
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const agentsFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'ai_agents' })
+  if (!agentsFlagCheck.allowed) {
+    return jsonResponse({ error: agentsFlagCheck.error, code: agentsFlagCheck.code, flag: agentsFlagCheck.flag }, agentsFlagCheck.status, corsHeaders)
+  }
+
   const parsedBody = await readBoundedJson(request, 20_000)
   if (!parsedBody.ok) return jsonResponse({ error: parsedBody.error }, parsedBody.status, corsHeaders)
 
@@ -102,6 +120,18 @@ Deno.serve(async (request: Request) => {
   }
   const agentType = body.agent_type as keyof typeof AGENT_REGISTRY
   const agent = AGENT_REGISTRY[agentType]
+  const agentPolicy = resolveAgentPolicy({ config: runtimeConfig, agentType, staticSpec: agent })
+  if (!agentPolicy.allowed) {
+    return jsonResponse({ error: agentPolicy.error, code: agentPolicy.code, agent_type: agentType }, 503, corsHeaders)
+  }
+  const openRouterPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'openrouter', env: Deno.env.toObject() })
+  if (!openRouterPolicy.allowed) {
+    return jsonResponse(
+      { error: 'Primary AI provider is temporarily disabled by platform administrators.', code: 'provider_disabled' },
+      503,
+      corsHeaders,
+    )
+  }
 
   const consentPurpose = CONSENT_PURPOSES[agent.consentKey as keyof typeof CONSENT_PURPOSES]
   const consent = await checkConsent(supabase, consentPurpose)
@@ -317,12 +347,12 @@ Deno.serve(async (request: Request) => {
       const result = await generateWithOpenRouterResult(openRouterKey, {
         maxTokens: 1600,
         temperature: 0.1,
-        model: route.model ?? undefined,
-        fallbackModel: route.fallbackModel ?? undefined,
+        model: agentPolicy.modelOverride ?? openRouterPolicy.model ?? route.model ?? undefined,
+        fallbackModel: openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined,
         messages: [
           {
             role: 'system',
-            content: `You are the LegalLens ${agent.name}. Provide informational analysis only, not legal advice. Cite every factual claim about the uploaded document or Nigerian law using [[cite:REF]] with exact ref="..." IDs below. Never invent terms.\n\nUPLOADED DOCUMENT:\n${docContext}${lawContext}`,
+            content: `You are the LegaLens ${agent.name}. Provide informational analysis only, not legal advice. Cite every factual claim about the uploaded document or Nigerian law using [[cite:REF]] with exact ref="..." IDs below. Never invent terms.\n\nUPLOADED DOCUMENT:\n${docContext}${lawContext}`,
           },
           {
             role: 'user',
@@ -440,12 +470,12 @@ Deno.serve(async (request: Request) => {
       const result = await generateWithOpenRouterResult(openRouterKey, {
         maxTokens: 1500,
         temperature: 0.1,
-        model: route.model ?? undefined,
-        fallbackModel: route.fallbackModel ?? undefined,
+        model: agentPolicy.modelOverride ?? openRouterPolicy.model ?? route.model ?? undefined,
+        fallbackModel: openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined,
         messages: [
           {
             role: 'system',
-            content: 'You are the LegalLens Case Analysis Agent. Summarize the user-entered matter records objectively using headings: (1) Case Overview & Status, (2) Chronology Summary, (3) Open Tasks & User-Entered Dates (note these are not calculated statutory limitation deadlines), (4) Evidence & Information Gaps, and (5) Questions for a Qualified Nigerian Lawyer. Use only the provided matter JSON.',
+            content: 'You are the LegaLens Case Analysis Agent. Summarize the user-entered matter records objectively using headings: (1) Case Overview & Status, (2) Chronology Summary, (3) Open Tasks & User-Entered Dates (note these are not calculated statutory limitation deadlines), (4) Evidence & Information Gaps, and (5) Questions for a Qualified Nigerian Lawyer. Use only the provided matter JSON.',
           },
           {
             role: 'user',
@@ -525,12 +555,12 @@ Deno.serve(async (request: Request) => {
       const result = await generateWithOpenRouterResult(openRouterKey, {
         maxTokens: 2000,
         temperature: 0.2,
-        model: route.model ?? undefined,
-        fallbackModel: route.fallbackModel ?? undefined,
+        model: agentPolicy.modelOverride ?? openRouterPolicy.model ?? route.model ?? undefined,
+        fallbackModel: openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined,
         messages: [
           {
             role: 'system',
-            content: `You are the LegalLens Drafting Agent (${DRAFT_TEMPLATES[draftType].label}). Produce a preliminary plain-language draft using ONLY the user facts provided, inserting clear [bracketed placeholders] for missing fields. Do not invent facts or claim the draft is lawyer-approved.`,
+            content: `You are the LegaLens Drafting Agent (${DRAFT_TEMPLATES[draftType].label}). Produce a preliminary plain-language draft using ONLY the user facts provided, inserting clear [bracketed placeholders] for missing fields. Do not invent facts or claim the draft is lawyer-approved.`,
           },
           {
             role: 'user',
@@ -624,8 +654,8 @@ Deno.serve(async (request: Request) => {
         providerUsed = 'deterministic'
         modelUsed = 'corpus_refusal'
         outputText = complianceAudit
-          ? `Deterministic NDPA Compliance Score: ${complianceAudit.score}/100 (${complianceAudit.riskTier} risk).\n\nKey Findings:\n${(complianceAudit.findings as string[]).map((f) => `• ${f}`).join('\n') || '• Baseline controls confirmed.'}\n\nNote: NDPA 2023 statutory text is not yet indexed in LegalLens's verified corpus; consult qualified Nigerian privacy counsel to confirm sector-specific NDPC filing thresholds.`
-          : "I couldn't find verified sources in LegalLens's current corpus to answer this query without guessing. Please check the missing statutes list or consult a qualified Nigerian lawyer."
+          ? `Deterministic NDPA Compliance Score: ${complianceAudit.score}/100 (${complianceAudit.riskTier} risk).\n\nKey Findings:\n${(complianceAudit.findings as string[]).map((f) => `• ${f}`).join('\n') || '• Baseline controls confirmed.'}\n\nNote: NDPA 2023 statutory text is not yet indexed in LegaLens's verified corpus; consult qualified Nigerian privacy counsel to confirm sector-specific NDPC filing thresholds.`
+          : "I couldn't find verified sources in LegaLens's current corpus to answer this query without guessing. Please check the missing statutes list or consult a qualified Nigerian lawyer."
         structuredOutput = complianceAudit ?? { corpus_coverage: 'none' }
       } else if (!openRouterKey) {
         const extract = buildSourceExtract(effectiveQuery, corpus.chunks)
@@ -645,6 +675,8 @@ Deno.serve(async (request: Request) => {
       } else {
         const corpusContext = buildCorpusContext(corpus.chunks, 24_000)
         const route = resolveModelRoute('legal_qa_complex', dataClass, Deno.env.toObject())
+        const effectiveModel = agentPolicy.modelOverride ?? openRouterPolicy.model ?? route.model ?? undefined
+        const effectiveFallback = openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined
         const roleDirective: Record<string, string> = {
           legal_research: 'Structure findings with headings: Research Findings, Verified Provisions, Cross-Source Notes, and Unresolved Gaps.',
           legal_assistant: 'Explain the applicable law in plain language, identify issues, and suggest practical next steps.',
@@ -655,12 +687,12 @@ Deno.serve(async (request: Request) => {
         const gen = await generateWithOpenRouterResult(openRouterKey, {
           maxTokens: 1500,
           temperature: 0.1,
-          model: route.model ?? undefined,
-          fallbackModel: route.fallbackModel ?? undefined,
+          model: effectiveModel,
+          fallbackModel: effectiveFallback,
           messages: [
             {
               role: 'system',
-              content: `You are the LegalLens ${agent.name} for Nigerian legal information (not legal advice). ${roleDirective[agentType] ?? ''}
+              content: `You are the LegaLens ${agent.name} for Nigerian legal information (not legal advice). ${roleDirective[agentType] ?? ''}
 CRITICAL RULES:
 1. Rely ONLY on the <source> blocks below (plus the deterministic compliance checklist if provided).
 2. Cite every claim from a source using [[cite:REF]] with exact ref="..." values.

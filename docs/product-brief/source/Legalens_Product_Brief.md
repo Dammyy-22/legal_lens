@@ -1,27 +1,27 @@
-# LEGALENS
+# LegaLens
 **Product Overview and User Experience Guide**
 
-- **Product:** Legalens
+- **Product:** LegaLens
 - **Founder:** Oluwadamilare Adeosun
 - **Version:** 1.0
 - **Date:** December 2026
 
-> Legalens provides legal information and research assistance — not legal advice. Always verify cited provisions against primary sources and consult a qualified Nigerian lawyer for consequential matters.
+> LegaLens provides legal information and research assistance — not legal advice. Always verify cited provisions against primary sources and consult a qualified Nigerian lawyer for consequential matters.
 
 ---
 
-## 1. What Is Legalens?
+## 1. What Is LegaLens?
 
-Legalens is an AI-powered LegalTech platform designed to make Nigerian legal information, statutory research, and everyday rights-related assistance easier to find, read, and act on.
+LegaLens is an AI-powered LegalTech platform designed to make Nigerian legal information, statutory research, and everyday rights-related assistance easier to find, read, and act on.
 
-Built for people who need clear answers rather than dense legal jargon, Legalens brings together a guided AI legal assistant, verified Nigerian statute and case-law research, a readable 1999 Constitution library, private document review, plain-language drafting templates, everyday rights guides, and organised matter tracking inside a single workspace.
+Built for people who need clear answers rather than dense legal jargon, LegaLens brings together a guided AI legal assistant, verified Nigerian statute and case-law research, a readable 1999 Constitution library, private document review, plain-language drafting templates, everyday rights guides, and organised matter tracking inside a single workspace.
 
 - **What it is:** A web-based legal information and document-assistance platform focused on Nigeria.
 - **What it does:** Helps users ask questions in plain language, locate verified Nigerian legal provisions, inspect uploaded contracts or letters, draft preliminary correspondence, check everyday rights, and prepare structured briefs for a qualified lawyer.
-- **Why it exists:** Most people encounter legal questions outside a courtroom — during a police stop, a tenancy dispute, a workplace issue, a faulty product purchase, or when signing a contract. Legalens helps people see what the law actually says before deciding what to do next.
+- **Why it exists:** Most people encounter legal questions outside a courtroom — during a police stop, a tenancy dispute, a workplace issue, a faulty product purchase, or when signing a contract. LegaLens helps people see what the law actually says before deciding what to do next.
 - **What users achieve:** Clearer understanding of rights and obligations, faster discovery of relevant legal provisions, better-organised records, and more informed conversations with legal counsel.
 
-*Screenshot Evidence — Figure 1: Legalens Landing Page Hero and Sample Verified Statutory Record (`fig-01-landing-hero.png`).*
+*Screenshot Evidence — Figure 1: LegaLens Landing Page Hero and Sample Verified Statutory Record (`fig-01-landing-hero.png`).*
 
 ---
 
@@ -36,20 +36,20 @@ Accessing reliable, understandable legal information in everyday life involves p
 5. **Time-Consuming Searches:** Students, business owners, and researchers frequently spend hours digging through lengthy documents just to locate a single clause, deadline, or obligation.
 6. **Difficulty Navigating Legal Documents:** Leases, offer letters, service agreements, and demand notices can hide one-sided clauses, notice periods, or missing protections inside dense text.
 
-*Screenshot Evidence — Figure 2: Legalens Problem Statement and Three Core User Outcomes (`fig-02-landing-outcomes.png`).*
+*Screenshot Evidence — Figure 2: LegaLens Problem Statement and Three Core User Outcomes (`fig-02-landing-outcomes.png`).*
 
 ---
 
-## 3. How Legalens Works
+## 3. How LegaLens Works
 
-Legalens guides every user through a straightforward eight-step journey from opening the platform to taking an informed next step:
+LegaLens guides every user through a straightforward eight-step journey from opening the platform to taking an informed next step:
 
-1. **Visit Legalens:** Open the homepage to explore the product purpose, a sample verified constitutional record, and the daily legal fact preview.
+1. **Visit LegaLens:** Open the homepage to explore the product purpose, a sample verified constitutional record, and the daily legal fact preview.
 2. **Create an Account or Sign In:** Register with email and password (plus optional Nigerian state and city details) or continue with Google to open a private workspace.
 3. **Open the Dashboard:** Land on the Overview screen with a quick-ask bar, urgent rights shortcut, and snapshots of recent chats, documents, matters, saved searches, and alerts.
 4. **Select a Feature:** Move cleanly across the sidebar groups — *Research & AI*, *Documents & matters*, and *Rights & governance*.
 5. **Ask, Search, or Upload:** Type or dictate a question in one of five languages, search statutes or judgments with filters, browse the Constitution, or upload a contract, letter, or photo (up to 15 MB).
-6. **Check Verified Sources:** Legalens checks verified Nigerian legal texts or passages extracted directly from the user's uploaded document before preparing an explanation.
+6. **Check Verified Sources:** LegaLens checks verified Nigerian legal texts or passages extracted directly from the user's uploaded document before preparing an explanation.
 7. **Review Cited Results:** Read plain-language explanations paired with exact section citations, clear distinction between legal text and practical guidance, and honest notes when information is unavailable.
 8. **Save, Draft, or Brief Counsel:** Save searches, export drafts, track tasks and deadlines in a matter, or generate a structured case-intake brief to share with a qualified Nigerian lawyer.
 
@@ -66,7 +66,7 @@ Legalens guides every user through a straightforward eight-step journey from ope
 - **Problem solved:** Replaces confusing legal jargon and risky guesswork with structured, cited explanations tied to verified Nigerian legal passages.
 - **Who uses it:** Individuals, students, employees, consumers, tenants, and business owners seeking clear starting points.
 - **How it works:** Users choose a language (**English**, **Nigerian Pidgin**, **Yoruba**, **Igbo**, or **Hausa**), confirm AI processing consent when needed, and submit a question or click one of four quick-start prompts (*Police stop rights*, *Tenancy & quit notice*, *Workplace termination*, *Consumer refund rights*).
-- **Result received:** A readable answer featuring a clear verification badge (e.g., *Verified in corpus* or *Source excerpts only*), expandable source passages, optional Read-Aloud audio, and safety guidance for urgent high-risk situations. When live explanation is unavailable, Legalens transparently displays direct verified statutory excerpts rather than inventing text.
+- **Result received:** A readable answer featuring a clear verification badge (e.g., *Verified in corpus* or *Source excerpts only*), expandable source passages, optional Read-Aloud audio, and safety guidance for urgent high-risk situations. When live explanation is unavailable, LegaLens transparently displays direct verified statutory excerpts rather than inventing text.
 
 *Screenshot Evidence — Figures 5–7: AI Assistant Welcome, Cited Response & Language Selector (`fig-06-ai-assistant-welcome.png`, `fig-07-ai-assistant-response.png`, `fig-08-ai-assistant-languages.png`).*
 
@@ -134,7 +134,7 @@ Legalens guides every user through a straightforward eight-step journey from ope
 
 ---
 
-## 6. Who Can Use Legalens?
+## 6. Who Can Use LegaLens?
 
 - **Individuals:** Everyday clarity on rights, disputes, receipts, notices, and when to speak with a lawyer.
 - **Students:** Fast access to verified constitutional text, structured summaries, and research history for learning.
@@ -152,7 +152,7 @@ Legalens guides every user through a straightforward eight-step journey from ope
 - **Under Active Refinement:** Final rollout of the latest multilingual and intent-deciphering updates in the AI Assistant; dedicated image-based scanning (OCR) service for scanned PDFs; continuous quality checks on generated drafts and local-language nuance.
 - **Planned Future Enhancements:** Broader coverage of Nigerian state legislation and appellate judgments; expanded legal-literacy resources; verified onboarding pathways for participating lawyers; and mobile-friendly workflow polish.
 
-**Important Legal-Information Notice:** Legalens provides AI-assisted legal information and organisation tools only. It is **not** a law firm, court, or substitute for qualified legal representation. Legal texts change and individual facts matter — always verify cited passages against primary official sources and consult a qualified Nigerian lawyer before taking binding legal action.
+**Important Legal-Information Notice:** LegaLens provides AI-assisted legal information and organisation tools only. It is **not** a law firm, court, or substitute for qualified legal representation. Legal texts change and individual facts matter — always verify cited passages against primary official sources and consult a qualified Nigerian lawyer before taking binding legal action.
 
 **Authenticated Screenshots Pending Founder Review:** Per the decision to generate this edition without live sign-in, genuine screenshots of the public screens and three verified AI Assistant views are included now. Screenshots of `/dashboard`, `/dashboard/search`, `/dashboard/cases`, `/dashboard/constitution`, `/dashboard/documents`, `/dashboard/drafting`, `/dashboard/rights`, `/dashboard/intake`, `/dashboard/matters`, `/dashboard/compliance`, `/dashboard/agents`, and `/dashboard/lawyers` are reserved for founder capture and can be dropped into `docs/product-brief/screenshots/` to rebuild this PDF cleanly via `build-pdf.ps1`.
 
@@ -160,7 +160,7 @@ Legalens guides every user through a straightforward eight-step journey from ope
 
 ## 8. Document Information
 
-- **Product Name:** Legalens
+- **Product Name:** LegaLens
 - **Document Title:** Product Overview and User Experience Guide
 - **Founder:** Oluwadamilare Adeosun
 - **Version:** 1.0

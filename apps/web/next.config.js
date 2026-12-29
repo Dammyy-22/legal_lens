@@ -9,7 +9,7 @@ const cspValue = [
     "style-src 'self' 'unsafe-inline' https://api.fontshare.com",
     "img-src 'self' data: blob: https://images.unsplash.com",
     "font-src 'self' data: https://cdn.fontshare.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.ingest.sentry.io https://*.sentry.io",
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

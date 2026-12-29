@@ -8,14 +8,14 @@
 ---
 
 ## 1. Executive Summary
-LegalLens is an AI-powered legal information, research, and rights-assistance platform initially focused on Nigeria. Its core architectural principle is **"the law remains the source of truth"** — AI acts strictly as a plain-language assistance and explanation layer grounded in verified statutory passages with explicit citations, refusing to fabricate answers when evidence is insufficient.
+LegaLens is an AI-powered legal information, research, and rights-assistance platform initially focused on Nigeria. Its core architectural principle is **"the law remains the source of truth"** — AI acts strictly as a plain-language assistance and explanation layer grounded in verified statutory passages with explicit citations, refusing to fabricate answers when evidence is insufficient.
 
-The platform is substantially built on **Next.js 16 (App Router)**, **TypeScript**, **Supabase** (PostgreSQL + `pgvector`, Auth, Storage, 9 Deno Edge Functions), **OpenRouter ZDR** orchestration (with Class-A gated Groq/Gemini fallbacks), and a **Python PyMuPDF OCR Gateway**. Following a rigorous internal technical & security audit (53 findings; 15 verified locally, 32 fixed awaiting CI/staging re-test, 4 open external items, 2 deferred), LegalLens is transitioning from build completion to staging validation, legal counsel sign-off, and closed pilot launch. Traction, revenue, and signed institutional partnerships are **not yet disclosed / pre-commercial**.
+The platform is substantially built on **Next.js 16 (App Router)**, **TypeScript**, **Supabase** (PostgreSQL + `pgvector`, Auth, Storage, 9 Deno Edge Functions), **OpenRouter ZDR** orchestration (with Class-A gated Groq/Gemini fallbacks), and a **Python PyMuPDF OCR Gateway**. Following a rigorous internal technical & security audit (53 findings; 15 verified locally, 32 fixed awaiting CI/staging re-test, 4 open external items, 2 deferred), LegaLens is transitioning from build completion to staging validation, legal counsel sign-off, and closed pilot launch. Traction, revenue, and signed institutional partnerships are **not yet disclosed / pre-commercial**.
 
-## 2. About LegalLens
+## 2. About LegaLens
 - **Who we are:** An emerging Nigerian LegalTech product initiative focused on making public legal knowledge accessible, readable, and actionable.
 - **What we are building:** A unified workspace combining conversational legal Q&A (in English, Pidgin, Yoruba, Igbo, and Hausa), statutory search, private document intelligence, guided drafting, matter tracking, and rights education.
-- **Non-lawyer boundary:** LegalLens is **not** a law firm, court, lawyer, or substitute for qualified legal advice.
+- **Non-lawyer boundary:** LegaLens is **not** a law firm, court, lawyer, or substitute for qualified legal advice.
 - **Mission (proposed):** Lower the barrier to understanding Nigerian law by pairing verified primary sources with responsible, plain-language AI.
 - **Vision (proposed):** Become a trusted legal-information and digital research companion across Africa's common-law jurisdictions.
 - **Core values:** Grounded accuracy over fluency · Radical transparency · Privacy by design (NDPA 2023) · Inclusive local-language access · Respect for the legal profession.
@@ -25,7 +25,7 @@ Nigeria's Rule of Law metrics highlight persistent structural barriers to civil 
 - **World Justice Project (WJP) Rule of Law Index:** Ranked **120 / 142** (2024, score `0.40`) and **120 / 143** (2025, `~0.40–0.41`); **Civil Justice (Factor 7)** ranked **106 / 142** in 2024 (score `0.44`), reflecting high legal costs, procedural delays, and enforcement bottlenecks.
 - **Ten affected stakeholder segments:** Students, young professionals, salaried employees, business owners, entrepreneurs, MSMEs (39.65M per SMEDAN/NBS 2021), consumers, tenants & landlords, road users, and everyday citizens seeking rights awareness.
 
-## 4. The LegalLens Solution (6 Core Product Areas)
+## 4. The LegaLens Solution (6 Core Product Areas)
 1. **AI Legal Assistant (`/dashboard/ask`)** — *Implemented; staging-pending redeploy.* WhatsApp × ChatGPT style chat, 5 languages (EN/PCM/YO/IG/HA), voice dictation & TTS, intent deciphering, hybrid RAG, citation verification + 1-shot repair, high-risk emergency triage.
 2. **Legal Research & Statutory Retrieval (`/dashboard/search`, `/constitution`, `/cases`)** — *Implemented.* Full-text + vector retrieval across verified/current corpus, jurisdiction/authority filters, Constitution browser, outbound NigeriaLII case-law links, optional Laws.Africa API v3 hook.
 3. **Legal Document Intelligence (`/dashboard/documents`)** — *Implemented; OCR GPU host pending.* Private PDF/DOCX/TXT/PNG/JPEG upload (15 MiB max, 20 docs/account), owner-scoped Q&A, 6 analysis modes (summary, contract review, clauses, risks, missing clauses, comparison), PyMuPDF OCR adapter (up to 10 scanned pages).
@@ -57,7 +57,7 @@ No live payment gateway (e.g., Paystack) is currently integrated. Proposed 5-tie
 5. **Institutional / Enterprise (`Custom annual`)** — universities, law firms, NGOs, API (future)
 
 ## 9. Competitive Landscape
-Compares **LawPavilion** (PrimSol ₦40k–₦110k/yr; NBA discounted ₦35k/yr), **Legalpedia** (AI Counsel), **Judy Legal** (~$20–$50/mo, BriefBot, LAWSAN partner), **NigeriaLII / Laws.Africa / AfricanLII** (free open access), and global titans (**CoCounsel**, **Harvey AI**, **Lexis+ AI**). LegalLens differentiates by targeting accessible plain-language Nigerian legal information + verified citations + multilingual chat + document Q&A.
+Compares **LawPavilion** (PrimSol ₦40k–₦110k/yr; NBA discounted ₦35k/yr), **Legalpedia** (AI Counsel), **Judy Legal** (~$20–$50/mo, BriefBot, LAWSAN partner), **NigeriaLII / Laws.Africa / AfricanLII** (free open access), and global titans (**CoCounsel**, **Harvey AI**, **Lexis+ AI**). LegaLens differentiates by targeting accessible plain-language Nigerian legal information + verified citations + multilingual chat + document Q&A.
 
 ## 10. Current Status: What We Have on Ground
 - **9 local PDFs in `legal corpus/`:** Constitution 1999 (Updated), Police Act 2020 (2 files incl. PLAC copy), Labour Act, FCCPA 2018, Lagos State Road Traffic Law, DCRMA Compendium 2022, RC Compendium 2024, Roles/Rights Under New Police Act.

@@ -378,7 +378,7 @@ export default function SettingsPage() {
       const supabase = createClient()
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: 'totp',
-        friendlyName: 'LegalLens Authenticator',
+        friendlyName: 'LegaLens Authenticator',
       })
       if (error || !data) throw error ?? new Error('Unable to start MFA setup')
       setMfaPendingId(data.id)
@@ -1035,7 +1035,7 @@ export default function SettingsPage() {
               <section className="rounded-lg border border-ink/10 bg-white p-5 sm:p-6">
                 <h2 className="font-display text-lg font-medium text-ink">PII protection &amp; your records</h2>
                 <p className="mt-1 text-xs leading-5 text-ink-400">
-                  LegalLens masks Nigerian NINs, BVNs, personal phone numbers, personal emails, payment cards, and bank account numbers before sending prompts or document text to zero-data-retention AI providers.
+                  LegaLens masks Nigerian NINs, BVNs, personal phone numbers, personal emails, payment cards, and bank account numbers before sending prompts or document text to zero-data-retention AI providers.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3 border-t border-ink/10 pt-4 text-xs">
                   <Link
@@ -1070,7 +1070,7 @@ export default function SettingsPage() {
               <section className="rounded-lg border border-seal/30 bg-seal/5 p-5 sm:p-6">
                 <h2 className="font-display text-lg font-medium text-seal">Delete account</h2>
                 <p className="mt-1 text-xs leading-5 text-ink-400">
-                  Permanently deletes your LegalLens account, uploaded files in private storage, conversations, drafts, matters, and saved searches. This action cannot be undone.
+                  Permanently deletes your LegaLens account, uploaded files in private storage, conversations, drafts, matters, and saved searches. This action cannot be undone.
                 </p>
                 <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-seal/20 pt-4">
                   <div>

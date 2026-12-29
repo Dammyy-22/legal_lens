@@ -1,4 +1,4 @@
--- LegalLens Supabase schema — legal corpus + AI assistant tables.
+-- LegaLens Supabase schema — legal corpus + AI assistant tables.
 -- Apply once to a fresh database in Supabase Dashboard → SQL Editor.
 -- Later feature changes belong in additive migrations; this initial schema
 -- includes CREATE POLICY statements and is not safe to re-run unchanged.

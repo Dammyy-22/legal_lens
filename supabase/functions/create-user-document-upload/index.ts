@@ -2,6 +2,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { checkConsent, CONSENT_PURPOSES } from '../_shared/consent.mjs'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -49,6 +54,18 @@ Deno.serve(async (request: Request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   })
 
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const docFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'document_workspace' })
+  if (!docFlagCheck.allowed) {
+    return jsonResponse({ error: docFlagCheck.error, code: docFlagCheck.code, flag: docFlagCheck.flag }, docFlagCheck.status, corsHeaders)
+  }
+  const effectiveMaxBytes = Math.min(MAX_FILE_BYTES, runtimeConfig.settings.max_upload_bytes || MAX_FILE_BYTES)
+
   const rateLimit = await enforceRateLimit(
     service,
     user.id,
@@ -78,7 +95,7 @@ Deno.serve(async (request: Request) => {
     typeof body.file_size_bytes !== 'number' ||
     !Number.isInteger(body.file_size_bytes) ||
     body.file_size_bytes < 1 ||
-    body.file_size_bytes > MAX_FILE_BYTES
+    body.file_size_bytes > effectiveMaxBytes
   ) {
     return jsonResponse({ error: 'Invalid filename, file type, or file size' }, 400, corsHeaders)
   }

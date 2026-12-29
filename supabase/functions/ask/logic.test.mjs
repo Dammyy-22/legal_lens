@@ -209,7 +209,7 @@ test('detectSystemPromptLeakage and buildConversationTitle enforce boundaries', 
     true,
   )
   assert.equal(
-    detectSystemPromptLeakage('You are the LegalLens AI assistant, providing legal INFORMATION about Nigerian law'),
+    detectSystemPromptLeakage('You are the LegaLens guide, providing legal INFORMATION about Nigerian law'),
     true,
   )
   assert.equal(buildConversationTitle('  What   is fair hearing in Nigeria?  '), 'What is fair hearing in Nigeria?')

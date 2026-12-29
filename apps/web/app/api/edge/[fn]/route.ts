@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import {
+  ADMIN_GATEWAY_COOKIE,
+  verifyAdminGatewayCookie,
+} from '@/lib/admin-gateway-cookie'
 
 const ALLOWED_FUNCTIONS = new Set([
+  'admin',
+  'billing',
   'ask',
   'legal',
   'ask-user-document',
@@ -88,6 +94,14 @@ async function proxyEdgeRequest(
   if (method === 'POST') {
     headers['Content-Type'] = 'application/json'
   }
+  if (fn === 'admin') {
+    const gwSession = await verifyAdminGatewayCookie(
+      request.cookies.get(ADMIN_GATEWAY_COOKIE)?.value,
+    )
+    if (gwSession?.token) {
+      headers['X-Admin-Gateway-Token'] = gwSession.token
+    }
+  }
 
   try {
     const upstream = await fetch(upstreamUrl, {
@@ -110,12 +124,12 @@ async function proxyEdgeRequest(
     })
   } catch (err) {
     if (err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-      return jsonError('LegalLens took too long to respond. Please try again.', 504)
+      return jsonError('LegaLens took too long to respond. Please try again.', 504)
     }
     if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-      return jsonError('LegalLens took too long to respond. Please try again.', 504)
+      return jsonError('LegaLens took too long to respond. Please try again.', 504)
     }
-    return jsonError('Could not reach the LegalLens service right now. Please try again in a moment.', 502)
+    return jsonError('Could not reach the LegaLens service right now. Please try again in a moment.', 502)
   }
 }
 

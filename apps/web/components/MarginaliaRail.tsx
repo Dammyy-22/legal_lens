@@ -1,5 +1,5 @@
 // Signature element: a column of small citation-style annotations running down the
-// page edge, echoing LegalLens's actual core principle — every claim traced to a
+// page edge, echoing LegaLens's actual core principle — every claim traced to a
 // source. Ambient, not interactive; hidden on small screens where space is tight and
 // it would compete with content instead of framing it.
 const ANNOTATIONS = [

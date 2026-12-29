@@ -24,10 +24,16 @@ import {
   Bot,
   Bell,
   ClipboardCheck,
+  CreditCard,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { BrandLogo } from '@/components/BrandLogo'
 import { PageTransition } from '@/components/motion/PageTransition'
+import {
+  DEFAULT_PUBLIC_RUNTIME_CONFIG,
+  fetchPublicRuntimeConfig,
+  type PublicRuntimeConfig,
+} from '@/lib/runtime-config'
 import {
   isSessionInactive,
   SESSION_INACTIVITY_TIMEOUT_MS,
@@ -35,15 +41,18 @@ import {
   sessionIdFromAccessToken,
 } from '@/lib/session-idle'
 
-const NAV_GROUPS = [
+const NAV_GROUPS: Array<{
+  section: string
+  items: Array<{ href: string; label: string; Icon: typeof LayoutDashboard; flagKey?: string }>
+}> = [
   {
     section: 'Research & AI',
     items: [
       { href: '/dashboard', label: 'Overview', Icon: LayoutDashboard },
-      { href: '/dashboard/ask', label: 'AI assistant', Icon: MessageCircleQuestion },
-      { href: '/dashboard/agents', label: 'AI agents', Icon: Bot },
+      { href: '/dashboard/ask', label: 'AI assistant', Icon: MessageCircleQuestion, flagKey: 'ai_assistant' },
+      { href: '/dashboard/agents', label: 'AI agents', Icon: Bot, flagKey: 'ai_agents' },
       { href: '/dashboard/search', label: 'Legal research', Icon: Search },
-      { href: '/dashboard/cases', label: 'Case law', Icon: BookOpenText },
+      { href: '/dashboard/cases', label: 'Case law', Icon: BookOpenText, flagKey: 'case_law_research' },
       { href: '/dashboard/constitution', label: 'Constitution', Icon: Landmark },
     ],
   },
@@ -51,8 +60,8 @@ const NAV_GROUPS = [
     section: 'Documents & matters',
     items: [
       { href: '/dashboard/intake', label: 'Case intake', Icon: ClipboardList },
-      { href: '/dashboard/documents', label: 'Document workspace', Icon: FileText },
-      { href: '/dashboard/drafting', label: 'Document generator', Icon: FilePenLine },
+      { href: '/dashboard/documents', label: 'Document workspace', Icon: FileText, flagKey: 'document_workspace' },
+      { href: '/dashboard/drafting', label: 'Document generator', Icon: FilePenLine, flagKey: 'document_generator' },
       { href: '/dashboard/matters', label: 'Matters & cases', Icon: BriefcaseBusiness },
     ],
   },
@@ -60,8 +69,9 @@ const NAV_GROUPS = [
     section: 'Rights & governance',
     items: [
       { href: '/dashboard/rights', label: 'Rights centre', Icon: Scale },
-      { href: '/dashboard/compliance', label: 'Business compliance', Icon: ClipboardCheck },
+      { href: '/dashboard/compliance', label: 'Business compliance', Icon: ClipboardCheck, flagKey: 'business_compliance' },
       { href: '/dashboard/lawyers', label: 'Lawyer directory', Icon: UserSearch },
+      { href: '/dashboard/billing', label: 'Billing & plans', Icon: CreditCard, flagKey: 'payments_billing' },
       { href: '/dashboard/notifications', label: 'Notifications', Icon: Bell },
     ],
   },
@@ -87,11 +97,22 @@ export function DashboardShell({
   const [logoutError, setLogoutError] = useState('')
   const [loggingOut, setLoggingOut] = useState(false)
   const [unreadCount, setUnreadCount] = useState(0)
+  const [runtimeConfig, setRuntimeConfig] = useState<PublicRuntimeConfig>(DEFAULT_PUBLIC_RUNTIME_CONFIG)
   const [pendingNav, setPendingNav] = useState<{ href: string; from: string } | null>(null)
   const lastNotifFetchRef = useRef(0)
   const pathname = usePathname()
   const router = useRouter()
   const activePendingHref = pendingNav && pendingNav.from === pathname ? pendingNav.href : null
+
+  useEffect(() => {
+    let active = true
+    void fetchPublicRuntimeConfig().then((cfg) => {
+      if (active) setRuntimeConfig(cfg)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -438,12 +459,33 @@ export function DashboardShell({
               >
                 {group.section}
               </p>
-              {group.items.map(({ href, label, Icon }) => {
+              {group.items.map(({ href, label, Icon, flagKey }) => {
+                const featureDisabled = Boolean(flagKey && runtimeConfig.feature_flags[flagKey] === false)
                 const isNavigatingHere = activePendingHref === href
                 const active = activePendingHref
                   ? isNavigatingHere
                   : pathname === href || (href !== '/dashboard' && pathname.startsWith(`${href}/`))
                 const showBadge = href === '/dashboard/notifications' && unreadCount > 0
+                if (featureDisabled) {
+                  return (
+                    <span
+                      key={href}
+                      title={`${label} (temporarily disabled)`}
+                      aria-disabled="true"
+                      className={`relative flex cursor-not-allowed items-center justify-between gap-2 rounded-md border-l-2 border-l-transparent px-2.5 py-1.5 text-[13px] leading-tight text-ink-400/50 ${
+                        collapsed ? 'lg:justify-center lg:px-0 lg:py-2' : ''
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon size={15} strokeWidth={1.5} className="shrink-0 text-ink-400/40" />
+                        <span className={collapsed ? 'lg:hidden' : ''}>{label}</span>
+                      </span>
+                      <span className={`font-mono text-[9px] uppercase text-ink-400/60 ${collapsed ? 'lg:hidden' : ''}`}>
+                        Off
+                      </span>
+                    </span>
+                  )
+                }
                 return (
                   <Link
                     key={href}
@@ -578,6 +620,16 @@ export function DashboardShell({
           collapsed ? 'lg:pl-[72px]' : 'lg:pl-64'
         }`}
       >
+        {runtimeConfig.maintenance_mode && (
+          <div role="status" className="border-b border-brass/35 bg-paper px-4 py-2 text-center text-xs text-ink">
+            <strong>Maintenance mode is active:</strong> Non-admin users are redirected to{' '}
+            <code className="font-mono">/maintenance</code>. You can manage this in{' '}
+            <Link href="/admin/platform-settings" className="font-medium text-brass-600 underline">
+              Platform Settings
+            </Link>
+            .
+          </div>
+        )}
         <PageTransition>{children}</PageTransition>
       </main>
     </div>

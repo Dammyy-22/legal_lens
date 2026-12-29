@@ -308,7 +308,7 @@ export default function CompliancePage() {
   function handleExportAuditPrep() {
     const latest = assessments[0]
     const lines = [
-      `# LegalLens NDPA 2023 Audit & Compliance Prep Pack`,
+      `# LegaLens NDPA 2023 Audit & Compliance Prep Pack`,
       `Generated: ${new Date().toISOString()}`,
       ``,
       ...(latest

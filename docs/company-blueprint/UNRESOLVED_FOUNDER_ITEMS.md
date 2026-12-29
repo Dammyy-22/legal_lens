@@ -1,4 +1,4 @@
-# LegalLens — Unresolved Items Requiring Founder Confirmation
+# LegaLens — Unresolved Items Requiring Founder Confirmation
 
 **Status:** Pre-distribution sign-off checklist  
 **Date:** 2026-12-25
@@ -8,7 +8,7 @@ Before sharing `LegalLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf
 ---
 
 ## 1. Corporate Identity & Brand Positioning
-- [ ] **Registered legal entity name** (e.g., Limited Liability Company name vs. product name `LegalLens AI`).
+- [ ] **Registered legal entity name** (e.g., Limited Liability Company name vs. product name `LegaLens AI`).
 - [ ] **CAC / RC registration number** and incorporation date (or confirmation of pre-incorporation status).
 - [ ] **Registered office / operating city** (Nigeria).
 - [ ] **Official brand tagline / slogan** — confirm whether *"Making Legal Knowledge More Accessible Through Technology."* (suggested positioning in the brief) or another line should be approved as official.
@@ -16,7 +16,7 @@ Before sharing `LegalLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf
 
 ## 2. Founder & Team Roster
 - [ ] **Founder full name**, official **headshot photograph** (high-resolution PNG/JPEG), and confirmed **title**.
-- [ ] **Founder biography**, academic **education**, relevant **career & leadership experience**, and personal **motivation** for building LegalLens (do not include unverified legal credentials).
+- [ ] **Founder biography**, academic **education**, relevant **career & leadership experience**, and personal **motivation** for building LegaLens (do not include unverified legal credentials).
 - [ ] **Confirmed team members / co-founders** (names, roles, equity/full-time/part-time status).
 - [ ] **Active technical/legal contributors** (vs. GitHub commit authors — not assumed to be employees).
 - [ ] **Named external advisers** (especially qualified Nigerian legal practitioners, if engaged).

@@ -106,7 +106,7 @@ assert.equal(fakeStatutes.hasUnverifiedStatutes, true)
 const sampleCost = estimateAiCostUsd('openai/gpt-4.1-mini', { promptTokens: 1000, completionTokens: 500 })
 assert.ok(sampleCost > 0)
 
-console.log('LegalLens Offline Deterministic Evaluation Summary')
+console.log('LegaLens Offline Deterministic Evaluation Summary')
 console.log('==================================================')
 console.log(`Dataset cases evaluated : ${cases.length}`)
 console.log(`Topics covered          : ${topicCounts.size}`)

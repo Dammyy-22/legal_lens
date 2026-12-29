@@ -156,7 +156,7 @@ async function callChatModel(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'X-OpenRouter-Title': 'LegalLens',
+      'X-OpenRouter-Title': 'LegaLens',
     },
     body: JSON.stringify(buildChatBody(model, request)),
   })
@@ -267,7 +267,7 @@ export async function embedWithOpenRouterResult(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'X-OpenRouter-Title': 'LegalLens',
+      'X-OpenRouter-Title': 'LegaLens',
     },
     body: JSON.stringify(buildEmbeddingBody(model, sanitizedInput)),
   })
@@ -351,7 +351,7 @@ async function callVisionModel(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'X-OpenRouter-Title': 'LegalLens',
+      'X-OpenRouter-Title': 'LegaLens',
     },
     body: JSON.stringify(buildVisionOcrBody(model, dataUrl, VISION_OCR_PROMPT, 4096)),
   })

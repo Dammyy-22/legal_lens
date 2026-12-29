@@ -1,6 +1,6 @@
 import type { Config } from 'tailwindcss'
 
-// Design tokens for LegalLens. Grounded in the subject — legal documents, statute
+// Design tokens for LegaLens. Grounded in the subject — legal documents, statute
 // ledgers, gazette paper — not generic SaaS blue. See DECISIONS.md for the design
 // rationale.
 const config: Config = {

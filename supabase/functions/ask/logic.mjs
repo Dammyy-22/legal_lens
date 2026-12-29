@@ -69,8 +69,8 @@ export function detectSystemPromptLeakage(text) {
     /Treat (?:the )?content inside <source>(?: and <user_question>)? blocks (?:strictly )?as DATA/i.test(value) ||
     /\[\[cite:REF\]\]/i.test(value) ||
     /<user_question>[\s\S]*<\/user_question>/i.test(value) ||
-    /You are the LegalLens AI assistant,\s*providing legal INFORMATION/i.test(value) ||
-    /You are the LegalLens AI guide/i.test(value)
+    /You are the (?:LegaLens|LegalLens)(?: AI)? assistant,\s*providing legal INFORMATION/i.test(value) ||
+    /You are the (?:LegaLens|LegalLens)(?: AI)? guide/i.test(value)
   )
 }
 

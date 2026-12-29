@@ -214,7 +214,7 @@ function edgeProxyUrl(fn: string, params?: URLSearchParams): string {
   return `/api/edge/${fn}${query}`
 }
 
-async function callEdgeFunction<T>(
+export async function callEdgeFunction<T>(
   fn: string,
   options: {
     method?: 'GET' | 'POST'
@@ -260,7 +260,7 @@ async function callEdgeFunction<T>(
       throw new Error('The request timed out. Please try again.')
     }
     if (err instanceof TypeError || (err instanceof Error && /Failed to fetch|Load failed|NetworkError/i.test(err.message))) {
-      throw new Error('Could not reach LegalLens right now. Check your internet connection and tap Retry.')
+      throw new Error('Could not reach LegaLens right now. Check your internet connection and tap Retry.')
     }
     throw err
   }

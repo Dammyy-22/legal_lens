@@ -45,6 +45,12 @@ import {
 } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+  resolveProviderPolicy,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -121,6 +127,17 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Unauthorized' }, 401, corsHeaders)
   }
 
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const assistantFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'ai_assistant' })
+  if (!assistantFlagCheck.allowed) {
+    return jsonResponse({ error: assistantFlagCheck.error, code: assistantFlagCheck.code, flag: assistantFlagCheck.flag }, assistantFlagCheck.status, corsHeaders)
+  }
+
   const consent = await checkConsent(supabase, CONSENT_PURPOSES.legalQa)
   if (!consent.ok) {
     return jsonResponse(consent.body, consent.status, corsHeaders)
@@ -184,7 +201,12 @@ Deno.serve(async (req: Request) => {
   const requestedLanguageCode = typeof body.language === 'string' && SUPPORTED_LANGUAGES.has(body.language)
     ? body.language
     : 'en'
-  const languageCode = detectRequestedLanguage(question, requestedLanguageCode)
+  const detectedLang = detectRequestedLanguage(question, requestedLanguageCode)
+  const multilingualFlag = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'multilingual_modes' })
+  if (detectedLang !== 'en' && !multilingualFlag.allowed) {
+    return jsonResponse({ error: multilingualFlag.error, code: multilingualFlag.code, flag: multilingualFlag.flag }, multilingualFlag.status, corsHeaders)
+  }
+  const languageCode = detectedLang
   const askMode = body.mode === 'issue_analysis' ? 'issue_analysis' : 'assistant'
   const plainLanguage = body.plain_language === true
 
@@ -352,7 +374,7 @@ Deno.serve(async (req: Request) => {
 
   if (retrieved.length === 0) {
     const answer =
-      "I couldn't find a verified source in LegalLens's corpus that addresses this question. " +
+      "I couldn't find a verified source in LegaLens's corpus that addresses this question. " +
       "Rather than guess, I want to be upfront: I don't have enough verified information to " +
       'answer this reliably yet. For a question this specific, a qualified lawyer or the ' +
       'relevant government agency would be a more reliable next step.'
@@ -380,8 +402,23 @@ Deno.serve(async (req: Request) => {
     )
   }
 
+  const openRouterPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'openrouter', env: Deno.env.toObject() })
+  const groqPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'groq', env: Deno.env.toObject() })
   const routeTask = isComplexLegalQuestion(question) ? 'legal_qa_complex' : 'legal_qa_standard'
-  const route = resolveModelRoute(routeTask, effectiveDataClass, Deno.env.toObject())
+  const baseRoute = resolveModelRoute(routeTask, effectiveDataClass, Deno.env.toObject())
+  const route = {
+    ...baseRoute,
+    model: openRouterPolicy.allowed ? (openRouterPolicy.model ?? baseRoute.model) : null,
+    fallbackModel: openRouterPolicy.allowed ? (openRouterPolicy.fallbackModel ?? baseRoute.fallbackModel) : null,
+    emergencyGroqModel: groqPolicy.allowed ? baseRoute.emergencyGroqModel : null,
+  }
+  if (!openRouterPolicy.allowed && !groqPolicy.allowed) {
+    return jsonResponse(
+      { error: 'AI inference providers are temporarily disabled by platform administrators.', code: 'provider_disabled' },
+      503,
+      corsHeaders,
+    )
+  }
 
   let rawGeneration: { answer: string; citedChunkIds: string[]; piiRedactedCount?: number }
   let providerFailed = false
@@ -549,7 +586,7 @@ function buildSafetyFirstResponse(): string {
     "most right now is your safety. If you're in immediate danger, please contact the " +
     "Nigeria Police Force (112) or the nearest hospital right away. If this concerns " +
     "domestic violence, the Domestic and Sexual Violence Response Team (DSVRT) and " +
-    "similar state-level helplines can help immediately. Once you're safe, LegalLens " +
+    "similar state-level helplines can help immediately. Once you're safe, LegaLens " +
     "can help you understand your legal options — but a qualified lawyer or a " +
     "relevant support service should be your first call for anything urgent."
   )
@@ -602,7 +639,7 @@ async function generateGroundedAnswer(
     ? `\n14. Plain-language mode: Keep sentences short and everyday-friendly for someone with no legal training. Whenever you mention a legal term, immediately explain it in plain words.`
     : ''
 
-  const systemPrompt = `You are the LegalLens AI guide — think of yourself as a sharp, experienced, down-to-earth Nigerian legal guide explaining things directly to someone who just messaged you for help. You provide legal INFORMATION (not legal advice) and never pretend to be the user's lawyer.
+  const systemPrompt = `You are the LegaLens guide — think of yourself as a sharp, experienced, down-to-earth Nigerian legal guide explaining things directly to someone who just messaged you for help. You provide legal INFORMATION (not legal advice) and never pretend to be the user's lawyer.
 
 VOICE & APPROACH:
 - Skip stiff textbook openings like "The Constitution of Nigeria provides..." — jump straight into what actually matters for this person's situation.

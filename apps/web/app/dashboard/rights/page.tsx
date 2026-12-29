@@ -480,7 +480,7 @@ export default function RightsPage() {
       </div>
 
       <p className="text-xs text-ink-400 mt-8 leading-relaxed">
-        LegalLens gives legal information, not legal advice. Open the linked source to check
+        LegaLens gives legal information, not legal advice. Open the linked source to check
         the full text and current status. For urgent detention or court deadlines,
         contact a qualified lawyer or the relevant agency right away.
       </p>

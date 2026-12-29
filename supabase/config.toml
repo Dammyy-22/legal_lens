@@ -7,3 +7,12 @@ password_requirements = "letters_digits"
 
 [auth.sessions]
 inactivity_timeout = "1h"
+
+[functions.paystack-webhook]
+verify_jwt = false
+
+[functions.platform-config]
+verify_jwt = false
+
+[functions.admin-gateway]
+verify_jwt = false

@@ -1,9 +1,9 @@
-# LegalLens — Research References & Evidence Classification
+# LegaLens — Research References & Evidence Classification
 
 **Compiled:** 2026-12-25  
 **Companion Document:** `LegalLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf`
 
-This register records the external sources and repository artifacts cited in the LegalLens Company Blueprint, separating **Verified Facts**, **Market Estimates**, **Business Assumptions**, and **Planned Capabilities**.
+This register records the external sources and repository artifacts cited in the LegaLens Company Blueprint, separating **Verified Facts**, **Market Estimates**, **Business Assumptions**, and **Planned Capabilities**.
 
 ---
 
@@ -59,7 +59,7 @@ This register records the external sources and repository artifacts cited in the
 
 ---
 
-## 5. Internal LegalLens Repository Sources (Audit Baseline)
+## 5. Internal LegaLens Repository Sources (Audit Baseline)
 
 - `README.md`, `PROJECT_SPEC.md`, `SECURITY.md`, `DECISIONS.md`
 - `apps/web/` — Next.js 16.4.6 App Router, TypeScript, Tailwind CSS (`tailwind.config.ts`, `app/globals.css`, `app/layout.tsx`, `app/page.tsx`, 15 dashboard sub-routes, `public/brand/legalens-lockup.png`)

@@ -2,7 +2,7 @@ $ErrorActionPreference = 'Stop'
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $htmlPath = Join-Path $scriptDir 'source\product-brief.html'
-$pdfPath = Join-Path $scriptDir 'Legalens_Product_Brief.pdf'
+$pdfPath = Join-Path $scriptDir 'LegaLens_Product_Brief.pdf'
 
 if (-not (Test-Path $htmlPath)) {
   throw "HTML source not found: $htmlPath"

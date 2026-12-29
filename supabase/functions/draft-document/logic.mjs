@@ -316,7 +316,7 @@ export function analyzeDraftInputs(draftType, structuredInputs = {}, rawFacts = 
 export function detectDraftPromptLeakage(text) {
   const value = String(text ?? '')
   return (
-    /You are a writing assistant for LegalLens/i.test(value) ||
+    /You are a writing assistant for (?:LegaLens|LegalLens)/i.test(value) ||
     /Treat all text inside <recipient> and <sender_facts>/i.test(value) ||
     /<sender_facts>[\s\S]*<\/sender_facts>/i.test(value) ||
     /\bTask type:\s*(?:A neutral|A polite|A factual|A structured)/i.test(value)

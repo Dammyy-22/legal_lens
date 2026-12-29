@@ -5,6 +5,12 @@ import { DATA_CLASSES, resolveModelRoute } from '../_shared/ai/policy.mjs'
 import { checkDailyTokenBudget, recordAiUsage } from '../_shared/ai/providers.ts'
 import { buildCorsHeaders } from '../_shared/cors.mjs'
 import {
+  evaluateFeatureGuard,
+  evaluateMaintenanceGuard,
+  resolveProviderPolicy,
+} from '../_shared/runtime-config.mjs'
+import { isActiveAdminUser, loadRuntimeConfig } from '../_shared/runtime-config.ts'
+import {
   enforceRateLimit,
   rateLimitHeaders,
   readBoundedJson,
@@ -54,6 +60,25 @@ Deno.serve(async (request: Request) => {
     error: authError,
   } = await supabase.auth.getUser()
   if (authError || !user) return jsonResponse({ error: 'Unauthorized' }, 401, corsHeaders)
+
+  const runtimeConfig = await loadRuntimeConfig(service)
+  const isAdmin = await isActiveAdminUser(service, user.id, user.app_metadata?.role)
+  const maintenanceCheck = evaluateMaintenanceGuard({ config: runtimeConfig, isAdmin })
+  if (!maintenanceCheck.allowed) {
+    return jsonResponse({ error: maintenanceCheck.error, code: maintenanceCheck.code }, maintenanceCheck.status, corsHeaders)
+  }
+  const docFlagCheck = evaluateFeatureGuard({ config: runtimeConfig, flagKey: 'document_workspace' })
+  if (!docFlagCheck.allowed) {
+    return jsonResponse({ error: docFlagCheck.error, code: docFlagCheck.code, flag: docFlagCheck.flag }, docFlagCheck.status, corsHeaders)
+  }
+  const openRouterPolicy = resolveProviderPolicy({ config: runtimeConfig, providerId: 'openrouter', env: Deno.env.toObject() })
+  if (!openRouterPolicy.allowed) {
+    return jsonResponse(
+      { error: 'Primary AI provider is temporarily disabled by platform administrators.', code: 'provider_disabled' },
+      503,
+      corsHeaders,
+    )
+  }
 
   const consent = await checkConsent(supabase, CONSENT_PURPOSES.privateDocuments)
   if (!consent.ok) return jsonResponse(consent.body, consent.status, corsHeaders)
@@ -187,12 +212,12 @@ Deno.serve(async (request: Request) => {
     const result = await generateWithOpenRouterResult(openRouterKey, {
       maxTokens: 1800,
       temperature: 0.1,
-      model: route.model ?? undefined,
-      fallbackModel: route.fallbackModel ?? undefined,
+      model: openRouterPolicy.model ?? route.model ?? undefined,
+      fallbackModel: openRouterPolicy.fallbackModel ?? route.fallbackModel ?? undefined,
       messages: [
         {
           role: 'system',
-          content: `You are LegalLens, analyzing a user's uploaded private document(s) strictly as informational assistance — not legal advice.
+          content: `You are LegaLens, analyzing a user's uploaded private document(s) strictly as informational assistance — not legal advice.
 
 TASK (${spec.label}): ${spec.instruction}
 

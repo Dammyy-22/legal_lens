@@ -1,8 +1,8 @@
-# LegalLens AI
+# LegaLens
 
 AI-powered legal information and rights-assistance platform. Initial jurisdiction: Nigeria.
 
-**LegalLens is a legal-information and legal-literacy tool. It is not a lawyer and does
+**LegaLens is a legal-information and legal-literacy tool. It is not a lawyer and does
 not provide legal advice.** See `AI_SAFETY.md` (where present) and the assistant's own
 system prompt in `supabase/functions/ask/index.ts` for how this is enforced in practice.
 
@@ -41,7 +41,7 @@ to avoid maintaining two backend runtimes long-term. If you see references to
 | My documents | Private PDF/DOCX/TXT upload, Baidu Unlimited-OCR for scanned PDF pages, embeddings, and selected-document Q&A with page/section citations |
 | Document review | Guided key-term, date, payment-term, and lawyer-question prompts over retrieved document passages |
 | Matters & tasks | Private owner-scoped matter organizer for user-entered tasks and dates; dates are not legal deadline calculations |
-| Case-law research | Outbound NigeriaLII search and court index; judgments are not imported into or verified by LegalLens |
+| Case-law research | Outbound NigeriaLII search and court index; judgments are not imported into or verified by LegaLens |
 
 See `DECISIONS.md` for the full history of what's been verified vs. assumed, including
 several real bugs found by actually testing things rather than just reading code.

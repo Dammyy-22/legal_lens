@@ -5,7 +5,7 @@ import { BrandLogo } from '@/components/BrandLogo'
 export const metadata: Metadata = {
   title: 'Privacy & AI Processing Policy',
   description:
-    'How LegalLens collects, protects, redacts, and processes personal data and uploaded legal documents under the Nigeria Data Protection Act (NDPA) 2023.',
+    'How LegaLens collects, protects, redacts, and processes personal data and uploaded legal documents under the Nigeria Data Protection Act (NDPA) 2023.',
   alternates: { canonical: '/privacy' },
 }
 
@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
     <div className="min-h-screen bg-[#F8F7F4] text-ink">
       <header className="border-b border-ink/10 bg-[#F8F7F4]">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
-          <Link href="/" aria-label="LegalLens home">
+          <Link href="/" aria-label="LegaLens home">
             <BrandLogo compact />
           </Link>
           <Link href="/auth/login" className="text-sm font-medium text-ink-400 hover:text-ink">
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
           Privacy &amp; AI Processing Policy
         </h1>
         <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-          This policy reflects LegalLens&apos;s current technical data flows and NDPA 2023 controls.
+          This policy reflects LegaLens&apos;s current technical data flows and NDPA 2023 controls.
           Final publication terms and DPO contact details should be confirmed by a qualified Nigerian
           legal practitioner prior to general public launch.
         </p>
@@ -90,13 +90,22 @@ export default function PrivacyPolicyPage() {
                 <strong>Fontshare &amp; Unsplash:</strong> External web font and editorial image
                 delivery (receives standard browser request metadata).
               </li>
+              <li>
+                <strong>Paystack (when paid billing is enabled):</strong> Subscription checkout and
+                refund processing. LegaLens never receives or stores full card PAN, CVV, or PIN.
+              </li>
+              <li>
+                <strong>Sentry (optional, when configured):</strong> Error and stability telemetry
+                with strict scrubbing of emails, NIN/BVN, phones, card numbers, tokens, and
+                document text prior to transmission.
+              </li>
             </ul>
           </section>
 
           <section>
             <h2 className="font-display text-xl font-medium text-ink">4. Cookies &amp; local storage</h2>
             <p className="mt-2">
-              LegalLens uses strictly necessary Supabase authentication cookies (<code>SameSite=Lax</code>,{' '}
+              LegaLens uses strictly necessary Supabase authentication cookies (<code>SameSite=Lax</code>,{' '}
               <code>Secure</code> in production) and local storage for inactivity timeout tracking.
               No advertising or third-party tracking cookies are used.
             </p>

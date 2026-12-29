@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $HtmlPath = Join-Path $ScriptDir "source\blueprint.html"
-$PdfPath = Join-Path $ScriptDir "LegalLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf"
+$PdfPath = Join-Path $ScriptDir "LegaLens_Company_Blueprint_Investor_and_Partnership_Profile.pdf"
 
 $ChromeCandidates = @(
   "$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
